@@ -829,7 +829,7 @@ function initLaunchCountdown() {
   const minutes = root.querySelector("[data-countdown-minutes]");
   const seconds = root.querySelector("[data-countdown-seconds]");
   const status = root.querySelector("[data-countdown-status]");
-  const fields = [days, hours, minutes, seconds, status];
+  const fields = [days, hours, minutes, seconds];
   if (!Number.isFinite(target) || fields.some((field) => !(field instanceof HTMLElement))) {
     return;
   }
@@ -846,9 +846,11 @@ function initLaunchCountdown() {
     hours.textContent = pad(remainingHours);
     minutes.textContent = pad(remainingMinutes);
     seconds.textContent = pad(remainingClockSeconds);
-    status.textContent = remainingSeconds > 0
-      ? "Counting down to the scheduled Atho mainnet launch."
-      : "The scheduled Atho mainnet launch time has arrived.";
+    if (status instanceof HTMLElement) {
+      status.textContent = remainingSeconds > 0
+        ? "Counting down to the scheduled Atho mainnet launch."
+        : "The scheduled Atho mainnet launch time has arrived.";
+    }
   };
 
   render();

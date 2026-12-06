@@ -5817,20 +5817,23 @@ main,
 }
 
 .hero-countdown {
-  display: inline-grid;
-  gap: 10px;
-  margin-top: 26px;
-  padding: 14px 16px 15px;
+  display: grid;
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  min-width: 0;
+  gap: 16px;
+  margin: 24px auto 0;
+  padding: 18px;
   border: 1px solid rgba(55, 138, 255, .34);
   border-radius: 12px;
   background: rgba(5, 10, 18, .68);
   box-shadow: 0 0 28px rgba(17, 101, 226, .12), inset 0 1px rgba(255,255,255,.04);
 }
-.hero-countdown-label { color: #8dbbff; font-size: .66rem; font-weight: 700; letter-spacing: .13em; }
-.hero-countdown-clock { display: grid; grid-template-columns: repeat(4, minmax(64px, 1fr)); gap: 7px; }
-.hero-countdown-clock span { display: grid; gap: 4px; min-width: 0; text-align: center; }
-.hero-countdown-clock strong { color: #fff; font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1; font-variant-numeric: tabular-nums; }
-.hero-countdown-clock small { color: #6fa8ff; font-size: .58rem; font-weight: 700; letter-spacing: .12em; }
+.hero-countdown-label { color: #b7d5ff; font-size: .8rem; font-weight: 500; letter-spacing: .02em; line-height: 1.6; text-wrap: balance; }
+.hero-countdown-clock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hero-countdown-clock span { display: grid; gap: 9px; min-width: 0; text-align: center; }
+.hero-countdown-clock strong { color: #fff; font-size: clamp(1.5rem, 5vw, 2.4rem); line-height: 1.15; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.hero-countdown-clock small { color: #9db7da; font-size: clamp(.58rem, 1.8vw, .72rem); font-weight: 500; letter-spacing: .03em; }
 .coming-hero .hero-countdown { margin-top: 28px; }
 
 .network-status-band {
@@ -7629,3 +7632,20 @@ body { font-family:"IBM Plex Mono","JetBrains Mono",ui-monospace,SFMono-Regular,
 @media (prefers-reduced-motion:reduce) {
   .simple-hero-grid,.simple-hero-orbit,.simple-hero-orbit::after { animation:none !important; }
 }
+
+/* Keep the brand wordmark clear and consistent on every page. */
+.site-header .brand-copy { display: grid; }
+.site-header .brand-name,
+.footer-brand-lockup strong {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.6rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  color: #fff;
+}
+.site-header .brand { gap: 11px; flex-shrink: 0; }
+.site-header .brand-mark { width: 38px; height: auto; }
+.footer-brand-lockup { gap: 12px; }
+.footer-brand-lockup img { width: 38px; height: auto; }
+.simple-hero-content, .coming-hero > div:last-child { box-sizing: border-box; min-width: 0; width: 100%; }
