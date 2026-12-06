@@ -17,7 +17,7 @@
     <text x="344" y="206" font-size="21" font-weight="700">Wallet Build</text>
     <text x="344" y="238" font-size="15">Select inputs, define</text>
     <text x="344" y="264" font-size="15">recipient output, change,</text>
-    <text x="344" y="290" font-size="15">fee, signature, tx PoW.</text>
+    <text x="344" y="290" font-size="15">fee floor and Falcon signature.</text>
     <text x="344" y="332" font-size="15">Example: send 2.4 ATHO</text>
 
     <rect x="582" y="164" width="220" height="196" rx="22" fill="#F7FBF9" stroke="rgba(8,36,23,0.1)"/>

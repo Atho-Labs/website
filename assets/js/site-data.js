@@ -5,8 +5,8 @@ export const siteContent = {
     { label: "X (@AthoHQ)", href: "https://x.com/AthoHQ", icon: "x" }
   ],
   heroSignals: [
-    "75-second blocks",
-    "Falcon-512 authorization",
+    "35-second target blocks",
+    "Falcon-512 transaction authorization",
     "Encrypted P2P transport",
     "Rust reference stack"
   ],
@@ -38,16 +38,16 @@ export const siteContent = {
       hover: "Only regnet diagnostics can opt into plaintext transport. Mainnet, testnet, and prunetest reject downgrade attempts."
     },
     {
-      label: "Wallet transaction PoW",
-      value: "SHA3-256, 10-16 bits",
-      copy: "Wallets sign first, then solve lightweight anti-spam work.",
-      hover: "Transaction PoW is separate from block mining and is derived from transaction shape."
+      label: "Transaction admission",
+      value: "Serialized-byte fee floor",
+      copy: "Every non-coinbase payment pays a deterministic minimum fee.",
+      hover: "The floor is max(600 atoms, one atom per serialized byte). Atho does not require wallet transaction proof of work."
     },
     {
       label: "Adaptive block budget",
-      value: "1M-2M vbytes",
+      value: "1M-3M vbytes",
       copy: "Capacity moves gradually inside fixed consensus bounds.",
-      hover: "Blocks are also bounded by 8M weight units, 8M serialized bytes, and 5,000 Falcon signature checks."
+      hover: "Blocks are also bounded by 12M weight units, 12M raw bytes, and 5,000 Falcon signer groups."
     },
     {
       label: "Headless operation",
@@ -61,8 +61,8 @@ export const siteContent = {
       name: "Mainnet",
       detail: "atho-mainnet",
       value: "<span class=\"stack-line\">P2P 56000</span><span class=\"stack-line\">RPC 9010</span>",
-      copy: "Scheduled to launch January 1, 2027 at 00:00 UTC.",
-      hover: "Mainnet has its own consensus ID, genesis anchor, address prefix, ports, storage, and P2P magic. The scheduled launch remains gated by release review and deployment readiness.",
+      copy: "Implemented in Launch V1; public activation remains gated by release review.",
+      hover: "Mainnet has its own consensus ID, genesis anchor, address prefix, ports, storage, and P2P magic. A source checkout is not launch approval.",
       href: "./docs.html#network-status",
       actionLabel: "Read network status"
     },
@@ -70,10 +70,10 @@ export const siteContent = {
       name: "Testnet",
       detail: "atho-testnet",
       value: "<span class=\"stack-line\">P2P 9100</span><span class=\"stack-line\">RPC 9110</span>",
-      copy: "The public V1 testnet is online for a new 30-day validation cycle.",
-      hover: "testnet-node1.atho.io is the archive and Explorer API node. testnet-node2.atho.io is a validating node with a one-core CPU miner. Testnet coins have no monetary value.",
-      href: "./explore/",
-      actionLabel: "Open live Explorer"
+      copy: "Development mode; not presented through the public website Explorer.",
+      hover: "Development-network activity is separate from mainnet and has no monetary value.",
+      href: "./docs.html#network-status",
+      actionLabel: "Read network status"
     },
     {
       name: "Regnet",
@@ -98,15 +98,15 @@ export const siteContent = {
     {
       key: "blockTime",
       label: "Block Time",
-      value: "75 SEC",
+      value: "35 SEC",
       detail: "Target spacing.",
-      hover: "Atho targets one proof-of-work block every 75 seconds.",
+      hover: "Atho targets one proof-of-work block every 35 seconds and retargets every block over a bounded 24-interval window.",
       badge: "Current"
     },
     {
       key: "baseReward",
       label: "Starting Reward",
-      value: "32 ATHO",
+      value: "8 ATHO",
       detail: "First bootstrap era.",
       hover: "Height 0 is a zero-emission genesis anchor. Ordinary subsidy begins at height 1.",
       badge: "Current"
@@ -114,17 +114,17 @@ export const siteContent = {
     {
       key: "tailReward",
       label: "Tail Reward",
-      value: "1 ATHO",
-      detail: "Until the supply cap.",
-      hover: "Tail emission starts at height 10,080,001, annualizes to 420,480 ATHO at target cadence, and ends at height 72,240,000.",
+      value: "0.0625 ATHO",
+      detail: "Permanent security tail.",
+      hover: "Tail emission starts at height 7,000,001 and adds 56,301.25 ATHO per protocol year at target cadence. There is no hard maximum.",
       badge: "Current"
     },
     {
       key: "bootstrapSupply",
-      label: "Bootstrap Issuance",
-      value: "105.84M ATHO",
-      detail: "Through height 10,080,000.",
-      hover: "Six 1,680,000-block eras pay 32, 16, 8, 4, 2, and 1 ATHO. There is no premine.",
+      label: "Soft-cap milestone",
+      value: "15.875M ATHO",
+      detail: "Through height 7,000,000.",
+      hover: "Seven one-million-block eras pay 8, 4, 2, 1, 0.5, 0.25, and 0.125 ATHO. Genesis pays zero and there is no premine.",
       badge: "Current"
     },
     {
@@ -223,9 +223,9 @@ export const siteContent = {
     },
     {
       icon: "globe",
-      title: "Open the Explorer",
-      copy: "Browse live V1 testnet blocks, transactions, addresses, supply, mempool, and network status.",
-      hover: "The Explorer verifies the API version, network identity, and frozen testnet genesis hash before displaying data.",
+      title: "Mainnet Explorer",
+      copy: "A clear view of mainnet blocks, transactions, and addresses is coming soon.",
+      hover: "The public Explorer opens with Atho mainnet.",
       href: "./explore/",
       actionLabel: "Open Explorer"
     },
@@ -249,38 +249,38 @@ export const siteContent = {
   economics: [
     {
       label: "Target cadence",
-      value: "75 seconds",
+      value: "35 seconds",
       badge: "Current",
-      note: "420,480 target blocks/year.",
+      note: "900,820 protocol blocks/year.",
       hover: "The target cadence is used for issuance projections; actual wall-clock production can vary."
     },
     {
       label: "Bootstrap rewards",
-      value: "32 / 16 / 8 / 4 / 2 / 1",
+      value: "8 / 4 / 2 / 1 / 0.5 / 0.25 / 0.125",
       badge: "Current",
       note: "ATHO per block.",
-      hover: "Each bootstrap era lasts 1,680,000 blocks."
+      hover: "Each finite era lasts 1,000,000 blocks."
     },
     {
       label: "Tail reward",
-      value: "1 ATHO",
+      value: "0.0625 ATHO",
       badge: "Current",
-      note: "Heights 10,080,001-72,240,000.",
-      hover: "The long tail provides a base miner security budget until the hard supply cap is reached."
+      note: "Height 7,000,001 onward.",
+      hover: "The permanent tail provides a continuing base miner security budget while percentage inflation declines as supply grows."
     },
     {
-      label: "Bootstrap issuance",
-      value: "105,840,000 ATHO",
+      label: "Soft-cap milestone",
+      value: "15,875,000 ATHO",
       badge: "Current",
       note: "No premine.",
-      hover: "This is scheduled issuance through the final 1 ATHO bootstrap block."
+      hover: "This is exact finite-era issuance through height 7,000,000."
     },
     {
-      label: "Maximum supply",
-      value: "168,000,000 ATHO",
+      label: "Permanent tail",
+      value: "56,301.25 ATHO/year",
       badge: "Current",
-      note: "Consensus-enforced hard cap.",
-      hover: "Subsidy becomes zero after height 72,240,000; integer atom accounting prevents issuance beyond the cap."
+      note: "No hard maximum supply.",
+      hover: "Absolute annual tail issuance stays constant at target cadence while its percentage of total supply declines forever."
     },
     {
       label: "Required fee",
@@ -293,34 +293,33 @@ export const siteContent = {
   developerPoints: [
     "Focused crates separate consensus, cryptography, storage, P2P, RPC, node, wallet, GUI, GPU, and installer responsibilities.",
     "Public-network P2P requires encrypted authenticated sessions; RPC and HTTP remain loopback-only control boundaries.",
-    "Normal sends use exact atom parsing, Falcon-512 authorization, wallet TX-PoW, mempool validation, and block inclusion."
+    "Normal sends use exact atom parsing, Falcon authorization, serialized-byte fee policy, mempool validation, and block inclusion."
   ],
   developerCommands: [
     { kind: "comment", text: "Build the operator and wallet binaries" },
     { kind: "command", prompt: "$", text: "cargo build --release -p atho-node -p atho-wallet -p atho-qt" },
     { kind: "command", prompt: "$", text: "./target/release/athod --network regnet" },
     { kind: "command", prompt: "$", text: "./target/release/atho-cli --network regnet getblockchaininfo" },
-    { kind: "comment", text: "Use testnet for public interoperability and regnet for disposable local work" },
-    { kind: "command", prompt: "$", text: "./target/release/athod --network testnet --peer testnet-node1.atho.io:9100" }
+    { kind: "comment", text: "Use regnet for disposable local work" }
   ],
   statusCards: [
     {
       label: "Protocol",
-      title: "Pre-mainnet alpha",
-      copy: "The current code implements the public UTXO chain, capped 32-1 monetary schedule, Falcon-512 authorization, and encrypted P2P.",
-      hover: "Mainnet is scheduled for January 1, 2027 at 00:00 UTC. Launch still requires the published review and release evidence."
+      title: "Launch V1 implementation",
+      copy: "The current code implements the public UTXO chain, 15.875M soft-cap schedule, transaction authorization, and encrypted P2P.",
+      hover: "Public mainnet activation still requires signed artifacts, operator coordination, review, and release evidence."
     },
     {
       label: "Network",
-      title: "Public V1 testnet live",
-      copy: "Two public full nodes, one archive Explorer API, and one one-core miner are online for the current validation cycle.",
-      hover: "This is pre-mainnet test infrastructure. Availability and testnet balances do not imply a mainnet launch or monetary value."
+      title: "Mainnet coming soon",
+      copy: "The public Explorer will open with mainnet.",
+      hover: "Development network activity is not presented as mainnet data."
     },
     {
       label: "Documentation",
       title: "Source-grounded references",
       copy: "The website tracks current consensus constants, privacy boundaries, and shipped binaries.",
-      hover: "The whitepaper is published as the sole current protocol PDF on this site."
+      hover: "Protocol documentation is reviewed against the current source before publication."
     }
   ],
   communityActions: [
@@ -346,7 +345,7 @@ export const siteContent = {
         { label: "Current Status", href: "./roadmap.html" },
         { label: "Network Modes", href: "./networks.html" },
         { label: "Build Atho", href: "./join.html" },
-        { label: "Whitepaper", href: "./assets/files/atho-whitepaper.pdf?v=20260910" },
+        { label: "Documentation", href: "./docs.html" },
         { label: "Explorer", href: "./explore/" },
         { label: "Contact", href: "./contact.html" }
       ]

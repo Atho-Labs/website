@@ -9,29 +9,27 @@ Static public site for `atho.io`.
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
-- `explore/index.html`: live standalone V1 testnet Explorer interface
+- `explore/index.html`: mainnet Explorer coming-soon page
 - `contact.html`: security, source, and community channels
 
 ## Source-Grounded Content
 
 The public copy tracks the current Atho source repository:
 
-- 75-second target blocks
+- 35-second target blocks with per-block retargeting over a bounded 24-interval window
 - Falcon-512 transaction authorization
 - SHA3-384 block proof of work
-- six 1,680,000-block bootstrap reward eras beginning at 32 ATHO
-- finite 1 ATHO tail reward from height 10,080,001 through 72,240,000
-- 105,840,000 ATHO bootstrap issuance and a consensus-enforced 168,000,000 ATHO cap
+- seven 1,000,000-block finite reward eras beginning at 8 ATHO
+- 15,875,000 ATHO soft-cap milestone through height 7,000,000
+- permanent 0.0625 ATHO tail reward from height 7,000,001, with no hard maximum supply
+- serialized-byte fee anti-spam policy; transaction proof of work is not part of Launch V1
+- adaptive 1,000,000-3,000,000-vbyte block budget within 12,000,000-byte/weight hard bounds
 - mandatory X25519 + ML-KEM-768 encrypted P2P transport on public modes
 - loopback-only raw RPC and HTTP API boundaries
 - desktop and headless operator/wallet binaries
 
-The public V1 testnet is online for a fresh 30-day validation cycle. The site
-configures the read-only Explorer endpoint at
-`https://testnet-node1.atho.io/api/v1` and pins its network ID, API version, and
-current testnet genesis hash. Mainnet is scheduled for January 1, 2027 at
-00:00 UTC, subject to the published launch gates. Testnet coins have no monetary
-value. Regnet remains the disposable local development mode.
+Mainnet is not publicly active. The Explorer is a static coming-soon experience
+until mainnet launches. Regnet remains the disposable local development mode.
 
 ## Documentation Architecture
 
@@ -39,9 +37,8 @@ value. Regnet remains the disposable local development mode.
 - `assets/js/docs.js`: navigation, search, hash routing, and previous/next flow
 - `assets/js/site-data.js`: homepage cards, network constants, links, and footer
 - `assets/js/site.js`: shared rendering, social actions, interaction, and navigation
-- `assets/js/explore.js`: Explorer routes, searches, tables, paging, and detail views
-- `assets/js/explorer-config.js`: runtime-verified Explorer endpoint configuration
-- `assets/css/site.css`: shared responsive design system
+- `explore/index.html`: static mainnet Explorer coming-soon experience
+- `assets/css/site.css`: shared black-and-cobalt responsive design system
 
 Older hash routes are mapped to the closest current section where practical.
 

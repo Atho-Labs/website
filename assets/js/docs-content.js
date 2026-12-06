@@ -45,7 +45,7 @@ export const docsSections = {
     topics: [
       { id: "overview", title: "Documentation Overview" },
       { id: "current-state", title: "Current Project State", aliases: ["testnet-status"] },
-      { id: "current-whitepaper", title: "Current Whitepaper", aliases: ["overview-downloads", "downloads"] }
+      { id: "current-documentation", title: "Current Documentation", aliases: ["overview-downloads", "downloads"] }
     ],
     related: [
       { label: "Protocol", href: "#protocol" },
@@ -56,9 +56,9 @@ export const docsSections = {
     content: `
       <section class="docs-section docs-callout" id="current-state">
         <span class="docs-callout-label">Current state</span>
-        <h2>Pre-mainnet development is active.</h2>
-        <p>Mainnet is scheduled for January 1, 2027 at 00:00 UTC. A public V1 testnet is online using the current ruleset, frozen testnet genesis, authenticated encrypted P2P transport, and read-only Explorer feed.</p>
-        <p>Use <strong>testnet</strong> for public interoperability testing and <strong>regnet</strong> for disposable local development. Testnet coins have no monetary value.</p>
+        <h2>Launch V1 is implemented; public activation remains gated.</h2>
+        <p>The repository contains the current Launch V1 mainnet implementation. A source checkout is not launch approval: production activation still requires signed release artifacts, operator coordination, and completion of the published validation gates.</p>
+        <p>Use <strong>regnet</strong> for disposable local development. Development-network coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="overview-routing">
         <h2>Choose a Path</h2>
@@ -68,16 +68,16 @@ export const docsSections = {
         <h2>Source of Truth</h2>
         <p>These pages summarize the current repository, but consensus code remains authoritative. Monetary values, network identities, validation rules, and transport behavior should be checked against the matching release before real-value use.</p>
         <ul>
-          <li>Current software status: pre-mainnet alpha.</li>
-          <li>Current public network status: V1 testnet is live; mainnet is scheduled for January 1, 2027 at 00:00 UTC.</li>
+          <li>Current software status: Launch V1 implementation, pending public mainnet approval and activation.</li>
+          <li>Current public network status: mainnet is coming soon; the Explorer opens with mainnet.</li>
           <li>Current implemented ledger: transparent public UTXOs.</li>
           <li>Research-only private transaction and channel designs are not described here as shipped functionality.</li>
         </ul>
       </section>
-      <section class="docs-section" id="current-whitepaper">
-        <h2>Current Whitepaper</h2>
-        <p>The September 10, 2026 technical whitepaper is the sole current protocol PDF published on this website. Revision 10 contains 83 pages covering architecture, consensus, networking, wallet behavior, offline signing, operations, and limitations.</p>
-        <p><a class="docs-inline-action" href="./assets/files/atho-whitepaper.pdf?v=20260910">Download the Atho Whitepaper</a></p>
+      <section class="docs-section" id="current-documentation">
+        <h2>Current Documentation</h2>
+        <p>These source-grounded pages cover the current cadence, transaction authorization, monetary schedule, architecture, consensus, networking, wallet behavior, operations, and limitations.</p>
+        <p>The protocol paper is being revised to match the final mainnet profile and is not presented as current until that review is complete.</p>
       </section>
     `
   },
@@ -112,15 +112,15 @@ export const docsSections = {
           <table>
             <tbody>
               <tr><th>Ledger</th><td>Public UTXO chain</td></tr>
-              <tr><th>Target block time</th><td>75 seconds</td></tr>
+              <tr><th>Target block time</th><td>35 seconds</td></tr>
               <tr><th>Block proof of work</th><td>SHA3-384</td></tr>
               <tr><th>Transaction authorization</th><td>Falcon-512</td></tr>
               <tr><th>Smallest unit</th><td>1 atom; 100,000,000 atoms = 1 ATHO</td></tr>
               <tr><th>Genesis subsidy</th><td>0 ATHO at height 0</td></tr>
-              <tr><th>Normal spendability</th><td>1 confirmation at consensus; official wallet default 3</td></tr>
-              <tr><th>Coinbase maturity</th><td>100 blocks</td></tr>
-              <tr><th>Standard block budget</th><td>Adaptive 1,000,000 to 2,000,000 vbytes</td></tr>
-              <tr><th>Hard block bounds</th><td>8,000,000 weight units, 8,000,000 serialized bytes, 5,000 Falcon checks</td></tr>
+              <tr><th>Normal spendability</th><td>1 confirmation at consensus; official wallet default 6</td></tr>
+              <tr><th>Coinbase maturity</th><td>200 blocks</td></tr>
+              <tr><th>Adaptive block budget</th><td>1,000,000 to 3,000,000 vbytes</td></tr>
+              <tr><th>Hard block bounds</th><td>12,000,000 weight units, 12,000,000 raw bytes, 5,000 Falcon signer groups</td></tr>
               <tr><th>Standard transaction bounds</th><td>250,000 bytes/vbytes, 1,024 inputs, 64 outputs</td></tr>
             </tbody>
           </table>
@@ -132,7 +132,7 @@ export const docsSections = {
           <table>
             <thead><tr><th>Component</th><th>Owns</th><th>Does not own</th></tr></thead>
             <tbody>
-              <tr><td>Wallet</td><td>Keys, derivation, local signing, coin selection, transaction PoW</td><td>Consensus truth or block acceptance</td></tr>
+              <tr><td>Wallet</td><td>Keys, derivation, local signing, coin selection, fee planning</td><td>Consensus truth or block acceptance</td></tr>
               <tr><td>Full node</td><td>Mempool admission, chain validation, storage, peer sync, canonical state</td><td>User recovery secrets</td></tr>
               <tr><td>Miner</td><td>Template work, nonce search, candidate block submission</td><td>A bypass around full block validation</td></tr>
               <tr><td>Desktop client</td><td>User interface over wallet and node state</td><td>A second consensus engine</td></tr>
@@ -157,12 +157,13 @@ export const docsSections = {
   cryptography: {
     title: "Cryptography",
     eyebrow: "Core Rules",
-    summary: "Falcon-512 authorizes transactions, SHA3 hashes consensus data, and a hybrid key exchange protects direct P2P sessions.",
-    keywords: ["falcon", "sha3", "post quantum", "ml-kem", "x25519", "chacha20"],
+    summary: "Falcon-512 authorizes current transactions; the proposed mainnet profile adds SLH-DSA-SHAKE-128s crypto agility behind explicit release gates.",
+    keywords: ["falcon", "slh-dsa", "sphincs", "crypto agility", "sha3", "post quantum", "ml-kem", "x25519", "chacha20"],
     aliases: ["falcon-512-and-quantum-security", "falcon-512", "quantum-security"],
     topics: [
       { id: "cryptography", title: "Cryptographic Roles" },
       { id: "falcon-512", title: "Falcon-512 Authorization" },
+      { id: "crypto-agility", title: "Mainnet Crypto Agility" },
       { id: "quantum-scope", title: "Post-Quantum Scope" }
     ],
     related: [
@@ -177,9 +178,9 @@ export const docsSections = {
           <table>
             <thead><tr><th>Role</th><th>Current primitive</th></tr></thead>
             <tbody>
-              <tr><td>Transaction and message authorization</td><td>Falcon-512</td></tr>
+              <tr><td>Standard transaction and message authorization</td><td>Falcon-512</td></tr>
               <tr><td>Block proof of work and block identifiers</td><td>SHA3-384</td></tr>
-              <tr><td>Wallet transaction anti-spam work</td><td>SHA3-256</td></tr>
+              <tr><td>Transaction admission anti-spam</td><td>Serialized-byte fee floor</td></tr>
               <tr><td>P2P hybrid key establishment</td><td>Ephemeral X25519 + ML-KEM-768</td></tr>
               <tr><td>P2P key derivation</td><td>HKDF-SHA3-256</td></tr>
               <tr><td>P2P record protection</td><td>ChaCha20-Poly1305</td></tr>
@@ -189,9 +190,19 @@ export const docsSections = {
         </div>
       </section>
       <section class="docs-section" id="falcon-512">
-        <h2>Falcon-512 Authorization</h2>
-        <p>Falcon-512 signatures prove control of spend keys and local address-ownership messages. Wallet and transaction keys are separate from the automatic Falcon node identity used to authenticate a P2P connection.</p>
-        <p>The current consensus profile uses 897-byte public keys and 666-byte signatures. Larger artifacts increase bandwidth and storage cost relative to compact classical signatures, so Atho also enforces byte, weight, and signature-check budgets.</p>
+        <h2>Transaction Authorization</h2>
+        <p>Falcon-512 signatures prove control of spend keys and local address-ownership messages. The protocol binds authorization to the selected network and transaction context.</p>
+        <p>The consensus-frozen profile uses 897-byte public keys and 666-byte signatures. Atho enforces byte, weight, and signer-group budgets. Transaction keys remain separate from the automatic node identity used for P2P authentication.</p>
+      </section>
+      <section class="docs-section docs-callout" id="crypto-agility">
+        <span class="docs-callout-label">Proposed for day-one mainnet · not implemented</span>
+        <h2>Falcon-512 + SLH-DSA-SHAKE-128s</h2>
+        <p>The pre-mainnet design keeps Falcon-512 as the compact default for everyday payments and proposes SLH-DSA-SHAKE-128s as an independent hash-based option standardized in NIST FIPS 205. Both target NIST Category 1 but rely on different cryptographic foundations.</p>
+        <p>This is profile agility, not a two-signature requirement. Each output commits to exactly one profile through a typed lock, and validators must enforce the profile selected when that output was created. A wallet may manage both families from one recovery seed using separate domain-separated HD branches.</p>
+        <div class="docs-table-wrap"><table><thead><tr><th>Property</th><th>Falcon-512</th><th>SLH-DSA-SHAKE-128s</th></tr></thead><tbody><tr><td>Foundation</td><td>NTRU lattice</td><td>Stateless hash-based, FIPS 205</td></tr><tr><td>Public key</td><td>897 bytes</td><td>32 bytes</td></tr><tr><td>Signature</td><td>666 bytes</td><td>7,856 bytes</td></tr><tr><td>Planned role</td><td>Default everyday payments</td><td>Alternative security assumptions</td></tr><tr><td>Implementation status</td><td>Current profile</td><td>Specified; implementation pending</td></tr></tbody></table></div>
+        <h3>Required before activation</h3>
+        <ul><li>Native Rust backend review, pinned dependencies, FIPS 205 vectors, and cross-implementation tests.</li><li>Consensus-safe typed locks, fail-closed unknown profiles, exact size and fee vectors, and deterministic verification budgets.</li><li>Wallet derivation, restore, address-pool, QR, fee, cross-profile payment, reorg, and migration tests.</li><li>Worst-case validation and denial-of-service benchmarks on minimum supported hardware.</li><li>Independent security review before mainnet genesis.</li></ul>
+        <p><a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">NIST FIPS 205: Stateless Hash-Based Digital Signature Standard</a></p>
       </section>
       <section class="docs-section" id="quantum-scope">
         <h2>Post-Quantum Scope</h2>
@@ -204,8 +215,8 @@ export const docsSections = {
   "monetary-policy": {
     title: "Monetary Policy",
     eyebrow: "Core Rules",
-    summary: "Six fixed bootstrap eras lead into a finite 1 ATHO tail reward and a consensus-enforced maximum supply of 168 million ATHO.",
-    keywords: ["reward", "supply", "cap", "tail", "halving", "issuance", "168 million", "105.84 million"],
+    summary: "Seven finite reward eras issue 15.875 million ATHO, followed by a permanent 0.0625-ATHO miner-security tail.",
+    keywords: ["reward", "supply", "soft cap", "tail", "halving", "issuance", "15.875 million", "permanent tail"],
     topics: [
       { id: "monetary-policy", title: "Emission Schedule" },
       { id: "tail-emission", title: "Tail Emission" },
@@ -214,35 +225,35 @@ export const docsSections = {
     related: [
       { label: "Protocol", href: "#protocol" },
       { label: "Transactions and Fees", href: "#transactions-fees" },
-      { label: "Whitepaper", href: "#current-whitepaper" }
+      { label: "Documentation", href: "#current-documentation" }
     ],
     content: `
       <section class="docs-section" id="emission-schedule">
         <h2>Current Emission Schedule</h2>
-        <p>Height 0 is a zero-emission genesis identity anchor. Each bootstrap era contains 1,680,000 reward-bearing blocks.</p>
+        <p>Height 0 is a zero-emission genesis identity anchor. Each finite reward era contains 1,000,000 reward-bearing blocks.</p>
         <div class="docs-table-wrap">
           <table>
             <thead><tr><th>Heights</th><th>Reward</th><th>Era issuance</th><th>Cumulative</th></tr></thead>
             <tbody>
-              <tr><td>1-1,680,000</td><td>32 ATHO</td><td>53,760,000</td><td>53,760,000</td></tr>
-              <tr><td>1,680,001-3,360,000</td><td>16 ATHO</td><td>26,880,000</td><td>80,640,000</td></tr>
-              <tr><td>3,360,001-5,040,000</td><td>8 ATHO</td><td>13,440,000</td><td>94,080,000</td></tr>
-              <tr><td>5,040,001-6,720,000</td><td>4 ATHO</td><td>6,720,000</td><td>100,800,000</td></tr>
-              <tr><td>6,720,001-8,400,000</td><td>2 ATHO</td><td>3,360,000</td><td>104,160,000</td></tr>
-              <tr><td>8,400,001-10,080,000</td><td>1 ATHO</td><td>1,680,000</td><td>105,840,000</td></tr>
-              <tr><td>10,080,001-72,240,000</td><td>1 ATHO</td><td>62,160,000</td><td>168,000,000 at completion</td></tr>
-              <tr><td>72,240,001 onward</td><td>0 ATHO</td><td>0</td><td>168,000,000</td></tr>
+              <tr><td>1-1,000,000</td><td>8 ATHO</td><td>8,000,000</td><td>8,000,000</td></tr>
+              <tr><td>1,000,001-2,000,000</td><td>4 ATHO</td><td>4,000,000</td><td>12,000,000</td></tr>
+              <tr><td>2,000,001-3,000,000</td><td>2 ATHO</td><td>2,000,000</td><td>14,000,000</td></tr>
+              <tr><td>3,000,001-4,000,000</td><td>1 ATHO</td><td>1,000,000</td><td>15,000,000</td></tr>
+              <tr><td>4,000,001-5,000,000</td><td>0.5 ATHO</td><td>500,000</td><td>15,500,000</td></tr>
+              <tr><td>5,000,001-6,000,000</td><td>0.25 ATHO</td><td>250,000</td><td>15,750,000</td></tr>
+              <tr><td>6,000,001-7,000,000</td><td>0.125 ATHO</td><td>125,000</td><td>15,875,000 soft cap</td></tr>
+              <tr><td>7,000,001 onward</td><td>0.0625 ATHO</td><td>56,301.25 per protocol year</td><td>Permanent tail</td></tr>
             </tbody>
           </table>
         </div>
       </section>
       <section class="docs-section" id="tail-emission">
-        <h2>Finite Tail Reward</h2>
-        <p>At the 75-second target, Atho projects 420,480 blocks per nominal year. A 1 ATHO tail therefore projects 420,480 ATHO of annual base issuance. Actual calendar issuance follows blocks produced, not a wall-clock minting process.</p>
+        <h2>Permanent Tail Reward</h2>
+        <p>At the 35-second target, protocol annualization uses 900,820 whole blocks per 365-day year. The 0.0625 ATHO tail therefore projects 56,301.25 ATHO of annual issuance. Actual calendar issuance follows blocks produced, not a wall-clock minting process.</p>
       </section>
       <section class="docs-section" id="supply-cap">
-        <h2>No Premine, 168 Million Cap</h2>
-        <p>The current rules schedule 105,840,000 ATHO through the final bootstrap block, followed by 62,160,000 ATHO of tail issuance. Consensus pays the final 1 ATHO subsidy at height 72,240,000 and zero subsidy afterward, fixing maximum issuance at 168,000,000 ATHO, or 16,800,000,000,000,000 atoms.</p>
+        <h2>No Premine, 15.875 Million Soft Cap</h2>
+        <p>The finite eras issue exactly 15,875,000 ATHO through height 7,000,000. This is a soft-cap milestone, not a hard maximum. The permanent tail begins at height 7,000,001; its absolute target-cadence issuance remains constant while percentage inflation declines as the total supply grows.</p>
       </section>
     `
   },
@@ -250,13 +261,13 @@ export const docsSections = {
   "transactions-fees": {
     title: "Transactions and Fees",
     eyebrow: "Payments",
-    summary: "Atho transactions spend public UTXOs, use exact atom values, pay a deterministic fee floor, and include wallet transaction PoW.",
-    keywords: ["transactions", "fees", "atoms", "utxo", "tx pow", "mempool", "dust"],
-    aliases: ["units-and-fees", "transactions", "wallet-transaction-pow", "mempool", "utxo-model"],
+    summary: "Atho transactions spend public UTXOs, use exact atom values, and pay a deterministic serialized-byte fee floor.",
+    keywords: ["transactions", "fees", "atoms", "utxo", "mempool", "dust"],
+    aliases: ["units-and-fees", "transactions", "mempool", "utxo-model"],
     topics: [
       { id: "transactions-fees", title: "Transaction Lifecycle" },
       { id: "fee-rules", title: "Fee Rules" },
-      { id: "transaction-pow", title: "Wallet Transaction PoW" },
+      { id: "transaction-admission", title: "Transaction Admission" },
       { id: "confirmation-policy", title: "Confirmation Policy" }
     ],
     related: [
@@ -269,8 +280,8 @@ export const docsSections = {
         <h2>Transaction Lifecycle</h2>
         <pre><code>wallet selects mature UTXOs
   -&gt; builds outputs and change
-  -&gt; signs the network-bound transaction with Falcon-512
-  -&gt; solves required SHA3-256 transaction PoW
+  -&gt; signs the network-bound transaction with Falcon authorization
+  -&gt; pays the deterministic serialized-byte fee floor
   -&gt; submits through local RPC/API
   -&gt; node performs mempool validation
   -&gt; peers relay inside encrypted P2P sessions
@@ -288,13 +299,13 @@ export const docsSections = {
           <li>Fees are paid to the miner and are not burned by the current rules.</li>
         </ul>
       </section>
-      <section class="docs-section" id="transaction-pow">
-        <h2>Wallet Transaction PoW</h2>
-        <p>Every normal transaction declares and satisfies a deterministic SHA3-256 anti-spam target between 10 and 16 bits. Difficulty grows with transaction size, input count, and output count. This sender-side work is generated after signing and is separate from SHA3-384 block mining.</p>
+      <section class="docs-section" id="transaction-admission">
+        <h2>Transaction Admission</h2>
+        <p>Atho does not require sender-side transaction proof of work. Non-coinbase transactions instead pay at least 600 atoms and at least one atom per serialized byte. Nodes still enforce canonical encoding, signatures, UTXO ownership, maturity, conflicts, bounds, and mempool policy before relay.</p>
       </section>
       <section class="docs-section" id="confirmation-policy">
         <h2>Confirmation Policy</h2>
-        <p>Consensus permits a normal UTXO to become spendable after one confirmation. The official wallet defaults to three confirmations; higher-value workflows can choose a stricter policy. Coinbase outputs require 100 blocks before spending.</p>
+        <p>Consensus permits a normal UTXO to become spendable after one confirmation. The official wallet defaults to six confirmations; higher-value workflows can choose a stricter policy. Coinbase outputs require 200 blocks before spending.</p>
       </section>
     `
   },
@@ -321,7 +332,8 @@ export const docsSections = {
     content: `
       <section class="docs-section" id="wallet-model">
         <h2>Wallet Model</h2>
-        <p>Atho supports 12-, 24-, and 48-word recovery phrases, HD receive and change paths, multiple named wallets, wallet-specific address books, coin control, multi-recipient sends, and local message signing. The wallet owns keys; it asks the node for validated UTXOs and activity instead of treating local UI state as chain truth.</p>
+        <p>Atho supports Falcon-512 wallets, HD receive and change paths, multiple named wallets, wallet-specific address books, coin control, multi-recipient sends, and local message signing. Wallets support 12-, 24-, and 48-word recovery phrases. The wallet owns keys and asks the node for validated UTXOs and activity instead of treating local UI state as chain truth.</p>
+        <p>Addresses use network-specific prefixes and checksums bound to the exact network and genesis.</p>
       </section>
       <section class="docs-section" id="wallet-encryption">
         <h2>Wallet Encryption at Rest</h2>
@@ -352,7 +364,7 @@ export const docsSections = {
       </section>
       <section class="docs-section" id="offline-signing">
         <h2>Offline Signing and PSAT</h2>
-        <p>PSAT V2 lets an online coordinator prepare an unsigned payment, an offline wallet independently verify authenticated complete previous transactions and sign it, and the online system finalize transaction PoW and broadcast it. Files bind to the network, genesis, reference height, outputs, fees, and signer request.</p>
+        <p>PSAT V2 lets an online coordinator prepare an unsigned payment, an offline wallet independently verify authenticated complete previous transactions and sign it, and the online system finalize and broadcast it. Files bind to the network, genesis, reference height, outputs, fees, and signer request.</p>
         <p>The desktop provides an offline mode with no Atho node backend or RPC polling. The headless wallet permits local PSAT inspection, signing, combining, and finalization under <code>--offline</code> while rejecting commands that require network access. Offline signing isolates keys; it does not hide public transaction data or disable unrelated operating-system networking.</p>
       </section>
       <section class="docs-section" id="offline-addresses">
@@ -419,13 +431,8 @@ export const docsSections = {
 ./target/release/atho-address --help
 ./target/release/atho-snapshot help
 ./target/release/atho-pool help</code></pre>
-        <p>Join the public V1 testnet explicitly, or use regnet for disposable local operation:</p>
-        <pre><code>./target/release/athod \
-  --network testnet \
-  --peer testnet-node1.atho.io:9100
-./target/release/atho-cli --network testnet getblockchaininfo
-
-./target/release/athod --network regnet
+        <p>Use regnet for disposable local operation:</p>
+        <pre><code>./target/release/athod --network regnet
 ./target/release/atho-cli --network regnet getblockchaininfo</code></pre>
       </section>
       <section class="docs-section" id="athod">
@@ -529,7 +536,7 @@ export ATHO_WALLET_PASSWORD
           <li>Decode and validate canonical transactions and blocks.</li>
           <li>Maintain UTXO, transaction, block, peer, mempool, and chain indexes.</li>
           <li>Synchronize headers first, recover compact blocks, and fall back to full blocks safely.</li>
-          <li>Enforce network identity, proof of work, signatures, transaction PoW, fees, maturity, and resource limits.</li>
+          <li>Enforce network identity, block proof of work, signatures, serialized-byte fees, maturity, conflicts, and resource limits.</li>
           <li>Expose authenticated loopback RPC and a loopback HTTP API.</li>
         </ul>
       </section>
@@ -541,7 +548,7 @@ export ATHO_WALLET_PASSWORD
   -&gt; miner submits candidate block
   -&gt; node performs complete block validation
   -&gt; accepted block updates durable state and relays</code></pre>
-        <p>Mainnet and testnet mining require an explicit same-network reward address. The coinbase claims the scheduled subsidy plus included fees and matures after 100 blocks.</p>
+        <p>Mainnet and testnet mining require an explicit same-network reward address. The coinbase claims the scheduled subsidy plus included fees and matures after 200 blocks.</p>
       </section>
       <section class="docs-section" id="pool-integration">
         <h2>Production Pool Boundary</h2>
@@ -668,7 +675,7 @@ export ATHO_WALLET_PASSWORD
       <section class="docs-section" id="http-api">
         <h2>HTTP API</h2>
         <p>The HTTP API defaults to <code>127.0.0.1:8080</code>. Read endpoints cover health, chain status, explorer indexes, mempool, fees, supply, peers, mining status, and metrics. Write routes are feature-gated, but the server remains loopback-only regardless of route selection.</p>
-        <p>The current public testnet exposes only the read-only Explorer surface through <code>https://testnet-node1.atho.io/api/v1</code>. Nginx terminates TLS, applies per-IP request and connection limits, and forwards allowed <code>GET</code>/<code>OPTIONS</code> routes to the loopback API. Raw RPC, wallet writes, and mining routes are not public.</p>
+        <p>The public website does not expose raw RPC, wallet writes, or mining routes. A production Explorer deployment must terminate TLS, apply request and connection limits, and forward only approved read routes to a loopback API.</p>
       </section>
       <section class="docs-section" id="remote-operations">
         <h2>Remote Operations</h2>
@@ -680,13 +687,13 @@ export ATHO_WALLET_PASSWORD
   "network-status": {
     title: "Network Status",
     eyebrow: "Nodes and Network",
-    summary: "All four network modes exist in code; mainnet is scheduled for January 1, 2027 at 00:00 UTC and the public V1 testnet is online for validation.",
+    summary: "Network modes are isolated in code; mainnet activation remains release-gated and the public Explorer opens with mainnet.",
     keywords: ["network", "status", "mainnet", "testnet", "regnet", "prunetest", "ports"],
     aliases: ["mainnet-vs-testnet", "testnet", "getting-testnet-atho", "network-modes"],
     topics: [
       { id: "network-status", title: "Current Network Status" },
       { id: "network-modes", title: "Network Modes" },
-      { id: "public-testnet", title: "Public V1 Testnet", aliases: ["testnet-retirement"] }
+      { id: "mainnet-explorer", title: "Mainnet Explorer" }
     ],
     related: [
       { label: "Storage and Sync", href: "#storage-sync" },
@@ -700,8 +707,8 @@ export ATHO_WALLET_PASSWORD
           <table>
             <thead><tr><th>Mode</th><th>P2P / RPC</th><th>Current public status</th></tr></thead>
             <tbody>
-              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Scheduled for January 1, 2027 at 00:00 UTC</td></tr>
-              <tr><td>Testnet</td><td>9100 / 9110</td><td>Public V1 validation network online; live Explorer available</td></tr>
+              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Launch V1 implemented; public activation remains release-gated</td></tr>
+              <tr><td>Testnet</td><td>9100 / 9110</td><td>Development mode; no public website Explorer</td></tr>
               <tr><td>Regnet</td><td>9200 / 9210</td><td>Available for local deterministic development</td></tr>
               <tr><td>Prunetest</td><td>9300 / 9310</td><td>Available for isolated storage/pruning tests</td></tr>
             </tbody>
@@ -712,10 +719,9 @@ export ATHO_WALLET_PASSWORD
         <h2>Isolation</h2>
         <p>Each mode has a distinct consensus ID, visible address prefix, P2P magic, genesis anchor, default ports, and storage root. Transactions and signatures bind to network identity so artifacts cannot be replayed as valid payments on another mode.</p>
       </section>
-      <section class="docs-section" id="public-testnet">
-        <h2>Public V1 Testnet</h2>
-        <p>The current testnet uses P2P seeds <code>testnet-node1.atho.io:9100</code> and <code>testnet-node2.atho.io:9100</code>. Node 1 retains archive history and serves the rate-limited read-only Explorer API; node 2 is a validating full node and runs a one-core CPU miner. Both nodes keep raw RPC and the native HTTP API on loopback.</p>
-        <p>The Explorer verifies API version <code>v1</code>, network ID <code>atho-testnet</code>, and genesis hash <code>000025033a2ff4ad6438a6be276303ec5bcbe763aa416bae6469b5982db9e1c7636cd676e9ccf630a3f5508c9970f02f</code> before rendering data. This is pre-mainnet testing; availability, balances, and mined testnet coins do not imply monetary value or an early mainnet launch.</p>
+      <section class="docs-section" id="mainnet-explorer">
+        <h2>Mainnet Explorer</h2>
+        <p>The public Explorer is intentionally a coming-soon experience until mainnet activation. It does not connect visitors to a test network or present development-chain activity as production data.</p>
       </section>
     `
   },
@@ -795,7 +801,7 @@ export ATHO_WALLET_PASSWORD
       </section>
       <section class="docs-section" id="replay-protection">
         <h2>Replay Protection</h2>
-        <p>Network IDs, genesis anchors, domain tags, address prefixes, P2P magic, signatures, transaction PoW, blocks, storage, and peer handshakes are network-scoped. A valid test artifact is not automatically valid on mainnet or another mode.</p>
+        <p>Network IDs, genesis anchors, domain tags, address prefixes, P2P magic, signatures, blocks, storage, and peer handshakes are network-scoped. A valid test artifact is not automatically valid on mainnet or another mode.</p>
       </section>
       <section class="docs-section" id="security-assurance">
         <h2>Assurance Status</h2>
@@ -943,7 +949,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       </section>
       <section class="docs-section" id="faq-network">
         <h2>Is Mainnet or Testnet Live?</h2>
-        <p>Mainnet is scheduled for January 1, 2027 at 00:00 UTC. The public V1 testnet and live Explorer are online now. Use testnet for public interoperability and regnet for disposable local work; testnet coins have no monetary value.</p>
+        <p>Mainnet is not publicly active. Launch V1 exists in the source repository, while public activation still requires the release process and operator coordination. Use the V1 testnet for public interoperability and regnet for disposable local work; testnet coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="faq-ledger-privacy">
         <h2>Does P2P Encryption Hide Transactions on the Blockchain?</h2>
@@ -962,8 +968,8 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
         <p>No. Stable operation is valuable soak-test evidence, but it does not prove the absence of consensus, cryptographic, wallet, networking, or deployment defects. Independent review and remediation remain launch gates.</p>
       </section>
       <section class="docs-section" id="faq-fees">
-        <h2>Is Wallet Transaction PoW the Same as Mining?</h2>
-        <p>No. Wallet transaction PoW is lightweight SHA3-256 anti-spam work attached to a normal transaction. Mining is SHA3-384 proof of work used to produce blocks and order settlement.</p>
+        <h2>Do Wallet Transactions Perform Proof of Work?</h2>
+        <p>No. Current Launch V1 transactions use a deterministic serialized-byte fee floor for admission. SHA3-384 proof of work is performed by miners to produce blocks and order settlement.</p>
       </section>
     `
   }

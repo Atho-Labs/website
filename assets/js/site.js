@@ -1,4 +1,4 @@
-import { siteContent } from "./site-data.js?v=20261010";
+import { siteContent } from "./site-data.js?v=20261205";
 
 const iconPaths = {
   shield: "M12 2.4 4 5.6v5.7c0 5.2 3.4 9.9 8 11.3 4.6-1.4 8-6.1 8-11.3V5.6l-8-3.2Zm0 3.3 4.7 1.9v3.8c0 3.3-1.9 6.4-4.7 7.6-2.8-1.2-4.7-4.3-4.7-7.6V7.6L12 5.7Z",
@@ -517,15 +517,40 @@ function createSocialLinks(position) {
 }
 
 function renderSocialLinks() {
-  const headerTarget = document.querySelector(".nav-actions, .docs-header-actions");
-  if (headerTarget instanceof HTMLElement && !headerTarget.querySelector(".social-links-header")) {
-    headerTarget.prepend(createSocialLinks("header"));
-  }
-
   const footerTarget = document.querySelector(".footer-brand");
   if (footerTarget instanceof HTMLElement && !footerTarget.querySelector(".social-links-footer")) {
     footerTarget.appendChild(createSocialLinks("footer"));
   }
+}
+
+function renderFooterDisclaimer() {
+  const footer = document.querySelector(".site-footer");
+  const bottom = footer?.querySelector(".footer-bottom");
+  if (!(footer instanceof HTMLElement) || !(bottom instanceof HTMLElement) || footer.querySelector(".footer-disclaimer")) {
+    return;
+  }
+  const note = document.createElement("p");
+  note.className = "container footer-disclaimer";
+  note.textContent = "Atho is open-source software under active development. Website information is educational and does not constitute financial, investment, legal, or tax advice. Mainnet features remain subject to final implementation, testing, review, and release approval.";
+  footer.insertBefore(note, bottom);
+}
+
+function normalizeFooterBrand() {
+  const brand = document.querySelector(".footer-brand");
+  if (!(brand instanceof HTMLElement) || brand.querySelector(".footer-brand-lockup")) {
+    return;
+  }
+  const image = brand.querySelector(":scope > img");
+  if (!(image instanceof HTMLImageElement)) {
+    return;
+  }
+  image.alt = "";
+  const lockup = document.createElement("div");
+  lockup.className = "footer-brand-lockup";
+  const name = document.createElement("strong");
+  name.textContent = "ATHO";
+  lockup.append(image, name);
+  brand.prepend(lockup);
 }
 
 function initReveal() {
@@ -613,6 +638,88 @@ function initMenu() {
     if (window.innerWidth >= 980) {
       closeMenu();
     }
+  });
+}
+
+function enhanceNavigation() {
+  const nav = document.querySelector(".site-nav");
+  if (!(nav instanceof HTMLElement) || nav.dataset.enhanced === "true") {
+    return;
+  }
+
+  const relativeRoot = window.location.pathname.includes("/explore/") ? "../" : "./";
+  const local = (path) => `${relativeRoot}${path}`;
+  const groups = {
+    Technology: [
+      ["Protocol", local("docs.html#protocol"), "Consensus and ledger rules"],
+      ["Cryptography", local("docs.html#cryptography"), "Signature profiles and domains"],
+      ["Monetary policy", local("docs.html#monetary-policy"), "Issuance and permanent tail"],
+      ["Network modes", local("networks.html"), "Mainnet, local, and test modes"]
+    ],
+    Developers: [
+      ["Build Atho", local("join.html"), "Desktop and headless workflows"],
+      ["Headless binaries", local("docs.html#headless-binaries"), "Focused operator tools"],
+      ["RPC and API", local("docs.html#rpc-api"), "Node and wallet integration"],
+      ["Source code", "https://github.com/Atho-Labs", "Review the open-source project", "external"]
+    ],
+    Resources: [
+      ["Documentation", local("docs.html"), "Start with the current reference"],
+      ["Project status", local("roadmap.html"), "Release gates and current scope"],
+      ["Explorer", local("explore/"), "Mainnet explorer — coming soon"],
+      ["Contact", local("contact.html"), "Project and security channels"]
+    ]
+  };
+
+  Array.from(nav.children).forEach((child) => {
+    if (!(child instanceof HTMLAnchorElement)) {
+      return;
+    }
+    const label = child.textContent.trim();
+    const items = groups[label];
+    if (!items) {
+      return;
+    }
+
+    const group = document.createElement("div");
+    group.className = "nav-dropdown";
+    child.classList.add("nav-dropdown-trigger");
+    child.insertAdjacentHTML("beforeend", '<span class="nav-chevron" aria-hidden="true"></span>');
+
+    const menu = document.createElement("div");
+    menu.className = "nav-dropdown-panel";
+    menu.setAttribute("aria-label", `${label} links`);
+    items.forEach(([title, href, description, external]) => {
+      const link = document.createElement("a");
+      link.href = href;
+      if (external) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+      link.innerHTML = `<strong>${title}</strong><small>${description}</small>`;
+      menu.appendChild(link);
+    });
+
+    child.replaceWith(group);
+    group.append(child, menu);
+  });
+
+  nav.dataset.enhanced = "true";
+}
+
+function initHeroMotion() {
+  const hero = document.querySelector(".simple-hero");
+  if (!(hero instanceof HTMLElement) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  hero.addEventListener("pointermove", (event) => {
+    const bounds = hero.getBoundingClientRect();
+    hero.style.setProperty("--hero-x", `${((event.clientX - bounds.left) / bounds.width) * 100}%`);
+    hero.style.setProperty("--hero-y", `${((event.clientY - bounds.top) / bounds.height) * 100}%`);
+  });
+  hero.addEventListener("pointerleave", () => {
+    hero.style.removeProperty("--hero-x");
+    hero.style.removeProperty("--hero-y");
   });
 }
 
@@ -785,8 +892,8 @@ async function hydrateNetworkStatus() {
 
   try {
     const [statusResponse, statsResponse] = await Promise.all([
-      fetch(statusEndpoint, { headers: { Accept: "application/json" } }),
-      fetch(statsEndpoint, { headers: { Accept: "application/json" } })
+      fetch(statusEndpoint, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8_000) }),
+      fetch(statsEndpoint, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8_000) })
     ]);
     const [statusPayload, statsPayload] = await Promise.all([
       statusResponse.json(),
@@ -794,28 +901,28 @@ async function hydrateNetworkStatus() {
     ]);
     const status = statusPayload?.data;
     const stats = statsPayload?.data;
-    const expectedGenesis = "000025033a2ff4ad6438a6be276303ec5bcbe763aa416bae6469b5982db9e1c7636cd676e9ccf630a3f5508c9970f02f";
+    const expectedGenesis = "00006c52846d7db99bfa725340cbe956aeb56bec326ce4a809097de587738211e6b656a3a56a659ba52e6ce139055902";
     if (
       !statusResponse.ok
       || !statsResponse.ok
       || !statusPayload?.success
       || !statsPayload?.success
-      || statusPayload.network_id !== "atho-testnet"
-      || statsPayload.network_id !== "atho-testnet"
+      || statusPayload.network_id !== "atho-mainnet"
+      || statsPayload.network_id !== "atho-mainnet"
       || statusPayload.genesis_hash !== expectedGenesis
       || statsPayload.genesis_hash !== expectedGenesis
       || !status?.running
       || !status?.api_online
       || !status?.index?.ready
     ) {
-      throw new Error("testnet status response is not ready");
+      throw new Error("mainnet status response is not ready");
     }
 
     const height = new Intl.NumberFormat("en-US").format(Number(stats.height || 0));
     const blocksUntilHalving = new Intl.NumberFormat("en-US").format(Number(stats.blocks_until_next_era || 0));
     const currentReward = formatDecimal(stats.current_reward_atho);
     const nextReward = formatDecimal(stats.next_era_reward_atho);
-    title.textContent = "Public V1 testnet";
+    title.textContent = "Atho mainnet";
     note.textContent = status.safe_to_serve ? "Online and fully indexed" : "Synchronizing verified chain data";
     heightValue.textContent = height;
     supplyValue.textContent = `${formatDecimal(stats.circulating_supply)} ATHO`;
@@ -824,8 +931,8 @@ async function hydrateNetworkStatus() {
     band.classList.add("is-live");
     band.classList.remove("is-degraded");
   } catch {
-    title.textContent = "Public V1 testnet";
-    note.textContent = "Live status temporarily unavailable";
+    title.textContent = "Atho mainnet";
+    note.textContent = "Coming soon";
     heightValue.textContent = "--";
     supplyValue.textContent = "--";
     halvingValue.textContent = "--";
@@ -852,9 +959,13 @@ function renderPage() {
   renderStatusCards();
   renderCommunityActions();
   renderFooterColumns();
+  normalizeFooterBrand();
   renderSocialLinks();
+  renderFooterDisclaimer();
   hydrateStaticHoverCards();
+  enhanceNavigation();
   initMenu();
+  initHeroMotion();
   initReveal();
   initYear();
   initSupplyCounter();
