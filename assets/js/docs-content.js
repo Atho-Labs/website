@@ -77,7 +77,7 @@ export const docsSections = {
       <section class="docs-section" id="current-documentation">
         <h2>Current Documentation</h2>
         <p>These source-grounded pages cover the current cadence, transaction authorization, monetary schedule, architecture, consensus, networking, wallet behavior, operations, and limitations.</p>
-        <p>The protocol paper is being revised to match the final mainnet profile and is not presented as current until that review is complete.</p>
+        <p>Read the <a href="./whitepaper.html">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. Website content follows source commit <code>4351296</code> (10 December 2026); implementation availability is not mainnet launch approval.</p>
       </section>
     `
   },
@@ -114,14 +114,15 @@ export const docsSections = {
               <tr><th>Ledger</th><td>Public UTXO chain</td></tr>
               <tr><th>Target block time</th><td>35 seconds</td></tr>
               <tr><th>Block proof of work</th><td>SHA3-384</td></tr>
-              <tr><th>Transaction authorization</th><td>Falcon-512</td></tr>
+              <tr><th>Transaction authorization</th><td>Lattice: Falcon-512; Hash: SLH-DSA-SHAKE-128s</td></tr>
               <tr><th>Smallest unit</th><td>1 atom; 100,000,000 atoms = 1 ATHO</td></tr>
               <tr><th>Genesis subsidy</th><td>0 ATHO at height 0</td></tr>
               <tr><th>Normal spendability</th><td>1 confirmation at consensus; official wallet default 6</td></tr>
               <tr><th>Coinbase maturity</th><td>200 blocks</td></tr>
               <tr><th>Adaptive block budget</th><td>1,000,000 to 3,000,000 vbytes</td></tr>
-              <tr><th>Hard block bounds</th><td>12,000,000 weight units, 12,000,000 raw bytes, 5,000 Falcon signer groups</td></tr>
+              <tr><th>Hard block bounds</th><td>12,000,000 weight units and raw bytes; 5,000 shared verification units (Lattice group: 1; Hash group: 64)</td></tr>
               <tr><th>Standard transaction bounds</th><td>250,000 bytes/vbytes, 1,024 inputs, 64 outputs</td></tr>
+              <tr><th>Pre-mainnet V1 boundary</th><td>Software 1.0.0; peer protocol, storage schema, wallet writer, PSAT, ruleset, block and transaction formats: 1. Old namespaces are explicitly separated, not silently reinterpreted.</td></tr>
             </tbody>
           </table>
         </div>
@@ -157,7 +158,7 @@ export const docsSections = {
   cryptography: {
     title: "Cryptography",
     eyebrow: "Core Rules",
-    summary: "Falcon-512 authorizes current transactions; the proposed mainnet profile adds SLH-DSA-SHAKE-128s crypto agility behind explicit release gates.",
+    summary: "Two implemented, user-selected signature profiles authorize the same ATHO ledger: Lattice Falcon-512 and Hash SLH-DSA-SHAKE-128s. Mainnet activation remains release-gated.",
     keywords: ["falcon", "slh-dsa", "sphincs", "crypto agility", "sha3", "post quantum", "ml-kem", "x25519", "chacha20"],
     aliases: ["falcon-512-and-quantum-security", "falcon-512", "quantum-security"],
     topics: [
@@ -178,9 +179,9 @@ export const docsSections = {
           <table>
             <thead><tr><th>Role</th><th>Current primitive</th></tr></thead>
             <tbody>
-              <tr><td>Standard transaction and message authorization</td><td>Falcon-512</td></tr>
+              <tr><td>Transaction and wallet message authorization</td><td>Lattice Falcon-512 or Hash SLH-DSA-SHAKE-128s</td></tr>
               <tr><td>Block proof of work and block identifiers</td><td>SHA3-384</td></tr>
-              <tr><td>Transaction admission anti-spam</td><td>Serialized-byte fee floor</td></tr>
+              <tr><td>Transaction admission anti-spam</td><td>Profile-aware fee floor</td></tr>
               <tr><td>P2P hybrid key establishment</td><td>Ephemeral X25519 + ML-KEM-768</td></tr>
               <tr><td>P2P key derivation</td><td>HKDF-SHA3-256</td></tr>
               <tr><td>P2P record protection</td><td>ChaCha20-Poly1305</td></tr>
@@ -195,18 +196,18 @@ export const docsSections = {
         <p>The consensus-frozen profile uses 897-byte public keys and 666-byte signatures. Atho enforces byte, weight, and signer-group budgets. Transaction keys remain separate from the automatic node identity used for P2P authentication.</p>
       </section>
       <section class="docs-section docs-callout" id="crypto-agility">
-        <span class="docs-callout-label">Proposed for day-one mainnet · not implemented</span>
+        <span class="docs-callout-label">Implemented in Launch V1 · mainnet release-gated</span>
         <h2>Falcon-512 + SLH-DSA-SHAKE-128s</h2>
-        <p>The pre-mainnet design keeps Falcon-512 as the compact default for everyday payments and proposes SLH-DSA-SHAKE-128s as an independent hash-based option standardized in NIST FIPS 205. Both target NIST Category 1 but rely on different cryptographic foundations.</p>
+        <p>Both profiles are implemented from genesis in Launch V1. Lattice uses Atho’s frozen Falcon-512 profile; Hash uses Pure FIPS 205 SLH-DSA-SHAKE-128s. Both target NIST Category 1 with different assumptions, signature sizes, and processing costs. Neither is a premium tier or a recovery key for the other. This is not a claim of a FIPS-validated module or final FIPS 206 compatibility.</p>
         <p>This is profile agility, not a two-signature requirement. Each output commits to exactly one profile through a typed lock, and validators must enforce the profile selected when that output was created. A wallet may manage both families from one recovery seed using separate domain-separated HD branches.</p>
-        <div class="docs-table-wrap"><table><thead><tr><th>Property</th><th>Falcon-512</th><th>SLH-DSA-SHAKE-128s</th></tr></thead><tbody><tr><td>Foundation</td><td>NTRU lattice</td><td>Stateless hash-based, FIPS 205</td></tr><tr><td>Public key</td><td>897 bytes</td><td>32 bytes</td></tr><tr><td>Signature</td><td>666 bytes</td><td>7,856 bytes</td></tr><tr><td>Planned role</td><td>Default everyday payments</td><td>Alternative security assumptions</td></tr><tr><td>Implementation status</td><td>Current profile</td><td>Specified; implementation pending</td></tr></tbody></table></div>
-        <h3>Required before activation</h3>
-        <ul><li>Native Rust backend review, pinned dependencies, FIPS 205 vectors, and cross-implementation tests.</li><li>Consensus-safe typed locks, fail-closed unknown profiles, exact size and fee vectors, and deterministic verification budgets.</li><li>Wallet derivation, restore, address-pool, QR, fee, cross-profile payment, reorg, and migration tests.</li><li>Worst-case validation and denial-of-service benchmarks on minimum supported hardware.</li><li>Independent security review before mainnet genesis.</li></ul>
+        <div class="docs-table-wrap"><table><thead><tr><th>Property</th><th>Falcon-512</th><th>SLH-DSA-SHAKE-128s</th></tr></thead><tbody><tr><td>Foundation</td><td>NTRU lattice</td><td>Stateless hash-based, FIPS 205</td></tr><tr><td>Public key</td><td>897 bytes</td><td>32 bytes</td></tr><tr><td>Signature</td><td>666 bytes</td><td>7,856 bytes</td></tr><tr><td>Wallet profile</td><td>Lattice</td><td>Hash</td></tr><tr><td>Implementation status</td><td>Implemented</td><td>Implemented</td></tr></tbody></table></div>
+        <h3>Release assurance</h3>
+        <ul><li>Both backends are native Rust with pinned dependencies and profile vectors. Published tests are evidence, not a guarantee of complete security.</li><li>Consensus-safe typed locks, fail-closed unknown profiles, exact size and fee vectors, and deterministic verification budgets.</li><li>Wallet derivation, restore, address-pool, QR, fee, cross-profile payment, reorg, and migration tests.</li><li>Worst-case validation and denial-of-service benchmarks on minimum supported hardware.</li><li>Independent security review before mainnet genesis.</li></ul>
         <p><a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">NIST FIPS 205: Stateless Hash-Based Digital Signature Standard</a></p>
       </section>
       <section class="docs-section" id="quantum-scope">
         <h2>Post-Quantum Scope</h2>
-        <p>"Post-quantum-aware" is a deliberately bounded claim. Falcon-512 and ML-KEM-768 reduce dependence on classical-only public-key assumptions in their assigned roles. X25519 remains in the P2P handshake as a hybrid component, and no software can guarantee that every dependency, endpoint, password, operating system, or future cryptanalytic result is secure.</p>
+        <p>"Post-quantum-aware" is a deliberately bounded claim. Falcon-512, SLH-DSA-SHAKE-128s, and ML-KEM-768 reduce dependence on classical-only public-key assumptions in their assigned roles. X25519 remains in the P2P handshake as a hybrid component, and no software can guarantee that every dependency, endpoint, password, operating system, or future cryptanalytic result is secure.</p>
         <p>Atho does not claim that encrypted P2P makes public transactions private or that implementation choices replace independent cryptographic review.</p>
       </section>
     `
@@ -247,6 +248,7 @@ export const docsSections = {
           </table>
         </div>
       </section>
+      <section class="docs-section" id="supply-projection"><h2>Supply over 100 years</h2><p>A deterministic projection at 900,820 whole blocks per 365-day protocol year, not a prediction of calendar mining. Genesis issues zero; seven finite eras lead to a 15.875-million soft cap, then the permanent tail continues. There is no hard maximum.</p><picture><source media="(max-width: 700px)" srcset="./assets/files/supply-100-years-mobile.svg"><img class="supply-chart" src="./assets/files/supply-100-years.svg" alt="ATHO supply rises through seven finite eras, reaches 15.875 million after approximately 7.77 protocol years, then grows slowly through the permanent tail to 21,067,625 ATHO at year 100." width="1000" height="400" loading="lazy"></picture><div data-supply-table></div><p><a href="./assets/files/supply-100-years.json" download>Download all 101 annual data points (JSON)</a>. Annual tail issuance is constant at 56,301.25 ATHO under this annualization; its percentage of outstanding supply declines.</p></section>
       <section class="docs-section" id="tail-emission">
         <h2>Permanent Tail Reward</h2>
         <p>At the 35-second target, protocol annualization uses 900,820 whole blocks per 365-day year. The 0.0625 ATHO tail therefore projects 56,301.25 ATHO of annual issuance. Actual calendar issuance follows blocks produced, not a wall-clock minting process.</p>
@@ -261,7 +263,7 @@ export const docsSections = {
   "transactions-fees": {
     title: "Transactions and Fees",
     eyebrow: "Payments",
-    summary: "Atho transactions spend public UTXOs, use exact atom values, and pay a deterministic serialized-byte fee floor.",
+    summary: "Atho transactions spend public UTXOs, use exact atom values, and pay a deterministic profile-aware fee floor.",
     keywords: ["transactions", "fees", "atoms", "utxo", "mempool", "dust"],
     aliases: ["units-and-fees", "transactions", "mempool", "utxo-model"],
     topics: [
@@ -280,8 +282,8 @@ export const docsSections = {
         <h2>Transaction Lifecycle</h2>
         <pre><code>wallet selects mature UTXOs
   -&gt; builds outputs and change
-  -&gt; signs the network-bound transaction with Falcon authorization
-  -&gt; pays the deterministic serialized-byte fee floor
+  -&gt; signs the network-bound transaction with the selected input profile
+  -&gt; pays the deterministic profile-aware fee floor
   -&gt; submits through local RPC/API
   -&gt; node performs mempool validation
   -&gt; peers relay inside encrypted P2P sessions
@@ -292,7 +294,7 @@ export const docsSections = {
       <section class="docs-section" id="fee-rules">
         <h2>Fee and Output Rules</h2>
         <ul>
-          <li>Required fee: <code>max(600 atoms, 1 atom per serialized byte)</code>.</li>
+          <li>Required fee: Lattice <code>max(600, raw transaction bytes)</code> atoms; Hash <code>max(600, transaction vbytes)</code> atoms. Hash vbytes apply the consensus witness discount; larger signatures still affect size and verification work.</li>
           <li>Optional miner tips may be added above the required floor.</li>
           <li>Standard output minimum: 100 atoms.</li>
           <li>Consensus amounts are integer atoms; clients must not use floating-point values for acceptance logic.</li>
@@ -301,9 +303,14 @@ export const docsSections = {
       </section>
       <section class="docs-section" id="transaction-admission">
         <h2>Transaction Admission</h2>
-        <p>Atho does not require sender-side transaction proof of work. Non-coinbase transactions instead pay at least 600 atoms and at least one atom per serialized byte. Nodes still enforce canonical encoding, signatures, UTXO ownership, maturity, conflicts, bounds, and mempool policy before relay.</p>
+        <p>Atho does not require sender-side transaction proof of work. Non-coinbase transactions pay a profile-aware minimum of at least 600 atoms. Lattice uses raw serialized bytes; Hash uses consensus transaction vbytes. Nodes still enforce canonical encoding, signatures, UTXO ownership, maturity, conflicts, bounds, and mempool policy before relay.</p>
       </section>
       <section class="docs-section" id="confirmation-policy">
+        <h2>Exact payment example</h2>
+        <p>For one input, two outputs, and one owner group: Lattice serializes to 1,800 raw bytes / 595 vbytes and pays at least 1,800 atoms. Hash serializes to 8,125 raw bytes / 2,176 vbytes and pays at least 2,176 atoms. Optional tips are additional. Different transaction shapes change these numbers.</p>
+        <p>The initial shared verification budget charges 1 unit per Lattice group and 64 per Hash group, within 5,000 units per block. A one-input/two-output model reaches 1,669 / 5,000 all-Lattice payments at 1M / 3M vbytes; all-Hash is limited to 78 at either size. These are serialization and work-budget ceilings, not measured network TPS. Equal feature support does not mean equal packing density.</p>
+        <h3>Measured, not promised</h3>
+        <p>The short 10 December 2026 development smoke benchmark on an Intel Core i3-2100 (2 cores / 4 threads, 7.7 GiB usable RAM, no AVX2) measured median signing of 4.636 ms / 4,280.086 ms and uncached verification of 0.120 ms / 3.358 ms for Lattice / Hash. It used three signs and 32 verifies with optimized vendored crypto, not a release full-node workload. Modern-system percentage improvement is not measured. Sustained network, adversarial-load, and platform testing remain release work.</p>
         <h2>Confirmation Policy</h2>
         <p>Consensus permits a normal UTXO to become spendable after one confirmation. The official wallet defaults to six confirmations; higher-value workflows can choose a stricter policy. Coinbase outputs require 200 blocks before spending.</p>
       </section>
@@ -332,8 +339,8 @@ export const docsSections = {
     content: `
       <section class="docs-section" id="wallet-model">
         <h2>Wallet Model</h2>
-        <p>Atho supports Falcon-512 wallets, HD receive and change paths, multiple named wallets, wallet-specific address books, coin control, multi-recipient sends, and local message signing. Wallets support 12-, 24-, and 48-word recovery phrases. The wallet owns keys and asks the node for validated UTXOs and activity instead of treating local UI state as chain truth.</p>
-        <p>Addresses use network-specific prefixes and checksums bound to the exact network and genesis.</p>
+        <p>Atho supports both Lattice and Hash wallets, HD receive and change paths, multiple named wallets, wallet-specific address books, coin control, multi-recipient sends, and local message signing. Wallets support 12-, 24-, and 48-word recovery phrases. The wallet owns keys and asks the node for validated UTXOs and activity instead of treating local UI state as chain truth.</p>
+        <p>Both profiles use 53-character addresses with the same network prefixes and display-only typo-check format <code>XX-XXXX-XXXX-XXXX</code>. Software can decode the profile; the matching visual format does not make it secret. Both can pay either address type. Inputs in one transaction must use a single profile; separate owner groups require separate signatures.</p><p>Create Wallet defaults to <strong>Both profiles, one recovery phrase</strong>. Advanced creates a single-profile Lattice or Hash wallet. Import offers the same Both/Single choices; encrypted-file import preserves the recorded scope automatically. Existing dual-profile wallets stay dual.</p><p>Keep the mode, original network, phrase, and exact optional seed passphrase with your recovery instructions. The wallet-encryption password is separate. Words do not encode scope: restoring Both is the fallback if unsure. Wrong profile, network, passphrase, or insufficient scan coverage may show an empty wallet. A mnemonic restores keys, not labels or issued-index history; preserve encrypted backups and extend discovery across unused gaps when needed.</p>
       </section>
       <section class="docs-section" id="wallet-encryption">
         <h2>Wallet Encryption at Rest</h2>
@@ -364,7 +371,7 @@ export const docsSections = {
       </section>
       <section class="docs-section" id="offline-signing">
         <h2>Offline Signing and PSAT</h2>
-        <p>PSAT V2 lets an online coordinator prepare an unsigned payment, an offline wallet independently verify authenticated complete previous transactions and sign it, and the online system finalize and broadcast it. Files bind to the network, genesis, reference height, outputs, fees, and signer request.</p>
+        <p>PSAT V1 lets an online coordinator prepare an unsigned payment, an offline wallet independently verify authenticated complete previous transactions and sign it, and the online system finalize and broadcast it. Files bind to the network, genesis, reference height, outputs, fees, and signer request.</p>
         <p>The desktop provides an offline mode with no Atho node backend or RPC polling. The headless wallet permits local PSAT inspection, signing, combining, and finalization under <code>--offline</code> while rejecting commands that require network access. Offline signing isolates keys; it does not hide public transaction data or disable unrelated operating-system networking.</p>
       </section>
       <section class="docs-section" id="offline-addresses">
@@ -481,7 +488,7 @@ export ATHO_WALLET_PASSWORD
   --network regnet \
   --cookie-auth \
   --wallet-password-env ATHO_WALLET_PASSWORD</code></pre>
-        <p>The wallet also supports encrypted backup/restore, offline PSAT V2 inspection and signing, address lists, UTXO lists, multi-recipient sends, oversized-payment planning, message signing/verification, custom inputs, optional tips, custom change, confirmation policy, and dry-run review.</p>
+        <p>The wallet also supports encrypted backup/restore, offline PSAT V1 inspection and signing, address lists, UTXO lists, multi-recipient sends, oversized-payment planning, message signing/verification, custom inputs, optional tips, custom change, confirmation policy, and dry-run review.</p>
       </section>
       <section class="docs-section" id="atho-address">
         <h2>atho-address: Address Tooling</h2>
@@ -536,7 +543,7 @@ export ATHO_WALLET_PASSWORD
           <li>Decode and validate canonical transactions and blocks.</li>
           <li>Maintain UTXO, transaction, block, peer, mempool, and chain indexes.</li>
           <li>Synchronize headers first, recover compact blocks, and fall back to full blocks safely.</li>
-          <li>Enforce network identity, block proof of work, signatures, serialized-byte fees, maturity, conflicts, and resource limits.</li>
+          <li>Enforce network identity, block proof of work, signatures, profile-aware fees, maturity, conflicts, and resource limits.</li>
           <li>Expose authenticated loopback RPC and a loopback HTTP API.</li>
         </ul>
       </section>
@@ -675,7 +682,7 @@ export ATHO_WALLET_PASSWORD
       <section class="docs-section" id="http-api">
         <h2>HTTP API</h2>
         <p>The HTTP API defaults to <code>127.0.0.1:8080</code>. Read endpoints cover health, chain status, explorer indexes, mempool, fees, supply, peers, mining status, and metrics. Write routes are feature-gated, but the server remains loopback-only regardless of route selection.</p>
-        <p>The public website does not expose raw RPC, wallet writes, or mining routes. A production Explorer deployment must terminate TLS, apply request and connection limits, and forward only approved read routes to a loopback API.</p>
+        <p>Mobile/light-client interfaces include canonical headers, inclusion proofs, batched outpoint status, matched raw blocks, tip-consistent wallet synchronization, persisted <code>atho-gcs-v1</code> compact filters, and the durable <code>/api/v1/network/changes</code> cursor. <code>/api/v1/events</code> provides WebSocket notifications; recover gaps through the durable cursor. Pruned nodes may lack old block bodies/proofs. Outpoint status is not an authenticated non-spend proof; informational checkpoints are not trusted consensus anchors. Compare independently operated nodes and use HTTPS with route and rate limits. Broadcast is opt-in with <code>ATHO_API_WALLET_ENABLED=1</code>.</p><p>The public website does not expose raw RPC, wallet writes, or mining routes. A production Explorer deployment must terminate TLS, apply request and connection limits, and forward only approved read routes to a loopback API.</p>
       </section>
       <section class="docs-section" id="remote-operations">
         <h2>Remote Operations</h2>
@@ -791,7 +798,7 @@ export ATHO_WALLET_PASSWORD
         <h2>Layered Security Model</h2>
         <ul>
           <li>Canonical parsing and fail-closed transaction/block validation.</li>
-          <li>Falcon-512 authorization bound to transaction and network context.</li>
+          <li>Lattice or Hash authorization bound to transaction and network context; peer identity remains Falcon-512.</li>
           <li>SHA3-384 proof of work with contextual target and timestamp rules.</li>
           <li>Mandatory encrypted authenticated P2P on public network modes.</li>
           <li>Loopback-only RPC and HTTP control interfaces.</li>
@@ -880,7 +887,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
           <table>
             <tbody>
               <tr><th><code>atho-core</code></th><td>Canonical objects, consensus constants, addresses, hashing, signatures</td></tr>
-              <tr><th><code>atho-crypto</code></th><td>Falcon-512 and hashing primitives</td></tr>
+              <tr><th><code>atho-crypto</code></th><td>Falcon-512, SLH-DSA-SHAKE-128s, and hashing primitives</td></tr>
               <tr><th><code>atho-storage</code></th><td>Validated chainstate and persistent indexes</td></tr>
               <tr><th><code>atho-p2p</code></th><td>Wire protocol, encrypted transport, peers, identity, resource policy</td></tr>
               <tr><th><code>atho-rpc</code></th><td>Local command protocol and client/server types</td></tr>
@@ -969,7 +976,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       </section>
       <section class="docs-section" id="faq-fees">
         <h2>Do Wallet Transactions Perform Proof of Work?</h2>
-        <p>No. Current Launch V1 transactions use a deterministic serialized-byte fee floor for admission. SHA3-384 proof of work is performed by miners to produce blocks and order settlement.</p>
+        <p>No. Current Launch V1 transactions use a deterministic profile-aware fee floor for admission. SHA3-384 proof of work is performed by miners to produce blocks and order settlement.</p>
       </section>
     `
   }

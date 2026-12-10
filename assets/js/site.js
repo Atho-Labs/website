@@ -1,4 +1,4 @@
-import { siteContent } from "./site-data.js?v=20261205";
+import { siteContent } from "./site-data.js?v=20261210v1";
 
 const iconPaths = {
   shield: "M12 2.4 4 5.6v5.7c0 5.2 3.4 9.9 8 11.3 4.6-1.4 8-6.1 8-11.3V5.6l-8-3.2Zm0 3.3 4.7 1.9v3.8c0 3.3-1.9 6.4-4.7 7.6-2.8-1.2-4.7-4.3-4.7-7.6V7.6L12 5.7Z",
@@ -607,11 +607,15 @@ function initMenu() {
   const closeMenu = () => {
     document.body.classList.remove("nav-open");
     toggle.setAttribute("aria-expanded", "false");
+    panel.inert = window.innerWidth < 980;
   };
+
+  closeMenu();
 
   toggle.addEventListener("click", () => {
     const isOpen = document.body.classList.toggle("nav-open");
     toggle.setAttribute("aria-expanded", String(isOpen));
+    panel.inert = !isOpen && window.innerWidth < 980;
   });
 
   panel.querySelectorAll("a").forEach((link) => {
@@ -619,8 +623,21 @@ function initMenu() {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" && document.body.classList.contains("nav-open")) {
+      const links = [toggle, ...panel.querySelectorAll("a[href], button:not([disabled])")];
+      const last = links[links.length - 1];
+      if (event.shiftKey && document.activeElement === toggle) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        toggle.focus();
+      }
+    }
     if (event.key === "Escape") {
+      const wasOpen = document.body.classList.contains("nav-open");
       closeMenu();
+      if (wasOpen) toggle.focus();
     }
   });
 
@@ -635,9 +652,7 @@ function initMenu() {
   });
 
   window.addEventListener("resize", () => {
-    if (window.innerWidth >= 980) {
-      closeMenu();
-    }
+    closeMenu();
   });
 }
 
@@ -663,6 +678,7 @@ function enhanceNavigation() {
       ["Source code", "https://github.com/Atho-Labs", "Review the open-source project", "external"]
     ],
     Resources: [
+      ["White paper", local("whitepaper.html"), "Read online or download the matching PDF"],
       ["Documentation", local("docs.html"), "Start with the current reference"],
       ["Project status", local("roadmap.html"), "Release gates and current scope"],
       ["Explorer", local("explore/"), "Mainnet explorer — coming soon"],

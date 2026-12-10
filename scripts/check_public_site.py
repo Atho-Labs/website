@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Responsive browser checks. Serve the site on localhost:8081 first.
+
+Uses installed Google Chrome and Python Playwright. No node/npm build required.
+"""
+import argparse
+import json
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+
+from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = ["index.html", "join.html", "networks.html", "roadmap.html",
+         "contact.html", "explore/", "whitepaper.html"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", default="http://127.0.0.1:8081")
+    args = parser.parse_args()
+    # Validate local static assets/links without following external sites.
+    for path in ROOT.glob("*.html"):
+        soup = BeautifulSoup(path.read_text(), "html.parser")
+        for node in soup.select("[href], [src]"):
+            value = urlsplit(node.get("href", node.get("src", "")))
+            if value.scheme or value.netloc or not value.path:
+                continue
+            target = path.parent / unquote(value.path)
+            assert target.exists(), (path.name, value.path)
+    data = json.loads((ROOT / "assets/files/supply-100-years.json").read_text())
+    assert len(data["points"]) == 101
+    assert data["points"][100]["supply_atho"] == "21067625.00000000"
+    assert all(b["supply_atoms"] >= a["supply_atoms"] for a, b in zip(data["points"], data["points"][1:]))
+    errors = []
+    checks = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True,
+                                    args=["--disable-dev-shm-usage"])
+        page = browser.new_page()
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        # Avoid network-dependent font loading; fallbacks must remain usable.
+        page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+        sections = page.evaluate("[]")
+        for width in [360, 390, 768, 1024, 1440]:
+            page.set_viewport_size({"width": width, "height": 900})
+            for route in PAGES:
+                page.goto(f"{args.base}/{route}", wait_until="networkidle")
+                page.locator(".nav-dropdown").first.wait_for(state="attached")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
+                if width < 980:
+                    page.locator("[data-menu-toggle]").click()
+                    page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
+                    assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded") == "true"
+                    assert page.locator(".nav-panel").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(7, 9, 13)"
+                    assert page.locator(".nav-panel").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), (route, width, "menu overflow")
+                    page.keyboard.press("Escape")
+                    assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded") == "false"
+                checks += 1
+            page.goto(f"{args.base}/docs.html", wait_until="networkidle")
+            sections = page.evaluate("async () => (await import('./assets/js/docs-content.js?v=20261210v1')).docsSectionOrder")
+            for section in sections:
+                page.goto(f"{args.base}/docs.html#{section}", wait_until="networkidle")
+                page.locator(".docs-view-title").wait_for()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, section, "docs overflow")
+                if width < 1120:
+                    page.locator("[data-docs-toggle]").click()
+                    page.wait_for_function("document.querySelector('.docs-sidebar').getBoundingClientRect().left >= -1")
+                    page.keyboard.press("Escape")
+                checks += 1
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.goto(f"{args.base}/index.html", wait_until="networkidle")
+        page.screenshot(path="/tmp/atho-website-mobile.png", full_page=True)
+        page.locator("[data-menu-toggle]").click()
+        page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
+        page.screenshot(path="/tmp/atho-website-menu.png")
+        page.goto(f"{args.base}/docs.html#monetary-policy", wait_until="networkidle")
+        page.locator("[data-supply-table] table").wait_for()
+        assert "21,067,625" in page.locator("[data-supply-table]").inner_text()
+        page.screenshot(path="/tmp/atho-website-supply.png", full_page=True)
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        page.goto(f"{args.base}/index.html", wait_until="networkidle")
+        page.screenshot(path="/tmp/atho-website-desktop.png", full_page=True)
+        browser.close()
+    assert not errors, errors
+    print(f"PASS: {checks} page/viewport checks; all documentation sections, mobile menus, local links, supply boundaries, and browser JS errors checked.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,717 @@
+{
+  "source_commit": "43512960f07085a12d90b20c2e4e0d39ff4c2fc4",
+  "years": 100,
+  "blocks_per_protocol_year": 900820,
+  "target_seconds": 35,
+  "unit": "integer atoms; 100000000 atoms per ATHO",
+  "note": "Target-cadence projection, not a calendar prediction or a hard supply cap.",
+  "points": [
+    {
+      "year": 0,
+      "height": 0,
+      "supply_atoms": 0,
+      "supply_atho": "0.00000000",
+      "year_issuance_atoms": 0
+    },
+    {
+      "year": 1,
+      "height": 900820,
+      "supply_atoms": 720656000000000,
+      "supply_atho": "7206560.00000000",
+      "year_issuance_atoms": 720656000000000
+    },
+    {
+      "year": 2,
+      "height": 1801640,
+      "supply_atoms": 1120656000000000,
+      "supply_atho": "11206560.00000000",
+      "year_issuance_atoms": 400000000000000
+    },
+    {
+      "year": 3,
+      "height": 2702460,
+      "supply_atoms": 1340492000000000,
+      "supply_atho": "13404920.00000000",
+      "year_issuance_atoms": 219836000000000
+    },
+    {
+      "year": 4,
+      "height": 3603280,
+      "supply_atoms": 1460328000000000,
+      "supply_atho": "14603280.00000000",
+      "year_issuance_atoms": 119836000000000
+    },
+    {
+      "year": 5,
+      "height": 4504100,
+      "supply_atoms": 1525205000000000,
+      "supply_atho": "15252050.00000000",
+      "year_issuance_atoms": 64877000000000
+    },
+    {
+      "year": 6,
+      "height": 5404920,
+      "supply_atoms": 1560123000000000,
+      "supply_atho": "15601230.00000000",
+      "year_issuance_atoms": 34918000000000
+    },
+    {
+      "year": 7,
+      "height": 6305740,
+      "supply_atoms": 1578821750000000,
+      "supply_atho": "15788217.50000000",
+      "year_issuance_atoms": 18698750000000
+    },
+    {
+      "year": 8,
+      "height": 7206560,
+      "supply_atoms": 1588791000000000,
+      "supply_atho": "15887910.00000000",
+      "year_issuance_atoms": 9969250000000
+    },
+    {
+      "year": 9,
+      "height": 8107380,
+      "supply_atoms": 1594421125000000,
+      "supply_atho": "15944211.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 10,
+      "height": 9008200,
+      "supply_atoms": 1600051250000000,
+      "supply_atho": "16000512.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 11,
+      "height": 9909020,
+      "supply_atoms": 1605681375000000,
+      "supply_atho": "16056813.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 12,
+      "height": 10809840,
+      "supply_atoms": 1611311500000000,
+      "supply_atho": "16113115.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 13,
+      "height": 11710660,
+      "supply_atoms": 1616941625000000,
+      "supply_atho": "16169416.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 14,
+      "height": 12611480,
+      "supply_atoms": 1622571750000000,
+      "supply_atho": "16225717.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 15,
+      "height": 13512300,
+      "supply_atoms": 1628201875000000,
+      "supply_atho": "16282018.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 16,
+      "height": 14413120,
+      "supply_atoms": 1633832000000000,
+      "supply_atho": "16338320.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 17,
+      "height": 15313940,
+      "supply_atoms": 1639462125000000,
+      "supply_atho": "16394621.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 18,
+      "height": 16214760,
+      "supply_atoms": 1645092250000000,
+      "supply_atho": "16450922.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 19,
+      "height": 17115580,
+      "supply_atoms": 1650722375000000,
+      "supply_atho": "16507223.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 20,
+      "height": 18016400,
+      "supply_atoms": 1656352500000000,
+      "supply_atho": "16563525.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 21,
+      "height": 18917220,
+      "supply_atoms": 1661982625000000,
+      "supply_atho": "16619826.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 22,
+      "height": 19818040,
+      "supply_atoms": 1667612750000000,
+      "supply_atho": "16676127.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 23,
+      "height": 20718860,
+      "supply_atoms": 1673242875000000,
+      "supply_atho": "16732428.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 24,
+      "height": 21619680,
+      "supply_atoms": 1678873000000000,
+      "supply_atho": "16788730.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 25,
+      "height": 22520500,
+      "supply_atoms": 1684503125000000,
+      "supply_atho": "16845031.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 26,
+      "height": 23421320,
+      "supply_atoms": 1690133250000000,
+      "supply_atho": "16901332.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 27,
+      "height": 24322140,
+      "supply_atoms": 1695763375000000,
+      "supply_atho": "16957633.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 28,
+      "height": 25222960,
+      "supply_atoms": 1701393500000000,
+      "supply_atho": "17013935.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 29,
+      "height": 26123780,
+      "supply_atoms": 1707023625000000,
+      "supply_atho": "17070236.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 30,
+      "height": 27024600,
+      "supply_atoms": 1712653750000000,
+      "supply_atho": "17126537.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 31,
+      "height": 27925420,
+      "supply_atoms": 1718283875000000,
+      "supply_atho": "17182838.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 32,
+      "height": 28826240,
+      "supply_atoms": 1723914000000000,
+      "supply_atho": "17239140.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 33,
+      "height": 29727060,
+      "supply_atoms": 1729544125000000,
+      "supply_atho": "17295441.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 34,
+      "height": 30627880,
+      "supply_atoms": 1735174250000000,
+      "supply_atho": "17351742.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 35,
+      "height": 31528700,
+      "supply_atoms": 1740804375000000,
+      "supply_atho": "17408043.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 36,
+      "height": 32429520,
+      "supply_atoms": 1746434500000000,
+      "supply_atho": "17464345.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 37,
+      "height": 33330340,
+      "supply_atoms": 1752064625000000,
+      "supply_atho": "17520646.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 38,
+      "height": 34231160,
+      "supply_atoms": 1757694750000000,
+      "supply_atho": "17576947.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 39,
+      "height": 35131980,
+      "supply_atoms": 1763324875000000,
+      "supply_atho": "17633248.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 40,
+      "height": 36032800,
+      "supply_atoms": 1768955000000000,
+      "supply_atho": "17689550.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 41,
+      "height": 36933620,
+      "supply_atoms": 1774585125000000,
+      "supply_atho": "17745851.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 42,
+      "height": 37834440,
+      "supply_atoms": 1780215250000000,
+      "supply_atho": "17802152.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 43,
+      "height": 38735260,
+      "supply_atoms": 1785845375000000,
+      "supply_atho": "17858453.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 44,
+      "height": 39636080,
+      "supply_atoms": 1791475500000000,
+      "supply_atho": "17914755.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 45,
+      "height": 40536900,
+      "supply_atoms": 1797105625000000,
+      "supply_atho": "17971056.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 46,
+      "height": 41437720,
+      "supply_atoms": 1802735750000000,
+      "supply_atho": "18027357.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 47,
+      "height": 42338540,
+      "supply_atoms": 1808365875000000,
+      "supply_atho": "18083658.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 48,
+      "height": 43239360,
+      "supply_atoms": 1813996000000000,
+      "supply_atho": "18139960.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 49,
+      "height": 44140180,
+      "supply_atoms": 1819626125000000,
+      "supply_atho": "18196261.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 50,
+      "height": 45041000,
+      "supply_atoms": 1825256250000000,
+      "supply_atho": "18252562.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 51,
+      "height": 45941820,
+      "supply_atoms": 1830886375000000,
+      "supply_atho": "18308863.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 52,
+      "height": 46842640,
+      "supply_atoms": 1836516500000000,
+      "supply_atho": "18365165.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 53,
+      "height": 47743460,
+      "supply_atoms": 1842146625000000,
+      "supply_atho": "18421466.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 54,
+      "height": 48644280,
+      "supply_atoms": 1847776750000000,
+      "supply_atho": "18477767.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 55,
+      "height": 49545100,
+      "supply_atoms": 1853406875000000,
+      "supply_atho": "18534068.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 56,
+      "height": 50445920,
+      "supply_atoms": 1859037000000000,
+      "supply_atho": "18590370.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 57,
+      "height": 51346740,
+      "supply_atoms": 1864667125000000,
+      "supply_atho": "18646671.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 58,
+      "height": 52247560,
+      "supply_atoms": 1870297250000000,
+      "supply_atho": "18702972.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 59,
+      "height": 53148380,
+      "supply_atoms": 1875927375000000,
+      "supply_atho": "18759273.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 60,
+      "height": 54049200,
+      "supply_atoms": 1881557500000000,
+      "supply_atho": "18815575.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 61,
+      "height": 54950020,
+      "supply_atoms": 1887187625000000,
+      "supply_atho": "18871876.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 62,
+      "height": 55850840,
+      "supply_atoms": 1892817750000000,
+      "supply_atho": "18928177.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 63,
+      "height": 56751660,
+      "supply_atoms": 1898447875000000,
+      "supply_atho": "18984478.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 64,
+      "height": 57652480,
+      "supply_atoms": 1904078000000000,
+      "supply_atho": "19040780.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 65,
+      "height": 58553300,
+      "supply_atoms": 1909708125000000,
+      "supply_atho": "19097081.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 66,
+      "height": 59454120,
+      "supply_atoms": 1915338250000000,
+      "supply_atho": "19153382.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 67,
+      "height": 60354940,
+      "supply_atoms": 1920968375000000,
+      "supply_atho": "19209683.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 68,
+      "height": 61255760,
+      "supply_atoms": 1926598500000000,
+      "supply_atho": "19265985.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 69,
+      "height": 62156580,
+      "supply_atoms": 1932228625000000,
+      "supply_atho": "19322286.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 70,
+      "height": 63057400,
+      "supply_atoms": 1937858750000000,
+      "supply_atho": "19378587.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 71,
+      "height": 63958220,
+      "supply_atoms": 1943488875000000,
+      "supply_atho": "19434888.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 72,
+      "height": 64859040,
+      "supply_atoms": 1949119000000000,
+      "supply_atho": "19491190.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 73,
+      "height": 65759860,
+      "supply_atoms": 1954749125000000,
+      "supply_atho": "19547491.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 74,
+      "height": 66660680,
+      "supply_atoms": 1960379250000000,
+      "supply_atho": "19603792.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 75,
+      "height": 67561500,
+      "supply_atoms": 1966009375000000,
+      "supply_atho": "19660093.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 76,
+      "height": 68462320,
+      "supply_atoms": 1971639500000000,
+      "supply_atho": "19716395.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 77,
+      "height": 69363140,
+      "supply_atoms": 1977269625000000,
+      "supply_atho": "19772696.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 78,
+      "height": 70263960,
+      "supply_atoms": 1982899750000000,
+      "supply_atho": "19828997.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 79,
+      "height": 71164780,
+      "supply_atoms": 1988529875000000,
+      "supply_atho": "19885298.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 80,
+      "height": 72065600,
+      "supply_atoms": 1994160000000000,
+      "supply_atho": "19941600.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 81,
+      "height": 72966420,
+      "supply_atoms": 1999790125000000,
+      "supply_atho": "19997901.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 82,
+      "height": 73867240,
+      "supply_atoms": 2005420250000000,
+      "supply_atho": "20054202.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 83,
+      "height": 74768060,
+      "supply_atoms": 2011050375000000,
+      "supply_atho": "20110503.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 84,
+      "height": 75668880,
+      "supply_atoms": 2016680500000000,
+      "supply_atho": "20166805.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 85,
+      "height": 76569700,
+      "supply_atoms": 2022310625000000,
+      "supply_atho": "20223106.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 86,
+      "height": 77470520,
+      "supply_atoms": 2027940750000000,
+      "supply_atho": "20279407.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 87,
+      "height": 78371340,
+      "supply_atoms": 2033570875000000,
+      "supply_atho": "20335708.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 88,
+      "height": 79272160,
+      "supply_atoms": 2039201000000000,
+      "supply_atho": "20392010.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 89,
+      "height": 80172980,
+      "supply_atoms": 2044831125000000,
+      "supply_atho": "20448311.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 90,
+      "height": 81073800,
+      "supply_atoms": 2050461250000000,
+      "supply_atho": "20504612.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 91,
+      "height": 81974620,
+      "supply_atoms": 2056091375000000,
+      "supply_atho": "20560913.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 92,
+      "height": 82875440,
+      "supply_atoms": 2061721500000000,
+      "supply_atho": "20617215.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 93,
+      "height": 83776260,
+      "supply_atoms": 2067351625000000,
+      "supply_atho": "20673516.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 94,
+      "height": 84677080,
+      "supply_atoms": 2072981750000000,
+      "supply_atho": "20729817.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 95,
+      "height": 85577900,
+      "supply_atoms": 2078611875000000,
+      "supply_atho": "20786118.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 96,
+      "height": 86478720,
+      "supply_atoms": 2084242000000000,
+      "supply_atho": "20842420.00000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 97,
+      "height": 87379540,
+      "supply_atoms": 2089872125000000,
+      "supply_atho": "20898721.25000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 98,
+      "height": 88280360,
+      "supply_atoms": 2095502250000000,
+      "supply_atho": "20955022.50000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 99,
+      "height": 89181180,
+      "supply_atoms": 2101132375000000,
+      "supply_atho": "21011323.75000000",
+      "year_issuance_atoms": 5630125000000
+    },
+    {
+      "year": 100,
+      "height": 90082000,
+      "supply_atoms": 2106762500000000,
+      "supply_atho": "21067625.00000000",
+      "year_issuance_atoms": 5630125000000
+    }
+  ]
+}

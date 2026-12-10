@@ -6,6 +6,7 @@ Static public site for `atho.io`.
 
 - `index.html`: protocol homepage and current network status
 - `docs.html`: searchable, section-based implementation documentation
+- `whitepaper.html`: matching Version 1.0 paper, in the website’s dark theme, with PDF download
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
@@ -17,16 +18,18 @@ Static public site for `atho.io`.
 The public copy tracks the current Atho source repository:
 
 - 35-second target blocks with per-block retargeting over a bounded 24-interval window
-- Falcon-512 transaction authorization
+- Lattice Falcon-512 and Hash SLH-DSA-SHAKE-128s transaction authorization
 - SHA3-384 block proof of work
 - seven 1,000,000-block finite reward eras beginning at 8 ATHO
 - 15,875,000 ATHO soft-cap milestone through height 7,000,000
 - permanent 0.0625 ATHO tail reward from height 7,000,001, with no hard maximum supply
-- serialized-byte fee anti-spam policy; transaction proof of work is not part of Launch V1
+- profile-aware fee floor: max(600, raw bytes) atoms for Lattice; max(600, vbytes) for Hash; no transaction proof of work
 - adaptive 1,000,000-3,000,000-vbyte block budget within 12,000,000-byte/weight hard bounds
 - mandatory X25519 + ML-KEM-768 encrypted P2P transport on public modes
 - loopback-only raw RPC and HTTP API boundaries
-- desktop and headless operator/wallet binaries
+- desktop and headless wallets: both profiles by default, optional single-profile scope, matching recovery and offline signing
+- 5,000 shared verification units per block: Lattice group 1, Hash group 64
+- light-client headers/proofs, compact filters, durable change cursor and WebSocket events; authenticated non-spend proofs are not provided
 
 Mainnet is not publicly active. The Explorer is a static coming-soon experience
 until mainnet launches. Regnet remains the disposable local development mode.
@@ -44,8 +47,9 @@ Older hash routes are mapped to the closest current section where practical.
 
 ## Public Download
 
-`assets/files/atho-whitepaper.pdf` is copied from the current source repository
-and is the only protocol PDF published in the deployment bundle. Research-only
+`assets/files/atho-whitepaper.pdf` and the referenced technical-specification PDF
+are copied from source commit `4351296`. `whitepaper.html` renders the same Markdown
+source as the paper; its tables and sections retain the website’s dark theme. Research-only
 private-layer and channel papers are intentionally excluded from implemented
 feature claims and downloads.
 
@@ -56,6 +60,24 @@ python3 runweb.py --open
 ```
 
 Default URL: `http://127.0.0.1:8081/`
+
+## Content synchronization and checks
+
+```bash
+python3 scripts/sync_public_documents.py ../Atho-Alpha-main
+python3 scripts/check_public_site.py
+```
+
+The generator requires Python-Markdown and BeautifulSoup; browser checks require
+Python Playwright and Google Chrome. Start the local preview before checks.
+`assets/files/source-manifest.json` records the source commit and paper hashes.
+The 100-year supply SVG and all 101 annual JSON samples use integer atoms and
+900,820 whole blocks per 365-day protocol year. The curve includes era boundaries.
+This is target-cadence accounting, not a calendar prediction or a hard cap.
+Website summaries must also be reviewed against the source when refreshing papers.
+
+`brand.css` preserves the established black/cobalt presentation independently of
+the in-progress base CSS cleanup; `polish.css` owns current responsive fixes.
 
 ## IONOS Bundle
 
@@ -68,5 +90,7 @@ This rebuilds:
 - `ionos-upload/`
 - `ionos-upload.zip`
 
-The generated static bundle contains the pinned, read-only public testnet API
-address used by the live Explorer and homepage status check.
+The generated static bundle includes the matching public papers and projection
+assets. The public Explorer is a mainnet coming-soon page, not a testnet dashboard.
+GitHub’s configured IONOS Deploy Now workflow handles hosting deployment separately;
+building the ZIP alone does not prove that atho.io has changed.

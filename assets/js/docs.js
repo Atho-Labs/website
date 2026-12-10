@@ -1,4 +1,4 @@
-import { docsAliasMap, docsNavGroups, docsSectionOrder, docsSections } from "./docs-content.js?v=20261205";
+import { docsAliasMap, docsNavGroups, docsSectionOrder, docsSections } from "./docs-content.js?v=20261210v1";
 
 const docsSidebar = document.querySelector("#docs-sidebar");
 const docsToggle = document.querySelector("[data-docs-toggle]");
@@ -274,6 +274,11 @@ function renderSection(target = resolveTarget()) {
     renderOverviewGrid();
   }
 
+  const supplyTarget = docsViewRoot.querySelector("[data-supply-table]");
+  if (supplyTarget) {
+    renderSupplyTable(supplyTarget);
+  }
+
   requestAnimationFrame(() => {
     if (target.anchorId && target.anchorId !== target.sectionId) {
       scrollView(target.anchorId);
@@ -282,6 +287,20 @@ function renderSection(target = resolveTarget()) {
     }
     scrollView(target.sectionId);
   });
+}
+
+async function renderSupplyTable(target) {
+  try {
+    const response = await fetch("./assets/files/supply-100-years.json");
+    if (!response.ok) throw new Error("Supply data unavailable");
+    const data = await response.json();
+    if (!target.isConnected) return;
+    const years = new Set([0, 1, 5, 10, 25, 50, 75, 100]);
+    const rows = data.points.filter((p) => years.has(p.year));
+    target.innerHTML = `<div class="docs-table-wrap" tabindex="0" role="region" aria-label="Supply projection data"><table><thead><tr><th>Protocol year</th><th>Height</th><th>Supply (ATHO)</th></tr></thead><tbody>${rows.map((p) => `<tr><td>${p.year}</td><td>${p.height.toLocaleString("en-US")}</td><td>${Number(p.supply_atho).toLocaleString("en-US", { maximumFractionDigits: 8 })}</td></tr>`).join("")}</tbody></table></div>`;
+  } catch {
+    if (target.isConnected) target.textContent = "The chart remains available above; download the JSON data to inspect every year.";
+  }
 }
 
 function buildSearchIndex() {

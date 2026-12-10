@@ -6,7 +6,7 @@ export const siteContent = {
   ],
   heroSignals: [
     "35-second target blocks",
-    "Falcon-512 transaction authorization",
+    "Lattice and Hash authorization",
     "Encrypted P2P transport",
     "Rust reference stack"
   ],
@@ -20,8 +20,8 @@ export const siteContent = {
     {
       number: "02",
       title: "Post-quantum-aware ownership",
-      copy: "Falcon-512 authorizes spends while SHA3-384 secures proof-of-work block production.",
-      hover: "Falcon-512 protects transaction authorization. It does not make every part of a computer or network quantum-proof."
+      copy: "Lattice or Hash signatures authorize spends while SHA3-384 secures proof-of-work block production.",
+      hover: "Both profiles protect transaction authorization. It does not make every part of a computer or network quantum-proof."
     },
     {
       number: "03",
@@ -39,15 +39,15 @@ export const siteContent = {
     },
     {
       label: "Transaction admission",
-      value: "Serialized-byte fee floor",
+      value: "Profile-aware fee floor",
       copy: "Every non-coinbase payment pays a deterministic minimum fee.",
-      hover: "The floor is max(600 atoms, one atom per serialized byte). Atho does not require wallet transaction proof of work."
+      hover: "The floor is max(600 atoms, raw bytes) for Lattice and max(600 atoms, vbytes) for Hash. Atho does not require wallet transaction proof of work."
     },
     {
       label: "Adaptive block budget",
       value: "1M-3M vbytes",
       copy: "Capacity moves gradually inside fixed consensus bounds.",
-      hover: "Blocks are also bounded by 12M weight units, 12M raw bytes, and 5,000 Falcon signer groups."
+      hover: "Blocks are also bounded by 12M weight units, 12M raw bytes, and 5,000 shared verification units (1 per Lattice group, 64 per Hash group)."
     },
     {
       label: "Headless operation",
@@ -138,9 +138,9 @@ export const siteContent = {
     {
       key: "minFee",
       label: "Minimum Fee",
-      value: "max(600, 1/B)",
-      detail: "Atoms per serialized bytes.",
-      hover: "Every non-coinbase transaction pays at least 600 atoms and at least one atom per serialized byte.",
+      value: "600-atom minimum",
+      detail: "Profile-aware byte accounting.",
+      hover: "Lattice pays max(600, raw bytes) atoms; Hash pays max(600, vbytes) atoms. Optional tips are additional.",
       badge: "Current"
     },
     {
@@ -284,7 +284,7 @@ export const siteContent = {
     },
     {
       label: "Required fee",
-      value: "max(600 atoms, 1 atom/B)",
+      value: "Profile-aware, 600-atom floor",
       badge: "Current",
       note: "Optional tips above the floor.",
       hover: "Consensus amount arithmetic never uses floating-point values."
@@ -293,7 +293,7 @@ export const siteContent = {
   developerPoints: [
     "Focused crates separate consensus, cryptography, storage, P2P, RPC, node, wallet, GUI, GPU, and installer responsibilities.",
     "Public-network P2P requires encrypted authenticated sessions; RPC and HTTP remain loopback-only control boundaries.",
-    "Normal sends use exact atom parsing, Falcon authorization, serialized-byte fee policy, mempool validation, and block inclusion."
+    "Normal sends use exact atom parsing, Lattice or Hash authorization, profile-aware fee policy, mempool validation, and block inclusion."
   ],
   developerCommands: [
     { kind: "comment", text: "Build the operator and wallet binaries" },
@@ -334,6 +334,7 @@ export const siteContent = {
       links: [
         { label: "Overview", href: "./docs.html#overview", badge: "Current" },
         { label: "Protocol", href: "./docs.html#protocol" },
+        { label: "White paper", href: "./whitepaper.html" },
         { label: "Encrypted P2P", href: "./docs.html#encrypted-p2p" },
         { label: "Headless Binaries", href: "./docs.html#headless-binaries" },
         { label: "RPC and API", href: "./docs.html#rpc-api" }
