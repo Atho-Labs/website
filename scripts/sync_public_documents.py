@@ -81,7 +81,7 @@ def main():
         table.wrap(wrapper)
     article.append(content)
     main_node.append(article)
-    (ROOT / "whitepaper.html").write_text(str(page) + "\n")
+    (ROOT / "whitepaper.html").write_text(str(page).rstrip() + "\n")
 
     points = []
     for year in range(101):
