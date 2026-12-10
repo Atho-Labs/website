@@ -1,4 +1,4 @@
-import { docsAliasMap, docsNavGroups, docsSectionOrder, docsSections } from "./docs-content.js?v=20261210v1";
+import { docsAliasMap, docsNavGroups, docsSectionOrder, docsSections } from "./docs-content.js?v=20261210v2";
 
 const docsSidebar = document.querySelector("#docs-sidebar");
 const docsToggle = document.querySelector("[data-docs-toggle]");
@@ -73,6 +73,9 @@ function setSidebarOpen(open) {
 function closeSidebar() {
   setSidebarOpen(false);
 }
+
+// The global navigation and documentation contents are mutually exclusive.
+document.addEventListener("atho:navigation-open", closeSidebar);
 
 function buildSidebar() {
   if (!(docsNav instanceof HTMLElement)) {

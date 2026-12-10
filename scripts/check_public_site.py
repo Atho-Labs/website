@@ -44,12 +44,29 @@ def main():
         page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
         page.route("https://fonts.gstatic.com/**", lambda route: route.abort())
         sections = page.evaluate("[]")
-        for width in [360, 390, 768, 1024, 1440]:
+        for width in [320, 390, 540, 768, 1024, 1440]:
             page.set_viewport_size({"width": width, "height": 900})
             for route in PAGES:
                 page.goto(f"{args.base}/{route}", wait_until="networkidle")
                 page.locator(".nav-dropdown").first.wait_for(state="attached")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
+                if route == "whitepaper.html":
+                    assert page.locator(".paper-figure pre").count() == 4
+                    for diagram in page.locator(".paper-figure pre").all():
+                        assert diagram.evaluate("e => getComputedStyle(e).whiteSpace === 'pre' && getComputedStyle(e).overflowX === 'auto'")
+                        assert diagram.get_attribute("tabindex") == "0"
+                    chain = page.locator(".paper-figure pre").filter(has_text="Block n-1")
+                    # The original three-block diagram must remain exactly seven lines,
+                    # not silently soft-wrap while the page itself reports no overflow.
+                    assert len(chain.inner_text().strip().splitlines()) == 7
+                    if width <= 700:
+                        assert page.locator(".paper-block-chain").is_visible()
+                        assert page.locator(".paper-block").count() == 3
+                        assert not chain.is_visible()
+                        assert page.locator(".paper-block-chain").evaluate("e => e.scrollWidth <= e.clientWidth")
+                    else:
+                        assert chain.evaluate("e => e.clientHeight >= parseFloat(getComputedStyle(e).lineHeight) * 7")
+                    assert page.locator(".table-scroll-hint").count() == page.locator(".paper-content table").count()
                 if width < 980:
                     page.locator("[data-menu-toggle]").click()
                     page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
@@ -60,7 +77,16 @@ def main():
                     assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded") == "false"
                 checks += 1
             page.goto(f"{args.base}/docs.html", wait_until="networkidle")
-            sections = page.evaluate("async () => (await import('./assets/js/docs-content.js?v=20261210v1')).docsSectionOrder")
+            if width < 980:
+                page.locator("[data-docs-toggle]").click()
+                page.locator("[data-menu-toggle]").click()
+                page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
+                assert page.locator("[data-docs-toggle]").get_attribute("aria-expanded") == "false"
+                assert not page.locator(".docs-mobile-head").is_visible()
+                assert page.locator(".nav-panel").evaluate("e => { const a = e.querySelector('a'); const r = a.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + 10, r.top + 10)); }")
+                page.keyboard.press("Escape")
+                assert page.locator(".docs-mobile-head").is_visible()
+            sections = page.evaluate("async () => (await import('./assets/js/docs-content.js?v=20261210v2')).docsSectionOrder")
             for section in sections:
                 page.goto(f"{args.base}/docs.html#{section}", wait_until="networkidle")
                 page.locator(".docs-view-title").wait_for()

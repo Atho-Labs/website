@@ -79,6 +79,39 @@ def main():
     for table in content.select("table"):
         wrapper = content.new_tag("div", attrs={"class": "docs-table-wrap", "tabindex": "0", "role": "region", "aria-label": "Paper comparison table"})
         table.wrap(wrapper)
+        hint = content.new_tag("p", attrs={"class": "table-scroll-hint"})
+        hint.string = "Comparison table · swipe horizontally or use the arrow keys to see every column."
+        wrapper.insert(0, hint)
+    for number, diagram in enumerate(content.select("pre"), 1):
+        figure = content.new_tag("figure", attrs={"class": "paper-figure"})
+        diagram.wrap(figure)
+        caption = content.new_tag("figcaption", attrs={"id": f"paper-diagram-{number}"})
+        caption.string = "Protocol diagram · original layout preserved. Swipe horizontally or use the arrow keys if needed."
+        figure.insert(0, caption)
+        diagram["tabindex"] = "0"
+        diagram["role"] = "region"
+        diagram["aria-labelledby"] = f"paper-diagram-{number}"
+        if "Block n-1" in diagram.get_text():
+            block_fields = ["previous hash", "commitments", "time / target", "proof of work"]
+            source_rows = [line for line in diagram.get_text().splitlines() if line.startswith("|")]
+            if len(source_rows) != len(block_fields) or any(row.count(field) != 3 for row, field in zip(source_rows, block_fields)):
+                raise SystemExit("Paper block diagram changed: review the mobile equivalent before publishing")
+            diagram["class"] = "paper-chain-original"
+            caption.string = "Block linkage · each new block commits to its predecessor. The same chain is stacked on narrow screens."
+            chain = content.new_tag("div", attrs={"class": "paper-block-chain", "role": "group", "aria-label": "Three linked blocks, oldest to newest"})
+            for label in ["Block n-1", "Block n", "Block n+1"]:
+                card = content.new_tag("div", attrs={"class": "paper-block"})
+                title = content.new_tag("h3")
+                title.string = label
+                card.append(title)
+                fields = content.new_tag("ul")
+                for field in block_fields:
+                    item = content.new_tag("li")
+                    item.string = field
+                    fields.append(item)
+                card.append(fields)
+                chain.append(card)
+            figure.append(chain)
     article.append(content)
     main_node.append(article)
     (ROOT / "whitepaper.html").write_text(str(page).rstrip() + "\n")
