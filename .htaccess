@@ -2,6 +2,7 @@
 Options -MultiViews
 DirectoryIndex index.html
 RewriteEngine On
+RewriteBase /
 
 # Redirect only browser requests, never the internal clean-URL rewrite.
 RewriteCond %{THE_REQUEST} "\s/+(.*/)?index\.html(?:[?\s])" [NC]
@@ -13,4 +14,4 @@ RewriteRule ^(docs|whitepaper|join|networks|roadmap|contact)\.html$ /$1 [R=301,L
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
-RewriteRule ^(docs|whitepaper|join|networks|roadmap|contact)$ $1.html [L]
+RewriteRule ^(docs|whitepaper|join|networks|roadmap|contact)$ /$1.html [L]
