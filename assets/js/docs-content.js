@@ -120,7 +120,7 @@ export const docsSections = {
               <tr><th>Normal spendability</th><td>1 confirmation at consensus; official wallet default 6</td></tr>
               <tr><th>Coinbase maturity</th><td>200 blocks</td></tr>
               <tr><th>Adaptive block budget</th><td>1,000,000 to 3,000,000 vbytes</td></tr>
-              <tr><th>Hard block bounds</th><td>12,000,000 weight units and raw bytes; 5,000 shared verification units (Lattice group: 1; Hash group: 64)</td></tr>
+              <tr><th>Block resource bounds</th><td>12,000,000 weight units and raw bytes; parent-derived ASWB work budget of 31,000–93,000 (Lattice group: 1; Hash group: 64)</td></tr>
               <tr><th>Standard transaction bounds</th><td>250,000 bytes/vbytes, 1,024 inputs, 64 outputs</td></tr>
               <tr><th>Pre-mainnet V1 boundary</th><td>Software 1.0.0; peer protocol, storage schema, wallet writer, PSAT, ruleset, block and transaction formats: 1. Old namespaces are explicitly separated, not silently reinterpreted.</td></tr>
             </tbody>
@@ -128,6 +128,9 @@ export const docsSections = {
         </div>
       </section>
       <section class="docs-section" id="responsibility-boundaries">
+        <h2>Capacity work-budget candidate</h2>
+        <p>ASWB-01 is integrated in the reset pre-mainnet namespace. Validation, mining and replay use <code>floor(31,000 × active vbytes / 1,000,000)</code> shared work units (31,000–93,000), retaining Lattice 1 / Hash 64 charges and existing byte, weight, fee and signature rules. Exact epoch state is persisted with UTXOs and undo records. New P2P magic and ASW1 storage reject the incompatible old chain namespace; wallet keys and address derivation are unchanged.</p>
+        <p>Epoch demand takes the maximum of byte and work utilization for each block before summing the 864-block epoch. Existing 85% growth / 35% shrink thresholds and bucket steps are preserved. The cap is not independent CPU protection for current modeled shapes. Cold full-block and multi-node stress/relay qualification remain mainnet release gates, not completed by development activation. See <a href="./whitepaper.html#71-capacity-proportional-signature-work-candidate">the white paper</a> and <a href="./assets/files/atho-technical-specification.pdf">technical specification §11.3</a>.</p>
         <h2>Responsibility Boundaries</h2>
         <div class="docs-table-wrap">
           <table>
@@ -290,6 +293,7 @@ export const docsSections = {
   -&gt; miner includes the transaction
   -&gt; every node validates the containing block</code></pre>
         <p>Multi-recipient sends, custom or rotated change, coin control, optional tips, and dry-run workflows are available through the wallet stack.</p>
+        <p>Normal desktop Send automatically considers both enabled profiles in the open wallet. If one profile cannot cover the payment and fees, one review can approve the required separate, profile-homogeneous transactions. Max uses the combined eligible fee-inclusive budget. Advanced Send retains source/profile and input controls. Change belongs to each part’s source profile. Independent parts are not atomic: check accepted transaction IDs and history before retrying an unpaid remainder.</p>
       </section>
       <section class="docs-section" id="fee-rules">
         <h2>Fee and Output Rules</h2>
@@ -308,7 +312,9 @@ export const docsSections = {
       <section class="docs-section" id="confirmation-policy">
         <h2>Exact payment example</h2>
         <p>For one input, two outputs, and one owner group: Lattice serializes to 1,800 raw bytes / 595 vbytes and pays at least 1,800 atoms. Hash serializes to 8,125 raw bytes / 2,176 vbytes and pays at least 2,176 atoms. Optional tips are additional. Different transaction shapes change these numbers.</p>
-        <p>The initial shared verification budget charges 1 unit per Lattice group and 64 per Hash group, within 5,000 units per block. A one-input/two-output model reaches 1,669 / 5,000 all-Lattice payments at 1M / 3M vbytes; all-Hash is limited to 78 at either size. These are serialization and work-budget ceilings, not measured network TPS. Equal feature support does not mean equal packing density.</p>
+        <p>The ASWB shared verification budget charges 1 unit per Lattice group and 64 per Hash group, within 31,000–93,000 units according to the active virtual limit. Cache hits still count. Equal feature support does not mean equal packing density or guaranteed inclusion priority.</p>
+        <h3>Development capacity model</h3>
+        <p>ASWB-01 models 1,669 / 5,009 Lattice, 458 / 1,375 Hash, or 718 / 2,158 equal-count mixed payments at 1M / 3M vbytes. Counts include canonical block overhead and exclude coinbase. These are packing ceilings, not measured throughput or latency guarantees. Development activation does not complete mainnet performance qualification.</p>
         <h3>Measured, not promised</h3>
         <p>The short 10 December 2026 development smoke benchmark on an Intel Core i3-2100 (2 cores / 4 threads, 7.7 GiB usable RAM, no AVX2) measured median signing of 4.636 ms / 4,280.086 ms and uncached verification of 0.120 ms / 3.358 ms for Lattice / Hash. It used three signs and 32 verifies with optimized vendored crypto, not a release full-node workload. Modern-system percentage improvement is not measured. Sustained network, adversarial-load, and platform testing remain release work.</p>
         <h2>Confirmation Policy</h2>

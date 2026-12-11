@@ -28,7 +28,9 @@ The public copy tracks the current Atho source repository:
 - mandatory X25519 + ML-KEM-768 encrypted P2P transport on public modes
 - loopback-only raw RPC and HTTP API boundaries
 - desktop and headless wallets: both profiles by default, optional single-profile scope, matching recovery and offline signing
-- 5,000 shared verification units per block: Lattice group 1, Hash group 64
+- ASWB-01 parent-derived 31,000–93,000 shared work units: Lattice group 1, Hash group 64
+- reset development P2P/storage namespace; work-aware validation, mining and durable epoch state;
+  mainnet performance and multi-node qualification remain separate release gates
 - light-client headers/proofs, compact filters, durable change cursor and WebSocket events; authenticated non-spend proofs are not provided
 
 Mainnet is not publicly active. The Explorer is a static coming-soon experience
@@ -48,7 +50,10 @@ Older hash routes are mapped to the closest current section where practical.
 ## Public Download
 
 `assets/files/atho-whitepaper.pdf` and the referenced technical-specification PDF
-are copied from source commit `4351296`. `whitepaper.html` renders the same Markdown
+are copied from the source commit recorded in `assets/files/source-manifest.json`.
+The manifest hashes both papers' Markdown/PDF and records whether the source
+documents were uncommitted during generation. Published refreshes must use
+committed sources. `whitepaper.html` renders the same Markdown
 source as the paper; its tables and sections retain the website’s dark theme. Research-only
 private-layer and channel papers are intentionally excluded from implemented
 feature claims and downloads.

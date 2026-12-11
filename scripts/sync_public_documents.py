@@ -71,7 +71,7 @@ def main():
     toolbar = BeautifulSoup('<div class="paper-toolbar"><span>WHITE PAPER · VERSION 1.0 · 10 DECEMBER 2026</span><a class="button button-primary" href="./assets/files/atho-whitepaper.pdf" download>Download PDF ↓</a></div>', "html.parser")
     main_node.append(toolbar)
     article = page.new_tag("article", attrs={"class": "paper-content"})
-    rendered = markdown.markdown(md.read_text(), extensions=["tables", "fenced_code", "sane_lists"])
+    rendered = markdown.markdown(md.read_text(), extensions=["tables", "fenced_code", "sane_lists", "toc"])
     content = BeautifulSoup(rendered, "html.parser")
     for link in content.select('a[href]'):
         if Path(link["href"]).name in {"ATHO_TECHNICAL_SPECIFICATION.md", "ATHO_TECHNICAL_SPECIFICATION.pdf"}:
@@ -150,8 +150,14 @@ def main():
     mobile_grid = "".join(f'<path d="M75 {y(i*ATOMS):.2f}H565" stroke="#233044"/><text x="62" y="{y(i*ATOMS)+7:.2f}" text-anchor="end">{i//1_000_000}M</text>' for i in [0, 8_000_000, 16_000_000, 24_000_000])
     mobile_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-labelledby="title desc"><title id="title">100-year ATHO supply projection</title><desc id="desc">Supply reaches 21,067,625 ATHO at year 100. The permanent tail continues, with no hard maximum.</desc><rect width="600" height="400" rx="12" fill="#06090f"/><g font-family="monospace" font-size="22" fill="#b9cbe2">{mobile_grid}{mobile_ticks}<text x="75" y="30">ATHO SUPPLY</text><text x="320" y="390" text-anchor="middle">Protocol years</text></g><polyline points="{mobile_line}" fill="none" stroke="#5aa2ff" stroke-width="4" stroke-linejoin="round"/></svg>'''
     (files / "supply-100-years-mobile.svg").write_text(mobile_svg + "\n")
-    manifest = {"source_commit": revision, "whitepaper_source_sha256": hashlib.sha256(md.read_bytes()).hexdigest(),
+    source_paths = ["docs/whitepaper/ATHO_WHITE_PAPER.md", "docs/whitepaper/ATHO_TECHNICAL_SPECIFICATION.md",
+                    "ATHO_WHITE_PAPER.pdf", "ATHO_TECHNICAL_SPECIFICATION.pdf"]
+    dirty = bool(subprocess.check_output(["git", "-C", str(source), "status", "--porcelain", "--", *source_paths], text=True).strip())
+    manifest = {"source_commit": revision, "source_documents_dirty": dirty,
+                "whitepaper_source_sha256": hashlib.sha256(md.read_bytes()).hexdigest(),
                 "whitepaper_pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
+                "technical_specification_source_sha256": hashlib.sha256((source / source_paths[1]).read_bytes()).hexdigest(),
+                "technical_specification_pdf_sha256": hashlib.sha256((source / source_paths[3]).read_bytes()).hexdigest(),
                 "reviewed_on": "2026-12-10", "status": "Pre-mainnet v1.0; not launch approval"}
     (files / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Published matching paper and 100-year supply projection from {revision[:7]}")

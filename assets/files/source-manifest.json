@@ -1,7 +1,10 @@
 {
-  "source_commit": "43512960f07085a12d90b20c2e4e0d39ff4c2fc4",
-  "whitepaper_source_sha256": "c187936dd9b73c1fc0fa09cc9c61e13301295c135937bc46db821e796628579c",
-  "whitepaper_pdf_sha256": "62637773aab2f198cc2e0c9785e8fb952ca7b78c458b65e9732991617ec09c3c",
+  "source_commit": "d7db8bba72fd63250a4174529e2b22afaf479941",
+  "source_documents_dirty": false,
+  "whitepaper_source_sha256": "89fe143cb21dbf920799840904fcbc21b5be2c8d9151e99c41f06c98918a84cc",
+  "whitepaper_pdf_sha256": "d11b897d131e656eb13430271a1d853dfddf2866176d69d97c6ca8540614839a",
+  "technical_specification_source_sha256": "b65739693c0269619774ce33dcfa714dec57382a88b5cea17766a18e822ab855",
+  "technical_specification_pdf_sha256": "498d368df3f2b2d7fa870f1a1078d7144e7a527969f67749c1fbfc2b2d214123",
   "reviewed_on": "2026-12-10",
   "status": "Pre-mainnet v1.0; not launch approval"
 }

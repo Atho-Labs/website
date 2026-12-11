@@ -5,13 +5,13 @@
 <link href="./assets/css/polish.css?v=20261210v2" rel="stylesheet"/></head>
 <body class="simple-site"><a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container nav-shell"><a aria-label="Atho home" class="brand" href="./index.html"><img alt="" class="brand-mark" height="602" src="./assets/media/logo-mark-transparent.png" width="693"/><span class="brand-copy"><span class="brand-name">ATHO</span></span></a><button aria-controls="site-nav-panel" aria-expanded="false" class="menu-toggle" data-menu-toggle="" type="button"><span></span><span></span><span></span><span class="sr-only">Toggle navigation</span></button><div class="nav-panel" data-nav-panel="" id="site-nav-panel"><nav aria-label="Primary" class="site-nav"><a href="./index.html#about">About</a><a href="./index.html#technology">Technology</a><a href="./join.html">Developers</a><a href="./docs.html">Resources</a><a href="./explore/">Explorer <small>Soon</small></a></nav><div class="nav-actions"><a class="button button-primary header-cta" href="./docs.html">Documentation</a></div></div></div></header>
-<main class="container paper-shell" id="main"><div class="paper-toolbar"><span>WHITE PAPER · VERSION 1.0 · 10 DECEMBER 2026</span><a class="button button-primary" download="" href="./assets/files/atho-whitepaper.pdf">Download PDF ↓</a></div><article class="paper-content"><h1>Atho</h1>
-<h2>A Post-Quantum-Aware Peer-to-Peer Electronic Cash System</h2>
+<main class="container paper-shell" id="main"><div class="paper-toolbar"><span>WHITE PAPER · VERSION 1.0 · 10 DECEMBER 2026</span><a class="button button-primary" download="" href="./assets/files/atho-whitepaper.pdf">Download PDF ↓</a></div><article class="paper-content"><h1 id="atho">Atho</h1>
+<h2 id="a-post-quantum-aware-peer-to-peer-electronic-cash-system">A Post-Quantum-Aware Peer-to-Peer Electronic Cash System</h2>
 <p><strong>Ghost Genull</strong><br/>
 <strong>Contact:</strong> genull@proton.me<br/>
 <strong>White Paper | Version 1.0 | 10 December 2026</strong></p>
 <p><strong>Software status:</strong> This paper presents the Launch V1 design at a high level; it is not a mainnet launch approval, warranty, investment statement, or claim that all security risks have been resolved. Exact rules, constants, formats, limitations, and implementation references are defined in the <em>Atho Protocol Design and Technical Specification</em> [1].</p>
-<h2>Abstract</h2>
+<h2 id="abstract">Abstract</h2>
 <p>Atho is a peer-to-peer electronic cash system built as a public proof-of-work
 UTXO ledger. It combines independent full-node validation with SHA3-384 mining
 and Falcon-512 Lattice or SLH-DSA-SHAKE-128s Hash transaction authorization.
@@ -26,7 +26,7 @@ are intended to keep the system understandable to users and operators. This
 paper describes the purpose and principal mechanisms of Atho. The complete
 technical and operational definition is maintained separately in the Atho
 technical specification [1].</p>
-<h2>1. Introduction</h2>
+<h2 id="1-introduction">1. Introduction</h2>
 <p>Internet commerce often depends on institutions that maintain private account
 ledgers and decide whether a payment is accepted, reversed, or censored. A
 public proof-of-work ledger offers another model: participants can verify the
@@ -50,7 +50,7 @@ incentives, capacity, verification, wallet safety, and limitations. Detailed
 wire formats, numeric test vectors, database behavior, APIs, deployment
 procedures, and upgrade rules are intentionally left to the technical
 specification [1].</p>
-<h2>2. Relationship to Bitcoin and Litecoin</h2>
+<h2 id="2-relationship-to-bitcoin-and-litecoin">2. Relationship to Bitcoin and Litecoin</h2>
 <p>Atho follows the UTXO-based peer-to-peer cash architecture established by
 Bitcoin and adapted by Litecoin. All three systems represent spendable value as
 discrete outputs, order transactions through proof of work, let independently
@@ -160,7 +160,7 @@ with two physical cores, four hardware threads, and 7.7 GiB of usable RAM.
 It demonstrates both signing paths on older hardware, not a release full-node
 throughput result; it does not predict a modern-system percentage or replace
 multi-host network testing.</p>
-<h2>3. Transactions</h2>
+<h2 id="3-transactions">3. Transactions</h2>
 <p>Atho represents value as unspent transaction outputs. Each output contains an
 integer amount measured in atoms and a locking digest derived from the intended
 recipient's profile-specific public key. One ATHO contains 100,000,000 atoms. A later
@@ -191,7 +191,7 @@ size, signature-check work, and bounded decoding. Grouped witnesses allow one
 authorization group to cover multiple inputs controlled by the same key while
 preserving exact input coverage. The canonical formats and validation order are
 specified in [1, Sections 8–10 and 15].</p>
-<h3>3.1. Two Peer Signature Constructions</h3>
+<h3 id="31-two-peer-signature-constructions">3.1. Two Peer Signature Constructions</h3>
 <p>Wallet owners choose Lattice (Falcon-512) or Hash (Pure FIPS 205
 SLH-DSA-SHAKE-128s). Neither is an upgrade tier or a recovery key for the other.
 Both target NIST Category 1 using different assumptions: Falcon uses NTRU
@@ -248,7 +248,7 @@ unlimited signing: FIPS 205 bounds a key to at most 2^64 signatures. Wallet HD
 indexes, encryption nonces and proof-of-work nonces have separate purposes.
 Neither scheme guarantees security after implementation compromise or future
 cryptanalysis, and both share Keccak-related primitives and wallet seed risks.</p>
-<h3>3.2. Equal Payment Workflows, Explicit Costs</h3>
+<h3 id="32-equal-payment-workflows-explicit-costs">3.2. Equal Payment Workflows, Explicit Costs</h3>
 <p>Both profiles support creation, restore, receiving, contacts, QR, cross-profile
 payments, coin control, grouped signing, encrypted backup, message Sign/Verify
 and offline PSAT/reference hardware exchange. Creation and recovery default to
@@ -267,7 +267,7 @@ for Hash (three sign and 32 uncached verification samples). These are short,
 non-release primitive measurements, not network performance or security ranks.
 Section 7 gives work/byte capacity ceilings; <code>docs/benchmarking.md</code> records the
 command, build, hardware and limits. There is no measured modern-host percentage.</p>
-<h2>4. Timestamp Chain and Proof of Work</h2>
+<h2 id="4-timestamp-chain-and-proof-of-work">4. Timestamp Chain and Proof of Work</h2>
 <p>Transactions become ordered when a miner includes them in a block. Each block
 header commits to the previous block, transaction and witness roots, network
 identity, time, difficulty target, and other versioned header fields. Changing
@@ -304,7 +304,7 @@ accumulated work. Confirmation depth raises the amount of work and time at risk
 but does not create mathematical finality. Users and services choose a
 confirmation policy appropriate to value, observed hashpower, and network
 conditions.</p>
-<h2>5. Network</h2>
+<h2 id="5-network">5. Network</h2>
 <p>The Atho network relays transactions, headers, blocks, and peer addresses over
 direct node-to-node connections. Nodes may leave and return; after reconnecting
 they request headers and missing blocks, validate them locally, and converge on
@@ -334,7 +334,7 @@ peer-only mode. Public nodes may explicitly advertise a stable endpoint or use
 opt-in, multi-peer-observed endpoint migration with reachability checks and
 short-lived identity signatures. Private wallets remain non-advertising by
 default.</p>
-<h2>6. Incentive and Monetary Policy</h2>
+<h2 id="6-incentive-and-monetary-policy">6. Incentive and Monetary Policy</h2>
 <p>Proof of work consumes resources, so the protocol rewards valid block
 production. Atho has no premine and the genesis block creates no spendable
 subsidy. Starting at height 1, seven equal-length issuance eras pay 8, 4, 2, 1,
@@ -391,7 +391,7 @@ Coinbase rewards mature after 200 inclusive confirmations before they can be spe
 derive the permitted subsidy from block height using integer arithmetic and
 reject blocks that create excess value. The issuance schedule is therefore a
 validation rule, not a promise made by a hosted service or wallet display.</p>
-<h2>7. Transaction Admission and Capacity</h2>
+<h2 id="7-transaction-admission-and-capacity">7. Transaction Admission and Capacity</h2>
 <p>Atho requires every non-coinbase transaction to pay at least the greater of
 600 atoms or one atom per raw Lattice byte or virtual Hash byte. A wallet may add a tip above that
 floor. Dust/output caps, transaction-size limits, bounded mempool/package
@@ -411,19 +411,74 @@ Hash pays virtual bytes under the same 75% witness discount. Both use the
 same asset, ledger and output amount encoding.</p>
 <p>Including the typed coinbase and block wrappers, the launch 1,000,000-vbyte
 limit admits at most 1,669 ordinary Lattice payments per target block
-(about 47.69 TPS); at 3,000,000 vbytes the independent work budget caps
-Lattice at 5,000 payments (142.86 TPS). The conservative initial SLH work
-cost allows at most 78 Hash signer groups per block, about 2.23 TPS for
-one-group transactions. Equal-count mixed blocks permit 76 payments of
-each profile under that budget (152 payments, about 4.34 TPS). These are accounting ceilings, not measured
-sustained throughput. Increasing the SLH work allowance requires release
-measurements and a reviewed consensus change.</p>
+(about 47.69 TPS); at 3,000,000 vbytes it admits 5,009 payments (143.11 TPS).
+Hash admits 458 / 1,375 ordinary payments at those limits, while equal-count
+mixed blocks admit 718 / 2,158 payments in total. These are canonical packing
+ceilings, not measured sustained throughput or latency guarantees. ASWB work
+allowance scales with the active virtual limit; release performance measurements
+remain necessary.</p>
 <p>No capacity rule eliminates the need to measure real workloads. Falcon-heavy
 transactions, storage latency, peer quality, bandwidth, and hardware
 differences all influence observed throughput. The technical specification and
 benchmark documentation provide the exact accounting model and current test
 results [1, Sections 11, 14, 15, and 25].</p>
-<h2>8. Storage and Verification</h2>
+<h3 id="71-capacity-proportional-signature-work-candidate">7.1. Capacity-proportional signature work candidate</h3>
+<p>ASWB-01 applies in the reset pre-mainnet network namespace. It replaces
+the former fixed ceiling with <code>floor(31,000 * V / 1,000,000)</code>, where <code>V</code> is
+the active virtual limit derived from the candidate's own parent branch. The
+1–3 million vbyte range, 12 million raw-byte and weight limits, 1/64 group work
+charges, signatures, fees and monetary rules stay unchanged. Checked Rust
+resource and epoch accounting is shared by validation, mining and replay;
+exact work-aware state is persisted with UTXOs and undo records.</p>
+<div aria-label="Paper comparison table" class="docs-table-wrap" role="region" tabindex="0"><p class="table-scroll-hint">Comparison table · swipe horizontally or use the arrow keys to see every column.</p><table>
+<thead>
+<tr>
+<th style="text-align: right;">Candidate active limit</th>
+<th style="text-align: right;">Work budget</th>
+<th style="text-align: right;">Lattice payments</th>
+<th style="text-align: right;">Hash payments</th>
+<th style="text-align: right;">Equal-count mixed payments</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1,000,000 vbytes</td>
+<td style="text-align: right;">31,000</td>
+<td style="text-align: right;">1,669</td>
+<td style="text-align: right;">458</td>
+<td style="text-align: right;">718</td>
+</tr>
+<tr>
+<td style="text-align: right;">2,000,000 vbytes</td>
+<td style="text-align: right;">62,000</td>
+<td style="text-align: right;">3,339</td>
+<td style="text-align: right;">917</td>
+<td style="text-align: right;">1,438</td>
+</tr>
+<tr>
+<td style="text-align: right;">3,000,000 vbytes</td>
+<td style="text-align: right;">93,000</td>
+<td style="text-align: right;">5,009</td>
+<td style="text-align: right;">1,375</td>
+<td style="text-align: right;">2,158</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are modeled one-input/two-output transaction counts, excluding coinbase,
+with exact canonical serialization overhead. They are not measured network
+throughput. The proposal also measures adaptive demand as the per-block maximum
+of byte and work utilization, summed exactly over each 864-block epoch. It
+keeps inclusive 85% growth / 35% shrink thresholds and existing bucket steps.</p>
+<p>The candidate work allowance is high enough that current modeled valid shapes
+reach their byte ceiling first. It therefore does not independently protect
+CPU time. Full contextual validation, branch/reorg and crash/replay integration,
+bounded admission queues, cold full-block benchmarks, mixed-profile congestion
+tests and multi-node propagation qualification remain required for mainnet
+approval. Development activation uses distinct P2P magic and ASW1 storage;
+old chain data is not reinterpreted, while wallet keys and derivation remain unchanged.
+The technical specification details the equations, implementation boundary and
+unresolved release gates [1, Section 11.3].</p>
+<h2 id="8-storage-and-verification">8. Storage and Verification</h2>
 <p>A full node keeps the state necessary to decide whether new transactions and
 blocks are valid. Atho stores canonical raw block bodies in flat files and
 indexed chain metadata, chainwork, UTXOs, and recovery information in LMDB.
@@ -442,7 +497,7 @@ full-node checks. Users requiring maximum assurance run a validating node and
 verify the chain from the network identity they intend to use. Audited
 snapshots may accelerate startup only under explicit policy; they cannot make
 an invalid post-snapshot block valid.</p>
-<h2>9. Wallets and Address Safety</h2>
+<h2 id="9-wallets-and-address-safety">9. Wallets and Address Safety</h2>
 <p>Atho wallets derive receive and change addresses from local seed material and
 sign transactions locally. The visible Base56 address contains a network
 prefix and native checksum; consensus outputs lock to a decoded 33-byte typed
@@ -469,7 +524,7 @@ replace both the address and its displayed check. The native checksum,
 wrong-network rejection, full-address verification for high-value transfers,
 encrypted wallet backups, and careful mnemonic handling remain necessary [1,
 Sections 18–21].</p>
-<h2>10. Privacy and Limitations</h2>
+<h2 id="10-privacy-and-limitations">10. Privacy and Limitations</h2>
 <p>Atho is a transparent ledger. Inputs, outputs, amounts, transaction
 relationships, block placement, and spent public keys can be observed by full
 nodes and explorers. Fresh receive and change addresses, coin control, change
@@ -489,7 +544,7 @@ implementation risk, side channels, supply-chain attacks, denial of service,
 majority-hashpower attacks, social engineering, or future cryptanalytic
 advances. These limitations are part of the design rather than marketing
 exceptions.</p>
-<h2>11. Software and Network Evolution</h2>
+<h2 id="11-software-and-network-evolution">11. Software and Network Evolution</h2>
 <p>Each node enforces the rules compiled into the software it chooses to run.
 Atho separates the software release version from P2P, consensus, block,
 transaction, storage, and network identities. Installing a binary does not by
@@ -498,7 +553,7 @@ specification, test vectors, review, compatible software across affected
 participants, and deterministic activation rules [1, Section 27].</p>
 <p>The current software release identity is <code>1.0.0</code>; it names the
 application build and does not independently define or activate consensus.</p>
-<h3>11.1. Signature Standardization and Long-Term Compatibility</h3>
+<h3 id="111-signature-standardization-and-long-term-compatibility">11.1. Signature Standardization and Long-Term Compatibility</h3>
 <p>Launch V1 deliberately freezes Atho's Lattice Falcon-512 and SLH-DSA-SHAKE-128s
 Hash behavior into consensus. A future final FN-DSA or FIPS 206 publication
 will not automatically replace those rules. Atho will evaluate the official
@@ -532,7 +587,7 @@ releases, dependency and provenance checks, hostile-network testing,
 cross-platform recovery exercises, diversified bootstrap infrastructure, and
 clear operational ownership. The existence of mainnet configuration in source
 code is not itself launch approval [1, Section 28].</p>
-<h2>12. Conclusion</h2>
+<h2 id="12-conclusion">12. Conclusion</h2>
 <p>Atho applies the peer-to-peer proof-of-work cash model to a deliberately narrow
 post-quantum-aware payment system. Lattice Falcon-512 and Hash SLH-DSA-SHAKE-128s
 Hash profiles authorize UTXO ownership, SHA3-384 orders transactions through
@@ -546,7 +601,7 @@ whether its rules remain explicit, deterministic, reviewable, and independently
 enforced. This paper provides the overview. The Atho technical specification,
 source code, test vectors, and signed releases provide the exact definition
 required by implementers and operators [1].</p>
-<h2>References</h2>
+<h2 id="references">References</h2>
 <ol>
 <li>Atho contributors. <em>Atho Protocol Design and Technical Specification</em>, Version 1.0, 2026. Repository source: <a href="./assets/files/atho-technical-specification.pdf"><code>ATHO_TECHNICAL_SPECIFICATION.md</code></a>; public PDF: <a href="./assets/files/atho-technical-specification.pdf"><code>ATHO_TECHNICAL_SPECIFICATION.pdf</code></a>.</li>
 <li>S. Nakamoto. <em>Bitcoin: A Peer-to-Peer Electronic Cash System</em>. 2008. https://bitcoin.org/bitcoin.pdf</li>
