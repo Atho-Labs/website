@@ -67,6 +67,9 @@ def main():
                 if route == "index.html":
                     for spec in ("897 bytes", "1,281 bytes", "32 bytes", "64 bytes", "Private key"):
                         assert spec in page.locator(".signature-grid").inner_text(), spec
+                    for removed in ("Address / lock", "Work per signer group", "Fee basis", "Role"):
+                        assert removed not in page.locator(".signature-grid dt").all_text_contents(), removed
+                    assert page.locator(".simple-hero-orbit").evaluate("e => getComputedStyle(e).animationName === 'none' && getComputedStyle(e, '::after').animationName === 'none'")
                 if route == "join.html":
                     assert page.locator(".build-command-band").evaluate("e => parseFloat(getComputedStyle(e).paddingLeft) >= 20")
                     if width >= 900:
