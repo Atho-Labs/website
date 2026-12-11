@@ -56,6 +56,17 @@ def main():
                 assert not urlsplit(page.url).path.endswith(".html"), page.url
                 page.locator(".nav-dropdown").first.wait_for(state="attached")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
+                if route == "roadmap.html":
+                    assert page.locator(".status-summary-grid article").count() == 3
+                    assert page.locator(".status-summary-grid").evaluate("e => getComputedStyle(e).display === 'grid'")
+                    assert page.locator(".gate-list > div").first.evaluate("e => getComputedStyle(e).display === 'grid'")
+                    if width > 800:
+                        assert page.locator(".status-summary-grid").evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 3")
+                if route == "networks.html":
+                    assert page.locator(".network-local-note").evaluate("e => parseFloat(getComputedStyle(e).paddingLeft) >= 22")
+                if route == "index.html":
+                    for spec in ("897 bytes", "1,281 bytes", "32 bytes", "64 bytes", "Private key"):
+                        assert spec in page.locator(".signature-grid").inner_text(), spec
                 if route == "join.html":
                     assert page.locator(".build-command-band").evaluate("e => parseFloat(getComputedStyle(e).paddingLeft) >= 20")
                     if width >= 900:
@@ -104,7 +115,7 @@ def main():
                 assert page.locator(".nav-panel").evaluate("e => { const a = e.querySelector('a'); const r = a.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + 10, r.top + 10)); }")
                 page.keyboard.press("Escape")
                 assert page.locator(".docs-mobile-head").is_visible()
-            sections = page.evaluate("async () => (await import('./assets/js/docs-content.js?v=20261210v2')).docsSectionOrder")
+            sections = page.evaluate("async () => (await import('./assets/js/docs-content.js?v=20261211-specs')).docsSectionOrder")
             for section in sections:
                 page.goto(f"{args.base}/docs.html#{section}", wait_until="networkidle")
                 page.locator(".docs-view-title").wait_for()

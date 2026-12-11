@@ -214,3 +214,57 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid #
 @media (max-width:700px) {
   .page-shell .page-hero { padding:28px 22px; }
 }
+
+/* Explicit layout primitives: do not depend on legacy theme grid declarations. */
+.page-shell .status-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; background:transparent; overflow:visible; }
+.page-shell .status-summary-grid article { display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; min-height:0; padding:26px; border:1px solid #293b51; border-radius:12px; }
+.status-summary-grid .status-indicator { display:inline-flex; padding:6px 10px; border-radius:999px; line-height:1.5; }
+.status-summary-grid strong { display:block; font-size:1.2rem; line-height:1.5; }
+.page-shell .status-summary-grid p { margin:0; }
+.page-shell .gate-list { display:grid; border:1px solid #293b51; border-radius:12px; overflow:hidden; background:#070c13; }
+.page-shell .gate-list > div { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:start; gap:18px; padding:22px; border-bottom:1px solid #243247; }
+.page-shell .gate-list > div:last-child { border-bottom:0; }
+.page-shell .gate-list p { margin:0; color:#b7c8df; line-height:1.8; }
+.page-shell .gate-list span { display:inline-flex; justify-content:center; padding:5px; border:1px solid #304d70; border-radius:6px; color:#a6d1ff; font-size:.8rem; }
+.page-shell .status-checklist { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.page-shell .section-head { width:calc(100% - 48px); max-width:var(--container); margin-inline:auto; }
+.page-shell .network-card-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.page-shell .network-local-note { display:grid; gap:18px; min-width:0; padding:28px; border:1px solid #293b51; border-radius:12px; background:linear-gradient(120deg,#0a1422,#070b12); }
+.network-local-note h2,.network-local-note p,.network-local-note pre { margin:0; }
+.network-local-note > div { display:grid; gap:12px; }
+.signature-grid h3 { margin-top:26px; }
+.signature-grid p { min-height:0; margin-bottom:24px; }
+.signature-grid dl div { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:12px; font-size:.75rem; line-height:1.7; }
+.signature-grid dd { overflow-wrap:anywhere; }
+.signature-grid dt { color:#9bafc9; }
+.technology-note { line-height:1.8; }
+
+/* Restore the polished reading edition, including its section dividers. */
+.paper-toolbar { max-width:1060px; margin-inline:auto; padding-bottom:18px; border-bottom:1px solid #24344a; }
+.paper-toolbar > span { font-size:.76rem; letter-spacing:.06em; color:#a6bdd8; line-height:1.8; }
+.paper-content { max-width:1060px; background:#06090e; border-color:#2a3c54; box-shadow:0 12px 50px #0003; }
+.paper-content h1 { font-size:clamp(1.9rem,4vw,2.6rem); letter-spacing:-.045em; line-height:1.25; }
+.paper-content h2 { padding-top:22px; border-top:1px solid #223147; letter-spacing:-.025em; }
+.paper-content h3 { color:#d2e6ff; font-size:1.1rem; line-height:1.6; margin-top:1.7em; }
+.paper-content p,.paper-content li { color:#bdcce0; }
+.paper-content li + li { margin-top:.45em; }
+.paper-content a { text-underline-offset:4px; text-decoration-thickness:1px; }
+.paper-content a:hover { color:#d4eaff; text-decoration:underline; }
+.paper-content th { background:#0b1726; color:#acd4ff; font-weight:600; }
+.paper-content tbody tr:nth-child(even) { background:#0b111a; }
+.paper-figure { border-color:#30455f; }
+@media (max-width:1000px) {
+  .page-shell .status-checklist,.page-shell .network-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:800px) {
+  .page-shell .status-summary-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:700px) {
+  .page-shell .status-summary-grid,.page-shell .status-checklist,.page-shell .network-card-grid { grid-template-columns:minmax(0,1fr); }
+  .page-shell .status-summary-grid article:last-child { grid-column:auto; }
+  .page-shell .network-local-note { padding:22px; }
+  .paper-toolbar { gap:12px; }
+  .paper-toolbar .button { width:100%; justify-content:center; }
+  .paper-content h2 { font-size:1.3rem; }
+  .paper-content h3 { font-size:1.05rem; }
+}
