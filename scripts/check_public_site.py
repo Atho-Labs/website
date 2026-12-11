@@ -24,7 +24,7 @@ def main():
     for path in [*ROOT.glob("*.html"), ROOT / "explore/index.html"]:
         soup = BeautifulSoup(path.read_text(), "html.parser")
         assert ".html" not in soup.select_one('link[rel="canonical"]')["href"], path.name
-        assert soup.select_one('link[rel="icon"][sizes="96x96"]')["href"] == "/assets/media/favicon-96.png", path.name
+        assert urlsplit(soup.select_one('link[rel="icon"][sizes="96x96"]')["href"]).path == "/assets/media/favicon-96.png", path.name
         for link in soup.select("a[href]"):
             url = urlsplit(link["href"])
             assert url.netloc or not url.path.endswith(".html"), (path.name, link["href"])
@@ -56,6 +56,18 @@ def main():
                 assert not urlsplit(page.url).path.endswith(".html"), page.url
                 page.locator(".nav-dropdown").first.wait_for(state="attached")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
+                if route == "join.html":
+                    assert page.locator(".build-command-band").evaluate("e => parseFloat(getComputedStyle(e).paddingLeft) >= 20")
+                    if width >= 900:
+                        assert page.locator(".build-path-grid").evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 2")
+                if width == 320 and route == "index.html":
+                    alpha = page.evaluate("""async () => {
+                        const i = new Image(); i.src = '/assets/media/favicon-96.png?v=20261211';
+                        await i.decode(); const c = document.createElement('canvas');
+                        c.width = c.height = 96; const x = c.getContext('2d');
+                        x.drawImage(i, 0, 0); return x.getImageData(0, 0, 1, 1).data[3];
+                    }""")
+                    assert alpha == 0, "Browser favicon must retain transparency"
                 if route == "whitepaper.html":
                     assert page.locator(".paper-figure pre").count() == 4
                     for diagram in page.locator(".paper-figure pre").all():
