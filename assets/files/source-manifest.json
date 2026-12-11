@@ -1,10 +1,10 @@
 {
-  "source_commit": "14b921d900627ffac39510c062cd16654c4da443",
+  "source_commit": "2b6add688a7f25f82503c10cceb30125669a0eda",
   "source_documents_dirty": false,
-  "whitepaper_source_sha256": "89fe143cb21dbf920799840904fcbc21b5be2c8d9151e99c41f06c98918a84cc",
-  "whitepaper_pdf_sha256": "d11b897d131e656eb13430271a1d853dfddf2866176d69d97c6ca8540614839a",
-  "technical_specification_source_sha256": "b65739693c0269619774ce33dcfa714dec57382a88b5cea17766a18e822ab855",
-  "technical_specification_pdf_sha256": "498d368df3f2b2d7fa870f1a1078d7144e7a527969f67749c1fbfc2b2d214123",
+  "whitepaper_source_sha256": "83c32e9bf117a5f82dfab4d8744d7a5c87f5f81374c0106b9c4c123a5674dc54",
+  "whitepaper_pdf_sha256": "a04a9757a1b13a19ddb7ec91e94e504ee27f5a0756a482a1e415c3b016fae60f",
+  "technical_specification_source_sha256": "ca31fe54b1c7c141bae3a20090f1129d9c93f827f0533556c4191d56ad4afe0c",
+  "technical_specification_pdf_sha256": "2f7f294b6092ae89d9f261fde86254b1e3dc35f289cd58bc8a1974fac3b27779",
   "reviewed_on": "2026-12-10",
   "status": "Pre-mainnet v1.0; not launch approval"
 }

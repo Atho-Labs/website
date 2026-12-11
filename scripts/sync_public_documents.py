@@ -60,12 +60,12 @@ def main():
     shutil.copyfile(source / "ATHO_TECHNICAL_SPECIFICATION.pdf", files / "atho-technical-specification.pdf")
     page = BeautifulSoup((ROOT / "index.html").read_text(), "html.parser")
     page.title.string = "Atho White Paper | Version 1.0"
-    page.find("link", rel="canonical")["href"] = "https://atho.io/whitepaper.html"
+    page.find("link", rel="canonical")["href"] = "https://atho.io/whitepaper"
     for meta in page.select('meta[property="og:title"], meta[property="og:description"], meta[name="description"]'):
         meta["content"] = "Atho Version 1.0 white paper: peer-to-peer electronic cash, Lattice and Hash signatures, proof of work, issuance, and wallet safety."
     main_node = page.select_one("main")
     for link in page.select('.site-nav a[href^="#"]'):
-        link["href"] = "./index.html" + link["href"]
+        link["href"] = "./" + link["href"]
     main_node.clear()
     main_node["class"] = "container paper-shell"
     toolbar = BeautifulSoup('<div class="paper-toolbar"><span>WHITE PAPER · VERSION 1.0 · 10 DECEMBER 2026</span><a class="button button-primary" href="./assets/files/atho-whitepaper.pdf" download>Download PDF ↓</a></div>', "html.parser")

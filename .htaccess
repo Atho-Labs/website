@@ -1,0 +1,16 @@
+# Keep public URLs stable and extensionless on IONOS Apache hosting.
+Options -MultiViews
+DirectoryIndex index.html
+RewriteEngine On
+
+# Redirect only browser requests, never the internal clean-URL rewrite.
+RewriteCond %{THE_REQUEST} "\s/+(.*/)?index\.html(?:[?\s])" [NC]
+RewriteRule ^(.*/)?index\.html$ /$1 [R=301,L,NE]
+RewriteCond %{THE_REQUEST} "\s/+[^?\s]+\.html(?:[?\s])" [NC]
+RewriteRule ^(docs|whitepaper|join|networks|roadmap|contact)\.html$ /$1 [R=301,L,NE]
+
+# Real assets and directories (including /explore/) retain normal handling.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^(docs|whitepaper|join|networks|roadmap|contact)$ $1.html [L]

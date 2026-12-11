@@ -16,6 +16,7 @@ import socketserver
 import sys
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 
 class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
@@ -23,7 +24,33 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
-class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
+class CleanURLHandler(http.server.SimpleHTTPRequestHandler):
+    """Mirror the public Apache routes without exposing internal filenames."""
+    pages = {"docs", "whitepaper", "join", "networks", "roadmap", "contact"}
+
+    def send_head(self):
+        url = urlsplit(self.path)
+        target = None
+        if url.path in {"/index.html", "/explore/index.html"}:
+            target = url.path[:-len("index.html")]
+        elif url.path.startswith("/") and url.path[1:-5] in self.pages and url.path.endswith(".html"):
+            target = url.path[:-5]
+        if target is not None:
+            self.send_response(301)
+            self.send_header("Location", urlunsplit(("", "", target, url.query, "")))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        return super().send_head()
+
+    def translate_path(self, path):
+        url = urlsplit(path)
+        if url.path.startswith("/") and url.path[1:] in self.pages:
+            path = urlunsplit(("", "", url.path + ".html", url.query, ""))
+        return super().translate_path(path)
+
+
+class NoCacheHandler(CleanURLHandler):
     def end_headers(self) -> None:
         # Keeps local development refreshes consistent while editing.
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -97,7 +124,7 @@ def main() -> int:
 
     root = Path(__file__).resolve().parent
 
-    handler_cls = NoCacheHandler if args.no_cache else http.server.SimpleHTTPRequestHandler
+    handler_cls = NoCacheHandler if args.no_cache else CleanURLHandler
     handler = functools.partial(handler_cls, directory=str(root))
 
     try:

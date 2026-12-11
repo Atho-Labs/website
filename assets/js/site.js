@@ -667,23 +667,23 @@ function enhanceNavigation() {
   const local = (path) => `${relativeRoot}${path}`;
   const groups = {
     Technology: [
-      ["Protocol", local("docs.html#protocol"), "Consensus and ledger rules"],
-      ["Cryptography", local("docs.html#cryptography"), "Signature profiles and domains"],
-      ["Monetary policy", local("docs.html#monetary-policy"), "Issuance and permanent tail"],
-      ["Network modes", local("networks.html"), "Mainnet, local, and test modes"]
+      ["Protocol", local("docs#protocol"), "Consensus and ledger rules"],
+      ["Cryptography", local("docs#cryptography"), "Signature profiles and domains"],
+      ["Monetary policy", local("docs#monetary-policy"), "Issuance and permanent tail"],
+      ["Network modes", local("networks"), "Mainnet, local, and test modes"]
     ],
     Developers: [
-      ["Build Atho", local("join.html"), "Desktop and headless workflows"],
-      ["Headless binaries", local("docs.html#headless-binaries"), "Focused operator tools"],
-      ["RPC and API", local("docs.html#rpc-api"), "Node and wallet integration"],
+      ["Build Atho", local("join"), "Desktop and headless workflows"],
+      ["Headless binaries", local("docs#headless-binaries"), "Focused operator tools"],
+      ["RPC and API", local("docs#rpc-api"), "Node and wallet integration"],
       ["Source code", "https://github.com/Atho-Labs", "Review the open-source project", "external"]
     ],
     Resources: [
-      ["White paper", local("whitepaper.html"), "Read online or download the matching PDF"],
-      ["Documentation", local("docs.html"), "Start with the current reference"],
-      ["Project status", local("roadmap.html"), "Release gates and current scope"],
+      ["White paper", local("whitepaper"), "Read online or download the matching PDF"],
+      ["Documentation", local("docs"), "Start with the current reference"],
+      ["Project status", local("roadmap"), "Release gates and current scope"],
       ["Explorer", local("explore/"), "Mainnet explorer — coming soon"],
-      ["Contact", local("contact.html"), "Project and security channels"]
+      ["Contact", local("contact"), "Project and security channels"]
     ]
   };
 

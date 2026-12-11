@@ -60,6 +60,18 @@ feature claims and downloads.
 
 ## Local Preview
 
+Public pages use `/docs`, `/whitepaper`, `/join`, `/networks`, `/roadmap` and
+`/contact`; the home page is `/` and Explorer is `/explore/`. The IONOS bundle
+includes `.htaccess`: legacy `.html` requests redirect permanently to their
+clean equivalent, with query strings retained. HTML filenames remain internal.
+`runweb.py` mirrors these routes for local previews (plain `http.server` does not).
+
+The browser/search favicons reuse the existing blue mark on opaque black tiles.
+Rebuild with `python3 scripts/build_brand_icons.py`; all pages advertise the
+same ICO, 96/192px PNG and Apple touch icon. Search engines choose when to
+recrawl and whether to display the icon; deployment does not force an immediate
+search-result refresh.
+
 ```bash
 python3 runweb.py --open
 ```

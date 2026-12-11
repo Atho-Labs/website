@@ -21,14 +21,19 @@ def main():
     parser.add_argument("--base", default="http://127.0.0.1:8081")
     args = parser.parse_args()
     # Validate local static assets/links without following external sites.
-    for path in ROOT.glob("*.html"):
+    for path in [*ROOT.glob("*.html"), ROOT / "explore/index.html"]:
         soup = BeautifulSoup(path.read_text(), "html.parser")
+        assert ".html" not in soup.select_one('link[rel="canonical"]')["href"], path.name
+        assert soup.select_one('link[rel="icon"][sizes="96x96"]')["href"] == "/assets/media/favicon-96.png", path.name
+        for link in soup.select("a[href]"):
+            url = urlsplit(link["href"])
+            assert url.netloc or not url.path.endswith(".html"), (path.name, link["href"])
         for node in soup.select("[href], [src]"):
             value = urlsplit(node.get("href", node.get("src", "")))
             if value.scheme or value.netloc or not value.path:
                 continue
-            target = path.parent / unquote(value.path)
-            assert target.exists(), (path.name, value.path)
+            target = ROOT / unquote(value.path).lstrip("/") if value.path.startswith("/") else path.parent / unquote(value.path)
+            assert target.exists() or target.with_suffix(".html").exists(), (path.name, value.path)
     data = json.loads((ROOT / "assets/files/supply-100-years.json").read_text())
     assert len(data["points"]) == 101
     assert data["points"][100]["supply_atho"] == "21067625.00000000"
@@ -48,6 +53,7 @@ def main():
             page.set_viewport_size({"width": width, "height": 900})
             for route in PAGES:
                 page.goto(f"{args.base}/{route}", wait_until="networkidle")
+                assert not urlsplit(page.url).path.endswith(".html"), page.url
                 page.locator(".nav-dropdown").first.wait_for(state="attached")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
                 if route == "whitepaper.html":

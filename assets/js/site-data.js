@@ -63,7 +63,7 @@ export const siteContent = {
       value: "<span class=\"stack-line\">P2P 56000</span><span class=\"stack-line\">RPC 9010</span>",
       copy: "Implemented in Launch V1; public activation remains gated by release review.",
       hover: "Mainnet has its own consensus ID, genesis anchor, address prefix, ports, storage, and P2P magic. A source checkout is not launch approval.",
-      href: "./docs.html#network-status",
+      href: "./docs#network-status",
       actionLabel: "Read network status"
     },
     {
@@ -72,7 +72,7 @@ export const siteContent = {
       value: "<span class=\"stack-line\">P2P 9100</span><span class=\"stack-line\">RPC 9110</span>",
       copy: "Development mode; not presented through the public website Explorer.",
       hover: "Development-network activity is separate from mainnet and has no monetary value.",
-      href: "./docs.html#network-status",
+      href: "./docs#network-status",
       actionLabel: "Read network status"
     },
     {
@@ -81,7 +81,7 @@ export const siteContent = {
       value: "<span class=\"stack-line\">P2P 9200</span><span class=\"stack-line\">RPC 9210</span>",
       copy: "Local deterministic mode for disposable development and integration work.",
       hover: "Regnet is the only mode where protocol diagnostics can explicitly disable encrypted P2P transport.",
-      href: "./docs.html#network-modes",
+      href: "./docs#network-modes",
       actionLabel: "Read network modes"
     },
     {
@@ -90,7 +90,7 @@ export const siteContent = {
       value: "<span class=\"stack-line\">P2P 9300</span><span class=\"stack-line\">RPC 9310</span>",
       copy: "Isolated low-difficulty mode for pruning and storage validation.",
       hover: "Prunetest keeps storage experiments separate from mainnet, testnet, and regnet state.",
-      href: "./docs.html#network-modes",
+      href: "./docs#network-modes",
       actionLabel: "Read network modes"
     }
   ],
@@ -158,7 +158,7 @@ export const siteContent = {
       title: "Authenticated encrypted P2P",
       copy: "Peer messages travel inside mandatory hybrid-encrypted sessions on public network modes.",
       hover: "The transport protects content and authenticates node identity, while IP addresses and timing remain visible to connected peers and network observers.",
-      href: "./docs.html#encrypted-p2p",
+      href: "./docs#encrypted-p2p",
       actionLabel: "Read P2P privacy docs"
     },
     {
@@ -166,7 +166,7 @@ export const siteContent = {
       title: "Public UTXO payments",
       copy: "Outputs, confirmations, and spending rules stay explicit and independently verifiable.",
       hover: "Atho is a public ledger. P2P encryption does not hide confirmed transaction amounts or the UTXO graph.",
-      href: "./docs.html#transactions-fees",
+      href: "./docs#transactions-fees",
       actionLabel: "Read transaction docs"
     },
     {
@@ -174,7 +174,7 @@ export const siteContent = {
       title: "Desktop or headless",
       copy: "Use the lightweight desktop client or compose focused command-line binaries.",
       hover: "The headless stack separates node, control, mining, wallet, and address workflows for servers and automation.",
-      href: "./docs.html#headless-binaries",
+      href: "./docs#headless-binaries",
       actionLabel: "Read headless docs"
     }
   ],
@@ -189,7 +189,7 @@ export const siteContent = {
           copy: "Full-node runtime for validation, storage, mempool, encrypted P2P, RPC, API, and mining templates.",
           hover: "The node owns canonical chain truth and keeps RPC/API control interfaces on loopback.",
           actionLabel: "Node docs",
-          actionHref: "./docs.html#nodes-mining"
+          actionHref: "./docs#nodes-mining"
         },
         {
           icon: "terminal",
@@ -198,7 +198,7 @@ export const siteContent = {
           copy: "CLI, miner, wallet, and address binaries for servers and scripted workflows.",
           hover: "Each binary has a focused responsibility and can be built without launching the GUI.",
           actionLabel: "Binary guide",
-          actionHref: "./docs.html#headless-binaries"
+          actionHref: "./docs#headless-binaries"
         },
         {
           icon: "monitor",
@@ -207,7 +207,7 @@ export const siteContent = {
           copy: "Lightweight desktop wallet and operator client over backend-owned node state.",
           hover: "The desktop client provides wallet, transaction, mining, peer, history, console, and settings views.",
           actionLabel: "Wallet docs",
-          actionHref: "./docs.html#wallets"
+          actionHref: "./docs#wallets"
         }
       ]
     }
@@ -218,7 +218,7 @@ export const siteContent = {
       title: "Read the docs",
       copy: "Current protocol rules, privacy boundaries, commands, wallets, nodes, and mining.",
       hover: "The website docs are synchronized to the current source constants and runtime behavior.",
-      href: "./docs.html",
+      href: "./docs",
       actionLabel: "Open docs"
     },
     {
@@ -234,7 +234,7 @@ export const siteContent = {
       title: "Compare network modes",
       copy: "Review mainnet, testnet, regnet, and prunetest identities, ports, and current availability.",
       hover: "Each mode has isolated identity, storage, ports, and genesis state. Software support does not imply a public network is online.",
-      href: "./networks.html",
+      href: "./networks",
       actionLabel: "View networks"
     },
     {
@@ -323,7 +323,7 @@ export const siteContent = {
     }
   ],
   communityActions: [
-    { label: "Read the docs", href: "./docs.html", variant: "primary", external: false },
+    { label: "Read the docs", href: "./docs", variant: "primary", external: false },
     { label: "View GitHub", href: "https://github.com/Atho-Labs", variant: "secondary", external: true },
     { label: "Join Discord", href: "https://discord.gg/W5fV4aGcUR", variant: "secondary", external: true },
     { label: "Follow @AthoHQ", href: "https://x.com/AthoHQ", variant: "tertiary", external: true }
@@ -332,23 +332,23 @@ export const siteContent = {
     {
       title: "Documentation",
       links: [
-        { label: "Overview", href: "./docs.html#overview", badge: "Current" },
-        { label: "Protocol", href: "./docs.html#protocol" },
-        { label: "White paper", href: "./whitepaper.html" },
-        { label: "Encrypted P2P", href: "./docs.html#encrypted-p2p" },
-        { label: "Headless Binaries", href: "./docs.html#headless-binaries" },
-        { label: "RPC and API", href: "./docs.html#rpc-api" }
+        { label: "Overview", href: "./docs#overview", badge: "Current" },
+        { label: "Protocol", href: "./docs#protocol" },
+        { label: "White paper", href: "./whitepaper" },
+        { label: "Encrypted P2P", href: "./docs#encrypted-p2p" },
+        { label: "Headless Binaries", href: "./docs#headless-binaries" },
+        { label: "RPC and API", href: "./docs#rpc-api" }
       ]
     },
     {
       title: "Project",
       links: [
-        { label: "Current Status", href: "./roadmap.html" },
-        { label: "Network Modes", href: "./networks.html" },
-        { label: "Build Atho", href: "./join.html" },
-        { label: "Documentation", href: "./docs.html" },
+        { label: "Current Status", href: "./roadmap" },
+        { label: "Network Modes", href: "./networks" },
+        { label: "Build Atho", href: "./join" },
+        { label: "Documentation", href: "./docs" },
         { label: "Explorer", href: "./explore/" },
-        { label: "Contact", href: "./contact.html" }
+        { label: "Contact", href: "./contact" }
       ]
     },
     {
@@ -356,8 +356,8 @@ export const siteContent = {
       links: [
         { label: "Atho Labs", href: "https://github.com/Atho-Labs", external: true, badge: "GitHub" },
         { label: "Website Repository", href: "https://github.com/Atho-Labs/website", external: true },
-        { label: "Developer Reference", href: "./docs.html#developer-reference" },
-        { label: "Apache 2.0", href: "./docs.html#license" }
+        { label: "Developer Reference", href: "./docs#developer-reference" },
+        { label: "Apache 2.0", href: "./docs#license" }
       ]
     },
     {

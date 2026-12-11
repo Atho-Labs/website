@@ -77,7 +77,7 @@ export const docsSections = {
       <section class="docs-section" id="current-documentation">
         <h2>Current Documentation</h2>
         <p>These source-grounded pages cover the current cadence, transaction authorization, monetary schedule, architecture, consensus, networking, wallet behavior, operations, and limitations.</p>
-        <p>Read the <a href="./whitepaper.html">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. Website content follows source commit <code>4351296</code> (10 December 2026); implementation availability is not mainnet launch approval.</p>
+        <p>Read the <a href="./whitepaper">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. Website content follows source commit <code>4351296</code> (10 December 2026); implementation availability is not mainnet launch approval.</p>
       </section>
     `
   },
@@ -130,7 +130,7 @@ export const docsSections = {
       <section class="docs-section" id="responsibility-boundaries">
         <h2>Capacity work-budget candidate</h2>
         <p>ASWB-01 is integrated in the reset pre-mainnet namespace. Validation, mining and replay use <code>floor(31,000 × active vbytes / 1,000,000)</code> shared work units (31,000–93,000), retaining Lattice 1 / Hash 64 charges and existing byte, weight, fee and signature rules. Exact epoch state is persisted with UTXOs and undo records. New P2P magic and ASW1 storage reject the incompatible old chain namespace; wallet keys and address derivation are unchanged.</p>
-        <p>Epoch demand takes the maximum of byte and work utilization for each block before summing the 864-block epoch. Existing 85% growth / 35% shrink thresholds and bucket steps are preserved. The cap is not independent CPU protection for current modeled shapes. Cold full-block and multi-node stress/relay qualification remain mainnet release gates, not completed by development activation. See <a href="./whitepaper.html#71-capacity-proportional-signature-work-candidate">the white paper</a> and <a href="./assets/files/atho-technical-specification.pdf">technical specification §11.3</a>.</p>
+        <p>Epoch demand takes the maximum of byte and work utilization for each block before summing the 864-block epoch. Existing 85% growth / 35% shrink thresholds and bucket steps are preserved. The cap is not independent CPU protection for current modeled shapes. Cold full-block and multi-node stress/relay qualification remain mainnet release gates, not completed by development activation. See <a href="./whitepaper#71-capacity-proportional-signature-work-candidate">the white paper</a> and <a href="./assets/files/atho-technical-specification.pdf">technical specification §11.3</a>.</p>
         <h2>Responsibility Boundaries</h2>
         <div class="docs-table-wrap">
           <table>
