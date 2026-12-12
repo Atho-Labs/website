@@ -122,6 +122,14 @@ fees and conditional resource capacity in one shared, validated scenario.
 The default is the tail milestone, five years, $1M cap, 0.5% cap CAGR and a
 $10,000 holding—not live market data. No wallet connection or price feed.
 
+The starting view has five main controls, a plain-English outcome and larger,
+high-contrast results. An always-available “Edit inputs” shortcut opens the mobile
+scenario drawer. Custom time, holdings units, policy comparisons, fees and mining
+settings remain in grouped “More options” disclosures. Non-default advanced
+assumptions are flagged explicitly; simplifying the view never resets them.
+Secondary charts and extra presets expand on demand. Expanded charts remeasure
+their viewport so labels stay readable rather than magnifying a hidden chart.
+
 - `assets/files/monetary-config.json`: versioned Launch V1 baseline, source commit,
   fee floor and ASWB resource constants; compare against the recorded source
   before updating. Simulation does not modify consensus.

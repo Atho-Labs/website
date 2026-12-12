@@ -50,10 +50,16 @@ const groups=[
     ['pool','Pool fee · %','number','Applied to modeled miner gross revenue.',0,100,.01],
     ['costs','Other annual costs · USD','number','Before tax; excludes capital appreciation.',0,1e15,.01]]]
 ];
+const basicKeys=new Set(['years','market','growth','holding','basis']);
+const basicLabels={years:'Explore how many years?',market:'Starting market value · USD',growth:'Annual market growth · %',holding:'Your example holding',basis:'Blocks per year'};
+const basicHints={years:'Starts at the tail milestone by default.',market:'Hypothetical total coin value—not a live price.',growth:'0% means no market growth. Not a forecast.',holding:'Example starting value in USD.',basis:'Default: 900,820 blocks, matching the monetary policy.'};
 let engine,state,model,raf,charts=[],saved=[],hidden=new Map(),inspectors=new Map(),statusTimer;
 function announce(text){$('lab-status').textContent=text;clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('lab-status').textContent='',5000);}
 function makeControls(){
-  $('scenario-form').innerHTML=groups.map(([name,fields])=>`<fieldset><legend>${name}</legend>${fields.map(([key,label,type,hint,min=0,max=2e9,step=1])=>`<label class="lab-field" for="field-${key}"><span>${label}</span>${Array.isArray(type)?`<select id="field-${key}" name="${key}">${type.map(o=>{const [value,...label]=o.split(':');return `<option value="${value}">${label.join(':')}</option>`;}).join('')}</select>`:`<input id="field-${key}" name="${key}" type="number" min="${min}" max="${max}" step="${step}">${type==='range'?`<input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label} slider" data-range="${key}">`:''}`}<small>${hint}</small></label>`).join('')}</fieldset>`).join('');
+  const field=([key,label,type,hint,min=0,max=2e9,step=1])=>`<label class="lab-field" for="field-${key}"><span>${basicLabels[key]||label}</span>${Array.isArray(type)?`<select id="field-${key}" name="${key}">${type.map(o=>{const [value,...label]=o.split(':');return `<option value="${value}">${label.join(':')}</option>`;}).join('')}</select>`:`<input id="field-${key}" name="${key}" type="number" min="${min}" max="${max}" step="${step}" inputmode="decimal">${type==='range'?`<input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label} slider" data-range="${key}">`:''}`}<small>${basicHints[key]||hint}</small></label>`;
+  const fields=groups.flatMap(([,fields])=>fields);
+  $('scenario-form').innerHTML=`<div class="lab-basic-fields">${['years','market','growth','holding','basis'].map(key=>field(fields.find(f=>f[0]===key))).join('')}</div><details id="advanced-controls" class="lab-advanced"><summary>More options <span>Profiles, fees, mining and custom assumptions</span></summary>${groups.map(([name,fields])=>`<details class="lab-control-group"><summary>${name}</summary><fieldset><legend class="sr-only">${name}</legend>${fields.filter(f=>!basicKeys.has(f[0])).map(field).join('')}</fieldset></details>`).join('')}</details><button type="button" id="advanced-notice" hidden>Custom advanced settings are active · review</button>`;
+  $('advanced-notice').addEventListener('click',()=>{$('advanced-controls').open=true;document.querySelectorAll('.lab-control-group').forEach(d=>d.open=true);$('advanced-controls').scrollIntoView({block:'start'});});
   $('scenario-form').addEventListener('submit',e=>e.preventDefault());
   $('scenario-form').addEventListener('input',e=>{
     const key=e.target.name||e.target.dataset.range;if(!key)return;
@@ -65,6 +71,10 @@ function makeControls(){
       state=next;model=candidate;$('scenario-error').textContent='';
       document.querySelectorAll('#scenario-form [aria-invalid]').forEach(n=>n.removeAttribute('aria-invalid'));
       syncControls(e.target);schedule();
+      if(key==='basis'&&state.basis==='custom'){
+        const field=$('field-blocks');for(let parent=field.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+        requestAnimationFrame(()=>field.focus());
+      }
     }catch(error){$('scenario-error').textContent=error.message;e.target.setAttribute('aria-invalid','true');}
   });
 }
@@ -74,6 +84,9 @@ function syncControls(active=null){for(const key of Object.keys(defaults)){
   }
   $('field-blocks').disabled=state.basis!=='custom';$('field-price').disabled=state.driver!=='price';$('field-market').disabled=state.driver!=='cap';
   $('field-growth').disabled=state.path==='flat';document.querySelector('[data-range="growth"]').disabled=state.path==='flat';
+  $('advanced-notice').hidden=!Object.keys(defaults).some(k=>!basicKeys.has(k)&&state[k]!==defaults[k]);
+  const holdingLabel=$('field-holding').closest('label');holdingLabel.querySelector('small').textContent=state.units==='ATHO'?'Example coin quantity in ATHO. More options changes units.':basicHints.holding;
+  $('field-market').closest('label').hidden=state.driver==='price';
 }
 function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render);}
 function setScenario(next){try{const valid=validate(next),candidate=engine.scenario(valid);state=valid;model=candidate;syncControls();$('scenario-error').textContent='';render();}catch(e){$('scenario-error').textContent=e.message;}}
@@ -118,7 +131,9 @@ function chart(id,title,description,rows,series,{xLabel='Years',unit='',step=fal
 }
 function render(){
   charts=[];inspectors.clear();const m=model,s=state,c=engine.config,cap=m.cap;
-  $('primary-metrics').innerHTML=metric('Projected ending supply',`${num(m.s1,8)} ATHO`,`Height ${num(Number(m.h1),0)} · ${s.cap?'counterfactual capped':'official uncapped'} schedule`)+metric('Implied ending unit price',usd(m.p1),'Hypothetical cap ÷ modeled supply; not a forecast')+metric('Endpoint break-even CAGR',pct(m.be),'Annual cap growth to preserve nominal price at the endpoint')+metric('Annual subsidy value',usd(m.subsidy),`${num(m.annual,8)} ATHO at the starting price`);
+  $('primary-metrics').innerHTML=metric('Future scheduled supply',`${num(m.s1,8)} ATHO`,`Height ${num(Number(m.h1),0)} · ${s.cap?'counterfactual capped':'official uncapped'} schedule`)+metric('Example price per ATHO',usd(m.p1),'Hypothetical market value divided by future supply—not a forecast')+metric('Growth to preserve value',pct(m.be),'Constant annual market growth needed to preserve the starting price at your endpoint')+metric('One year of mining subsidy',usd(m.subsidy),`${num(m.annual,8)} newly issued ATHO valued at the starting price`);
+  $('scenario-brief').textContent=`${num(s.years)} years ahead · ${s.path==='flat'?'unit price held flat':`${num(s.growth)}% assumed annual market growth`} · ${s.cap?`${compact(s.cap)} hypothetical ceiling`:'Atho’s official permanent tail'}`;
+  $('plain-result').textContent=m.value===null?'Choose a starting height with issued coins to model a holding.':`In this example, ${usd(m.v0)} becomes ${usd(m.value)} after ${num(s.years)} years. You still hold ${num(m.q,8)} ATHO. ${s.inflation?`After assumed inflation, its purchasing power is ${usd(m.real)}.`:'This is a modeled value, not a prediction.'}`;
   const basis=s.basis==='protocol'?'Protocol year':s.basis==='exact'?'Exact 365-day target':'Custom projection';
   $('policy-basis').innerHTML=`<strong>${basis} · ${num(m.annualBlocks,0)} whole blocks in the next modeled year</strong><br>${num(m.annual,8)} ATHO issuance · ${num(m.nextReward,8)} ATHO next-block reward<br>Height ${num(s.start,0)} to ${num(Number(m.h0+engine.blocks(1,s)),0)}. ${s.basis==='exact'?'Rational cadence: 31,536,000 / 35 = 901,028.5714 blocks/year.':s.basis==='protocol'?'Matches the monetary policy’s 900,820-block accounting year.':'Custom annual cadence is not a consensus change.'} <a href="#field-basis" data-assumptions>Change year basis</a>`;
   $('schedule-rows').innerHTML=c.rewardsAtoms.map((r,j)=>`<tr><td>${num(j*1e6+1,0)}–${num((j+1)*1e6,0)}</td><td>${num(engine.coin(BigInt(r)),8)}</td><td>${num(engine.coin(engine.supply(BigInt(j+1)*engine.E)),8)}</td></tr>`).join('')+'<tr><td>7,000,001 onward</td><td>0.0625</td><td>Permanent tail · no hard cap</td></tr>';
@@ -173,7 +188,8 @@ async function init(){
     if(kind==='feeonly'){next.cap=21000000;next.start=Number(engine.capHeight(21000000n*engine.A));}
     setScenario(next);announce(`Preset applied: ${b.textContent}.`);
   }));
-  document.addEventListener('click',e=>{if(e.target.closest('[data-assumptions]')){$('scenario-drawer').open=true;const target=e.target.getAttribute('href');requestAnimationFrame(()=>{const field=target?.startsWith('#field-')?$(target.slice(1)):$('field-start');field?.focus();});}});
+  document.addEventListener('click',e=>{const link=e.target.closest('[data-assumptions]');if(link){$('scenario-drawer').open=true;const target=link.getAttribute('href');requestAnimationFrame(()=>{const field=target?.startsWith('#field-')?$(target.slice(1)):$('field-years');for(let parent=field?.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;field?.focus();});}});
+  document.querySelectorAll('.lab-extra-charts').forEach(detail=>detail.addEventListener('toggle',()=>{if(detail.open)schedule();}));
   render();document.documentElement.dataset.simulatorReady='true';
 }
 init().catch(error=>{$('scenario-error').textContent=`Simulator unavailable: ${error.message}. Please use the monetary policy documentation below.`;});

@@ -22,17 +22,23 @@ def main():
         result=page.evaluate("async () => (await import('/scripts/test_monetary_engine.mjs')).results")
         print('Numerical engine:',json.dumps(result))
         assert page.locator('.lab-chart svg').count()==10
+        assert page.locator('.lab-basic-fields input[type=number]').count()==4
+        assert page.locator('#advanced-controls').evaluate('e=>!e.open')
         for width in [320,390,540,768,1024,1440]:
             page.set_viewport_size({'width':width,'height':900})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),width
             for chart in page.locator('.lab-chart').all():
-                assert chart.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),(width,chart.get_attribute('id'))
+                if chart.is_visible():
+                    assert chart.evaluate('e=>e.scrollWidth<=e.clientWidth+1'),(width,chart.get_attribute('id'))
             if width<980:
                 page.locator('[data-menu-toggle]').click()
                 page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
                 assert page.locator('.nav-panel').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(7, 9, 13)'
                 page.keyboard.press('Escape')
         page.set_viewport_size({'width':390,'height':844})
+        page.locator('.lab-edit-link').click()
+        assert page.locator('#field-years').is_visible()
+        assert page.locator('#field-years').evaluate('e=>parseFloat(getComputedStyle(e).fontSize)>=16')
         page.locator('#scenario-drawer').evaluate('e=>e.open=true')
         old=page.locator('#primary-metrics').inner_text()
         page.locator('#field-years').fill('100')
@@ -46,11 +52,17 @@ def main():
         page.locator('#field-basis').select_option('exact')
         page.wait_for_function("document.querySelector('#policy-basis').innerText.includes('901,028 whole')")
         page.locator('#field-basis').select_option('protocol')
+        page.locator('#field-basis').select_option('custom')
+        assert page.locator('#field-blocks').is_visible()
+        assert page.locator('#field-blocks').is_enabled()
+        page.locator('#field-basis').select_option('protocol')
+        page.locator('#field-units').evaluate("e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;}")
         page.locator('#field-units').select_option('ATHO')
         assert abs(float(page.locator('#field-holding').input_value())-158750)<0.001
         page.locator('#field-units').select_option('USD')
         page.locator('[data-preset=nominal]').click()
         page.wait_for_function("document.querySelector('#holding-metrics').innerText.includes('$10,000')")
+        page.locator('[data-preset=real]').evaluate("e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;}")
         page.locator('[data-preset=real]').click()
         page.wait_for_function("document.querySelector('#field-inflation').value === '2'")
         page.locator('#save-scenario').click()
@@ -60,6 +72,7 @@ def main():
         page.goto(shared,wait_until='networkidle')
         page.wait_for_function("document.documentElement.dataset.simulatorReady === 'true'")
         assert page.locator('#field-inflation').input_value()=='2'
+        assert page.locator('#advanced-notice').evaluate('e=>!e.hidden')
         page.locator('#holdings-chart .chart-scrub').focus()
         page.keyboard.press('End')
         assert 'Years from start: 5' in page.locator('#holdings-chart .chart-inspect').inner_text()
