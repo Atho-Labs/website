@@ -47,7 +47,7 @@ export const siteContent = {
       label: "Adaptive block budget",
       value: "1M-3M vbytes",
       copy: "Capacity moves gradually inside fixed consensus bounds.",
-      hover: "Blocks are also bounded by 12M weight units, 12M raw bytes, and 5,000 shared verification units (1 per Lattice group, 64 per Hash group)."
+      hover: "Blocks are also bounded by 12M weight units, 12M raw bytes, and 31,000–93,000 parent-derived shared verification units (1 per Lattice group, 64 per Hash group)."
     },
     {
       label: "Headless operation",
@@ -343,6 +343,7 @@ export const siteContent = {
     {
       title: "Project",
       links: [
+        { label: "Monetary Simulator", href: "./simulator" },
         { label: "Current Status", href: "./roadmap" },
         { label: "Network Modes", href: "./networks" },
         { label: "Build Atho", href: "./join" },

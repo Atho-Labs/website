@@ -1,0 +1,16 @@
+{
+  "version": "atho-monetary-v1",
+  "network": "Atho Launch V1 · pre-mainnet",
+  "sourceCommit": "2b70cbc0ec5da87246d67bf0307a91c1ce4649d0",
+  "atomsPerCoin": "100000000",
+  "eraBlocks": "1000000",
+  "rewardsAtoms": ["800000000", "400000000", "200000000", "100000000", "50000000", "25000000", "12500000"],
+  "tailAtoms": "6250000",
+  "blockSeconds": 35,
+  "protocolBlocksPerYear": "900820",
+  "secondsPerYear": "31536000",
+  "comparisonCapsCoins": ["21000000", "84000000", "105000000"],
+  "fee": {"version": "launch-v1", "floorAtoms": 600, "atomsPerUnit": 1, "dustAtoms": 100, "maxTransactionRawBytes": 250000},
+  "capacity": {"version": "ASWB-01-R2", "minVbytes": 1000000, "maxVbytes": 3000000, "rawBytes": 12000000, "weight": 12000000, "workPerMillionVbytes": 31000, "hashGroupWork": 64, "latticeGroupWork": 1},
+  "sources": ["crates/atho-core/src/constants.rs", "crates/atho-core/src/consensus/subsidy.rs", "crates/atho-core/src/consensus/tx_policy.rs", "crates/atho-core/src/consensus/signature_work.rs"]
+}

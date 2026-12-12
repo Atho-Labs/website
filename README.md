@@ -7,6 +7,7 @@ Static public site for `atho.io`.
 - `index.html`: protocol homepage and current network status
 - `docs.html`: searchable, section-based implementation documentation
 - `whitepaper.html`: matching Version 1.0 paper, in the website’s dark theme, with PDF download
+- `simulator.html` (`/simulator`): browser-local Monetary Policy Lab, linked from the home hero, Technology menu and footer
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
@@ -61,7 +62,7 @@ feature claims and downloads.
 ## Local Preview
 
 Public pages use `/docs`, `/whitepaper`, `/join`, `/networks`, `/roadmap` and
-`/contact`; the home page is `/` and Explorer is `/explore/`. The IONOS bundle
+`/contact` and `/simulator`; the home page is `/` and Explorer is `/explore/`. The IONOS bundle
 includes `.htaccess`: legacy `.html` requests redirect permanently to their
 clean equivalent, with query strings retained. HTML filenames remain internal.
 `runweb.py` mirrors these routes for local previews (plain `http.server` does not).
@@ -112,3 +113,53 @@ The generated static bundle includes the matching public papers and projection
 assets. The public Explorer is a mainnet coming-soon page, not a testnet dashboard.
 GitHub’s configured IONOS Deploy Now workflow handles hosting deployment separately;
 building the ZIP alone does not prove that atho.io has changed.
+
+## Monetary Policy Lab
+
+The black/cobalt responsive lab keeps supply, counterfactual caps, holding
+dilution, hypothetical cap/price, nominal/real value, mining revenue, payment
+fees and conditional resource capacity in one shared, validated scenario.
+The default is the tail milestone, five years, $1M cap, 0.5% cap CAGR and a
+$10,000 holding—not live market data. No wallet connection or price feed.
+
+- `assets/files/monetary-config.json`: versioned Launch V1 baseline, source commit,
+  fee floor and ASWB resource constants; compare against the recorded source
+  before updating. Simulation does not modify consensus.
+- `assets/js/monetary-engine.mjs`: pure BigInt issuance/height arithmetic,
+  rational year conversion, cap clipping and log-domain valuation selectors.
+- `assets/js/simulator.mjs`: shared state, validated URL sharing, presets,
+  session-only comparison snapshots, responsive SVG charts, synchronized
+  inspectors, lazy accessible data tables and local CSV/PNG exports.
+- `assets/css/simulator.css`: scoped layout; mobile collapsible scenario and
+  chart axes sized for the viewport rather than scaled-down desktop text.
+
+Protocol-year mode deliberately uses **900,820** blocks, matching the monetary
+policy: floor(86,400/35) × 365. Exact 365-day mode instead uses the rational
+31,536,000/35 cadence (901,028 whole blocks in the first year); custom cadence
+changes projection only. Endpoints are always computed from the same origin.
+Ceilings of 21M/84M/105M are counterfactual Atho schedules, not other assets’
+emissions; fully issued denominators are separately labeled.
+
+Fee policy modes use measured raw/vbyte sizes and the actual profile-aware floor;
+manual mode and direct fees are explicitly illustrative/user-supplied. Capacity
+is only a conditional packing bound using entered sizes, signer groups and
+overhead. It is not supported/measured TPS, a serialization estimator, a block
+template validator, or an attack-cost model. Current real chain limits, relay,
+UTXO, script and dust checks remain separate. Mining totals use either disclosed
+constant-price snapshots or midpoint-priced cumulative intervals.
+
+Run after starting the preview on port 8082:
+
+```bash
+python3 scripts/check_simulator.py --base http://127.0.0.1:8082
+python3 -m unittest discover -s scripts -p 'test_clean_routes.py'
+python3 scripts/check_public_site.py --base http://127.0.0.1:8082
+python3 scripts/build_simulator_card.py
+```
+
+The simulator browser check also runs `scripts/test_monetary_engine.mjs` inside
+Chromium (Node is optional). It checks boundary vectors, real break-even,
+extreme values, validated sharing, six viewport widths, mobile navigation and
+CSV/PNG downloads. The share-card generator rebuilds a deterministic native
+SVG and 1200×630 PNG advertised by the simulator’s Open Graph/Twitter tags.
+Search/social platforms control their own preview caches.

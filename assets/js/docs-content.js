@@ -235,6 +235,7 @@ export const docsSections = {
     content: `
       <section class="docs-section" id="emission-schedule">
         <h2>Current Emission Schedule</h2>
+        <p><a href="./simulator">Open the Monetary Policy Lab</a>: change assumptions and explore live supply, dilution, holdings, mining budgets and fees in one source-grounded page.</p>
         <p>Height 0 is a zero-emission genesis identity anchor. Each finite reward era contains 1,000,000 reward-bearing blocks.</p>
         <div class="docs-table-wrap">
           <table>

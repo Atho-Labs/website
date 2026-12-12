@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ["index.html", "join.html", "networks.html", "roadmap.html",
-         "contact.html", "explore/", "whitepaper.html"]
+         "contact.html", "explore/", "whitepaper.html", "simulator.html"]
 
 
 def main():
