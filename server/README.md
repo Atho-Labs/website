@@ -52,8 +52,11 @@ remains bounded; no unbounded history is loaded into the browser.
 
 The dashboard samples up to 500 newest pending transactions. Extra pages are
 combined only while their node mempool fingerprints match; a changing pool
-falls back to its first consistent page. The map uses actual vbytes: omitted
-pending bytes are grouped, and unused active vbyte capacity stays dark. It is
+falls back to its first consistent page. The default Fit activity map fills
+the graphic with pending activity, with tile areas proportional to pending
+vbytes so quiet periods remain readable. Omitted pending bytes are grouped.
+The separate capacity meter always shows actual block-budget usage. Block
+scale restores capacity-relative tile areas with unused vbyte capacity dark. It is
 not a proposed miner template or a promise of next-block inclusion: raw bytes,
 signature work and miner policy can constrain a block independently. Fee-rate
 statistics describe only shown transactions. Mainnet selection displays an

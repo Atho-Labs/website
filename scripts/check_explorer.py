@@ -135,6 +135,27 @@ def main():
             page.wait_for_timeout(400)
             assert page.locator('#search-address-check').is_hidden(),'Stale checks must not reappear'
         saved_pool=DASHBOARD['mempool']
+        for width in (320,390,1440):
+            page.set_viewport_size(dict(width=width,height=900))
+            page.goto('http://127.0.0.1:8082/explore/?view=mempool')
+            page.locator('.ex-map-tile').wait_for()
+            assert page.locator('.ex-map-tile').evaluate('(e)=>Math.abs(parseFloat(e.style.width)*parseFloat(e.style.height)-10000)<.001')
+            assert page.locator('.ex-pool-capacity progress').get_attribute('value')=='0.15'
+            page.get_by_role('button',name='Block scale',exact=True).click()
+            assert page.locator('.ex-map-reserve.capacity').count()==1
+            assert page.locator('.ex-map-tile').evaluate('(e)=>Math.abs(parseFloat(e.style.width)*parseFloat(e.style.height)-15)<.001')
+            assert page.locator('.ex-pool-capacity progress').get_attribute('value')=='0.15'
+            page.get_by_role('button',name='Fit activity',exact=True).click()
+            assert page.locator('.ex-map-reserve.capacity').count()==0
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        for count in (2,500):
+            transactions=[dict(TXDATA,txid=f'{i:096x}',vsize_bytes=(i+1)*100,feerate_atoms_per_vbyte=1+i%11) for i in range(count)]
+            DASHBOARD['mempool']=dict(saved_pool,transactions=transactions,transaction_count=count,mempool_vsize_bytes=sum(t['vsize_bytes'] for t in transactions))
+            page.goto('http://127.0.0.1:8082/explore/?view=mempool')
+            page.wait_for_function('(n)=>document.querySelectorAll(".ex-map-tile").length===n',arg=count)
+            assert not page.locator('.ex-map-reserve.capacity').count()
+            assert page.locator('.ex-map-tile').evaluate_all('(els)=>Math.abs(els.reduce((sum,e)=>sum+parseFloat(e.style.width)*parseFloat(e.style.height),0)-10000)<.001')
+        DASHBOARD['mempool']=saved_pool
         DASHBOARD['mempool']=dict(transaction_count=0,mempool_vsize_bytes=0,mempool_size_bytes=0,total_fee_atoms='0',transactions=[])
         for width in (320,390,1440):
             page.set_viewport_size(dict(width=width,height=900))
@@ -171,6 +192,12 @@ def main():
           for(const c of cells){if(c.x<0||c.y<0||c.x+c.w>100.000001||c.y+c.h>100.000001)throw Error('bounds');if(Math.abs(c.w*c.h/10000-c.weight/sum)>1e-9)throw Error('area');}
           for(let i=0;i<cells.length;i++)for(let j=i+1;j<cells.length;j++){const a=cells[i],b=cells[j];if(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1e-8&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1e-8)throw Error('overlap');}
           const reserved=layoutTreemap([{txid:'a',vsize_bytes:250}],1000,400);
+          const single=layoutTreemap([{txid:'a',vsize_bytes:250}],0,250);
+          if(single.length!==1||single[0].w*single[0].h!==10000)throw Error('single fitted tile');
+          const pair=layoutTreemap([{txid:'a',vsize_bytes:1000},{txid:'b',vsize_bytes:3000}],0,4000);
+          for(const c of pair)if(Math.abs(c.w*c.h/10000-c.weight/4000)>1e-9)throw Error('pair fitted ratio');
+          const grouped=layoutTreemap(items,0,sum+5000);
+          if(grouped.find(c=>c.tx.kind==='other').weight!==5000||grouped.some(c=>c.tx.kind==='capacity'))throw Error('fitted omitted pending');
           if(reserved.find(c=>c.tx.kind==='capacity').weight!==600)throw Error('unused budget');
           if(reserved.find(c=>c.tx.kind==='other').weight!==150)throw Error('other pending');
           if(blockAge(900,1000)!=='1 min 40 sec ago')throw Error('age');
