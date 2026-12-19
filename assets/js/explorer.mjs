@@ -251,6 +251,7 @@ function locationState() {
 async function refresh(force=false) {
   if(document.hidden&&!force) return;
   if(document.querySelector('.ex-chart-dialog[open]')&&!force) return;
+  if(document.querySelector('[data-chart-active]')&&!force) return;
   if(loading&&!force) return;
   loading = true;
   const state=locationState(), token=++generation;
@@ -368,6 +369,7 @@ function mountContent(container,html,key){
   requestAnimationFrame(()=>requestAnimationFrame(()=>updates.forEach(update=>update())));
 }
 function addChartControls(container){
+  for(const chart of container.querySelectorAll('.ex-chart[data-chart]'))setupInlineScrubber(chart);
   for(const section of container.querySelectorAll('.ex-panel')){
     if(!section.querySelector('.ex-chart,.ex-chart-empty,.ex-donut,.ex-segment,.ex-transaction-map'))continue;
     const head=section.querySelector('.ex-panel-head');
@@ -375,6 +377,36 @@ function addChartControls(container){
     const button=head?.querySelector('[data-expand-chart]');
     if(button){const label=`Expand ${section.querySelector('h2').textContent}`;button.setAttribute('aria-label',label);button.title=label;}
   }
+}
+function setupInlineScrubber(root){
+  const model=JSON.parse(root.dataset.chart),points=model.points.filter(p=>p.value!=null&&Number.isFinite(p.value)),plot=root.querySelector('.ex-plot'),svg=plot?.querySelector('svg');
+  if(!svg||!points.length||root.dataset.scrubReady)return;
+  root.dataset.scrubReady='true';root.classList.add('ex-scrubbable');
+  plot.tabIndex=0;plot.setAttribute('role','group');plot.setAttribute('aria-label',`${model.label}. Slide to inspect values. Left and right select points.`);
+  const readout=document.createElement('div');readout.className='ex-scrub-readout';readout.textContent='Slide or move over the chart to inspect values.';readout.setAttribute('aria-live','off');root.append(readout);
+  const cursor=document.createElementNS('http://www.w3.org/2000/svg','g');cursor.setAttribute('data-chart-cursor','');cursor.style.pointerEvents='none';
+  cursor.innerHTML=`<line y1="16" y2="158" stroke="#a9cbea" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><circle r="4" fill="${model.color}" stroke="#fff" vector-effect="non-scaling-stroke"/>`;cursor.setAttribute('hidden','');svg.append(cursor);
+  let selected=-1,pointer=null,moved=false,frame=0,lastX=0;
+  const max=Math.max(...points.map(p=>p.value))||1;
+  function inspect(index){
+    index=Math.max(0,Math.min(points.length-1,index));if(index===selected)return;selected=index;
+    const point=points[index],x=12+(point.timestamp-model.start)/Math.max(1,model.end-model.start)*576,y=158-point.value/max*142;
+    cursor.hidden=false;cursor.removeAttribute('hidden');cursor.querySelector('line').setAttribute('x1',x);cursor.querySelector('line').setAttribute('x2',x);cursor.querySelector('circle').setAttribute('cx',x);cursor.querySelector('circle').setAttribute('cy',y);
+    readout.innerHTML=`<span>${escape(new Date(point.timestamp*1000).toLocaleString(undefined,{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'}))} UTC</span><strong>${escape(plotNumber(point.value))} ${escape(model.unit)}</strong>${model.clickable&&point.end>point.timestamp?`<a href="${escape(route('transactions',undefined,{since:point.timestamp,until:point.end}))}">View transactions</a>`:''}`;
+  }
+  function selectAt(x){
+    const rect=svg.getBoundingClientRect(),fraction=Math.max(0,Math.min(1,((x-rect.left)/Math.max(1,rect.width)*600-12)/576)),target=model.start+fraction*(model.end-model.start);
+    let lo=0,hi=points.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(points[mid].timestamp<target)lo=mid+1;else hi=mid;}
+    inspect(lo>0&&target-points[lo-1].timestamp<=points[lo].timestamp-target?lo-1:lo);
+  }
+  function queue(x){lastX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.isConnected)selectAt(lastX);});}
+  plot.addEventListener('pointerdown',event=>{if(event.button!==0||pointer)return;pointer={id:event.pointerId,x:event.clientX};moved=false;root.dataset.chartActive='true';plot.setPointerCapture(event.pointerId);selectAt(event.clientX);});
+  plot.addEventListener('pointermove',event=>{if(pointer&&event.pointerId!==pointer.id)return;if(pointer){moved||=Math.abs(event.clientX-pointer.x)>5;queue(event.clientX);}else if(event.pointerType==='mouse')queue(event.clientX);});
+  function finish(event){if(pointer?.id!==event.pointerId)return;if(frame){cancelAnimationFrame(frame);frame=0;}if(event.type==='pointerup')selectAt(event.clientX);pointer=null;delete root.dataset.chartActive;if(plot.hasPointerCapture(event.pointerId))plot.releasePointerCapture(event.pointerId);}
+  plot.addEventListener('pointerup',finish);plot.addEventListener('pointercancel',finish);plot.addEventListener('lostpointercapture',finish);
+  plot.addEventListener('click',event=>{if(moved){event.preventDefault();event.stopPropagation();}},{capture:true});
+  plot.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();readout.setAttribute('aria-live','polite');inspect(event.key==='Home'?0:event.key==='End'?points.length-1:selected<0?0:selected+(event.key==='ArrowRight'?1:-1));});
 }
 function expandChart(button){
   document.querySelector('.ex-chart-dialog')?.close();
@@ -394,20 +426,24 @@ function expandChart(button){
 }
 function setupChartExplorer(root){
   const model=JSON.parse(root.dataset.chart),full=Math.max(1,model.end-model.start),points=model.points.filter(p=>p.value!=null&&Number.isFinite(p.value));
-  let start=model.start,end=model.end,selected=null,drag=null,pinch=null;
+  let start=model.start,end=model.end,selected=null,drag=null,pinch=null,panMode=false,frame=0,lastX=0;
   root.classList.add('ex-interactive-chart');
   root.innerHTML='<div class="ex-chart-tools"><div><button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" data-zoom="reset">Reset</button><span data-zoom-level>1×</span></div><p>Scroll or pinch to zoom · drag to pan · tap a point</p></div><div class="ex-chart-stage" tabindex="0" role="group" aria-label="Interactive chart. Left and right select points. Plus and minus zoom. Home resets."></div><div class="ex-chart-readout" aria-live="polite"><span>Move over the chart or tap to inspect a value.</span></div>';
   const stage=root.querySelector('.ex-chart-stage'),readout=root.querySelector('.ex-chart-readout'),pointers=new Map();
+  root.querySelector('.ex-chart-tools p').textContent='Slide to inspect · scroll or pinch to zoom · choose Pan to move the zoomed view';
+  root.querySelector('.ex-chart-tools>div').insertAdjacentHTML('beforeend','<button type="button" data-pan-chart aria-pressed="false">Pan</button>');
+  root.querySelector('[data-pan-chart]').addEventListener('click',event=>{panMode=!panMode;event.currentTarget.setAttribute('aria-pressed',String(panMode));stage.classList.toggle('is-panning',panMode);});
   const fraction=clientX=>{const rect=(stage.querySelector('svg')||stage).getBoundingClientRect();return Math.max(0,Math.min(1,((clientX-rect.left)/Math.max(1,rect.width)*600-12)/576));};
   const visible=()=>points.filter(p=>p.timestamp>=start&&p.timestamp<=end);
   function inspect(point){
-    if(!point)return;selected=point;
+    if(!point||(point===selected&&stage.querySelector('[data-chart-cursor]')))return;selected=point;
     const shown=visible(),max=Math.max(1e-300,...shown.map(p=>p.value)),x=12+(point.timestamp-start)/(end-start)*576,y=158-point.value/max*142;
     stage.querySelector('[data-chart-cursor]')?.remove();
     if(point.timestamp>=start&&point.timestamp<=end){const cursor=document.createElementNS('http://www.w3.org/2000/svg','g');cursor.setAttribute('data-chart-cursor','');cursor.innerHTML=`<line x1="${x}" x2="${x}" y1="16" y2="158" stroke="#a9cbea" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><circle cx="${x}" cy="${y}" r="4" fill="${model.color}" stroke="#fff" vector-effect="non-scaling-stroke"/>`;stage.querySelector('svg')?.append(cursor);}
     readout.innerHTML=`<div><span>${escape(new Date(point.timestamp*1000).toLocaleString(undefined,{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'}))} UTC</span><strong>${escape(plotNumber(point.value))} <small>${escape(model.unit)}</small></strong></div>${model.clickable&&point.end>point.timestamp?`<a class="ex-control" href="${escape(route('transactions',undefined,{since:point.timestamp,until:point.end}))}">View transactions</a>`:''}`;
   }
   function selectAt(clientX){const target=start+fraction(clientX)*(end-start),shown=visible();if(shown.length)inspect(shown.reduce((a,b)=>Math.abs(a.timestamp-target)<=Math.abs(b.timestamp-target)?a:b));}
+  function queueSelect(x){lastX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(root.isConnected)selectAt(lastX);});}
   function draw(){
     const shown=model.points.filter(p=>p.timestamp>=start&&p.timestamp<=end);
     stage.innerHTML=chart(shown,'value',model.label,model.unit,model.color,{start,end});
@@ -424,13 +460,14 @@ function setupChartExplorer(root){
   stage.addEventListener('pointerdown',event=>{
     if(event.button!==0)return;stage.focus({preventScroll:true});stage.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     drag={x:event.clientX,start,span:end-start,moved:false};
+    if(!panMode)selectAt(event.clientX);
     if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),start,span:end-start,anchor:fraction((a.x+b.x)/2)};}
   });
   stage.addEventListener('pointermove',event=>{
-    if(!pointers.has(event.pointerId)){if(event.pointerType==='mouse')selectAt(event.clientX);return;}
+    if(!pointers.has(event.pointerId)){if(event.pointerType==='mouse')queueSelect(event.clientX);return;}
     pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if(pointers.size===2&&pinch){const [a,b]=[...pointers.values()],distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),span=Math.max(full/32,Math.min(full,pinch.span*pinch.distance/distance));setWindow(pinch.start+pinch.span*pinch.anchor-span*pinch.anchor,span);if(drag)drag.moved=true;}
-    else if(drag&&Math.abs(event.clientX-drag.x)>6){drag.moved=true;if(drag.span<full)setWindow(drag.start-(event.clientX-drag.x)/Math.max(1,(stage.querySelector('svg')||stage).getBoundingClientRect().width)*drag.span,drag.span);}
+    else if(drag){if(!panMode)queueSelect(event.clientX);if(Math.abs(event.clientX-drag.x)>6){drag.moved=true;if(panMode&&drag.span<full)setWindow(drag.start-(event.clientX-drag.x)/Math.max(1,(stage.querySelector('svg')||stage).getBoundingClientRect().width)*drag.span,drag.span);}}
   });
   function finish(event){const tap=event.type==='pointerup'&&pointers.size===1&&drag&&!drag.moved&&!pinch;pointers.delete(event.pointerId);if(tap)selectAt(event.clientX);if(pointers.size===0){drag=null;pinch=null;}else if(pointers.size===1){const point=[...pointers.values()][0];drag={x:point.x,start,span:end-start,moved:true};pinch=null;}}
   stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);

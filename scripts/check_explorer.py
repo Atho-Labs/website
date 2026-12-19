@@ -219,6 +219,30 @@ def main():
         page.goto('http://127.0.0.1:8082/explore/?view=stats')
         page.locator('[data-expand-chart]').first.wait_for()
         assert all(not text.strip() for text in page.locator('[data-expand-chart]').all_text_contents()),'Expand controls must be icon-only'
+        inline=page.locator('.ex-chart[data-chart]')
+        assert inline.count()==12
+        for index in range(inline.count()):
+            root=inline.nth(index);root.scroll_into_view_if_needed()
+            plot=root.locator('.ex-plot svg').bounding_box()
+            x,y=plot['x']+plot['width']*.1,plot['y']+plot['height']*.5
+            page.mouse.move(x,y);page.mouse.down()
+            page.mouse.move(plot['x']+plot['width']*.9,y,steps=8);page.mouse.up()
+            assert root.locator('.ex-scrub-readout strong').count()==1
+            assert float(root.locator('[data-chart-cursor] line').get_attribute('x1'))>300
+            assert 'view=stats' in page.url,'Scrubbing must not navigate'
+            assert not root.get_attribute('data-chart-active')
+        # A real one-finger swipe inspects inline charts, not just a tap.
+        page.set_viewport_size(dict(width=390,height=900))
+        root=inline.first;root.scroll_into_view_if_needed();plot=root.locator('.ex-plot svg').bounding_box()
+        x,y=plot['x']+plot['width']*.15,plot['y']+plot['height']*.5
+        cdp=page.context.new_cdp_session(page)
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+        for fraction in (.3,.5,.7,.9):cdp.send('Input.dispatchTouchEvent',dict(type='touchMove',touchPoints=[dict(x=plot['x']+plot['width']*fraction,y=y,id=1)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        assert float(root.locator('[data-chart-cursor] line').get_attribute('x1'))>300
+        assert not root.get_attribute('data-chart-active')
+        root.locator('.ex-plot').focus();page.keyboard.press('Home');page.keyboard.press('ArrowRight')
+        assert root.locator('.ex-scrub-readout strong').count()==1
         page.locator('[data-expand-chart]').first.click()
         dialog=page.locator('.ex-chart-dialog[open]')
         stage=dialog.locator('.ex-chart-stage')
@@ -233,6 +257,13 @@ def main():
         assert dialog.locator('[data-zoom-level]').inner_text()=='1×'
         stage.focus();page.keyboard.press('+')
         assert dialog.locator('[data-zoom-level]').inner_text()=='2×'
+        dialog.get_by_role('button',name='Pan',exact=True).click()
+        before=stage.locator('.ex-time-axis').inner_text();plot=stage.locator('svg').bounding_box()
+        page.mouse.move(plot['x']+plot['width']*.7,plot['y']+plot['height']*.5);page.mouse.down()
+        page.mouse.move(plot['x']+plot['width']*.3,plot['y']+plot['height']*.5,steps=8);page.mouse.up()
+        assert stage.locator('.ex-time-axis').inner_text()!=before,'Explicit Pan must move a zoomed time window'
+        dialog.get_by_role('button',name='Pan',exact=True).click()
+        stage.focus()
         page.keyboard.press('ArrowRight')
         assert dialog.locator('.ex-chart-readout strong').count()==1
         page.keyboard.press('Home')
@@ -249,6 +280,14 @@ def main():
         x,y=plot['x']+plot['width']/2,plot['y']+plot['height']/2
         page.touchscreen.tap(x,y)
         assert dialog.locator('.ex-chart-readout strong').count()==1
+        before=dialog.locator('.ex-chart-readout').inner_text()
+        cdp=page.context.new_cdp_session(page)
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x,y=y,id=1)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchMove',touchPoints=[dict(x=plot['x']+plot['width']*.95,y=y,id=1)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        page.wait_for_timeout(40)
+        assert dialog.locator('.ex-chart-readout').inner_text()!=before,'Expanded finger drag must scrub values'
+        assert dialog.locator('[data-zoom-level]').inner_text()=='1×','Scrubbing must not pan or zoom'
         cdp=page.context.new_cdp_session(page)
         cdp.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=x-30,y=y,id=1),dict(x=x+30,y=y,id=2)]))
         cdp.send('Input.dispatchTouchEvent',dict(type='touchMove',touchPoints=[dict(x=x-70,y=y,id=1),dict(x=x+70,y=y,id=2)]))
@@ -277,7 +316,8 @@ def main():
         assert len(set(colors))==2,'Different fee bands must have different colors'
         assert '0.35s' in page.locator('.ex-map-tile').first.evaluate('(el)=>getComputedStyle(el).transitionDuration')
         assert page.locator('#explorer-view h2',has_text='Recent blocks').count()==0
-        page.locator('.ex-chart a').first.click()
+        page.locator('.ex-chart .ex-plot').first.click()
+        page.locator('.ex-scrub-readout a').first.click()
         page.wait_for_url(re.compile(r'view=transactions.*since=.*until='))
         page.emulate_media(reduced_motion='reduce')
         page.goto('http://127.0.0.1:8082/explore/')

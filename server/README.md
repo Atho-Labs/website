@@ -103,13 +103,19 @@ bands and listed balances share one database snapshot; their percentages use
 all funded-address balances, not a market price or a count of people.
 Live block/mempool tiles retain their DOM identity for lightweight transitions;
 reduced-motion preferences disable animation. Copy icons preserve full identifiers.
+All inline line charts support mouse/finger scrubbing with a timestamp/value
+readout and keyboard point selection. Inline touch gestures leave vertical page
+scrolling available; automatic polling pauses during an active drag. Expanded
+charts default to scrubbing too, with an explicit Pan toggle for moving a zoomed
+window; wheel/pinch zoom and keyboard controls remain available. Pointer updates
+are animation-frame bounded and do not fetch additional data.
 Overview transaction activity and signature profiles are stacked at full width.
 Every chart has an Expand control, including the mempool map, balance donut and
 profile distribution. Expanded views are local snapshots, require no additional
 API request, and pause automatic background refresh until closed. Native modal
 focus handling supports keyboard navigation, Escape and a visible Close control.
 Expand controls are icon-only with accessible labels. Expanded line charts
-support mouse-wheel and pinch zoom (bounded to 32×), drag-to-pan, reset and
+support mouse-wheel and pinch zoom (bounded to 32×), explicit drag-to-pan, reset and
 keyboard selection. Tap/hover readouts show the nearest observed value and UTC
 time; an explicit link opens transaction buckets. Null observations stay gaps,
 and these interactions reuse the loaded data without extra API requests.
