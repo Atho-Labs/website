@@ -99,6 +99,11 @@ and these interactions reuse the loaded data without extra API requests.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
 shared with the visible legend. Color does not promise mining priority. The
 top-aligned summary distinguishes whole-pool totals from shown-sample statistics.
+Search uses an icon-only action and a wrapping hint. Complete addresses trigger
+a debounced read-only `/address-check` preview, including unfunded addresses of
+either supported profile. Editing clears stale results; hashes and heights do
+not trigger address checks. Wrong-network inputs are identified without showing
+a fabricated check. The check is a comparison aid, not proof of ownership.
 The explorer presents one full node's observation, not a network-wide census.
 
 After a node/index restart, verify `/status`, `/explorer/dashboard` and their

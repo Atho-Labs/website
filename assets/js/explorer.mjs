@@ -42,7 +42,7 @@ export async function api(path, ttl = 3000) {
       const payload = await response.json();
       if (!response.ok || !payload.success) {
         const code = payload.error?.code || payload.error;
-        throw new Error(({not_found:"No matching record was found on testnet.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The node is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "The node is temporarily unavailable. Please try again.");
+        throw new Error(({not_found:"No matching record was found on testnet.",wrong_network:"This address belongs to a different network.",invalid_address_or_uri:"This address is not valid.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The node is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "The node is temporarily unavailable. Please try again.");
       }
       if (payload.network_id !== config.networkId || payload.genesis_hash !== config.genesisHash) throw new Error("The node identity does not match Atho testnet. Data has not been displayed.");
       return payload.data;
@@ -275,6 +275,24 @@ async function refresh(force=false) {
   } finally {if(token===generation){container.setAttribute("aria-busy","false");loading=false;}}
 }
 
+let addressPreviewTimer,addressPreviewGeneration=0;
+function updateAddressPreview(){
+  clearTimeout(addressPreviewTimer);
+  const token=++addressPreviewGeneration,input=document.getElementById('search-input'),box=document.getElementById('search-address-check'),value=input.value.trim();
+  box.hidden=true;box.replaceChildren();box.classList.remove('is-warning');
+  document.getElementById('search-feedback').textContent='';
+  if(!config.available||!/^[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}$/.test(value))return;
+  const current=()=>token===addressPreviewGeneration&&input.value.trim()===value;
+  addressPreviewTimer=setTimeout(async()=>{
+    try{
+      const result=await api(`/address-check?input=${encodeURIComponent(value)}`,30000);
+      if(!current())return;
+      if(result.address!==value||typeof result.typo_check!=='string'||!result.typo_check)throw new Error('Address check unavailable. Verify the address before searching.');
+      box.innerHTML=`<span>Address check</span><strong>${escape(result.typo_check)}</strong><small>Compare with the sender or recipient.</small>`;
+    }catch(error){if(!current())return;box.classList.add('is-warning');box.textContent=error.message;}
+    box.hidden=false;
+  },250);
+}
 async function search(event) {
   event.preventDefault();
   const input=document.getElementById("search-input"),value=input.value.trim(),feedback=document.getElementById("search-feedback");
@@ -397,6 +415,7 @@ if(typeof document!=="undefined") {
   networkSelect.value=config.network;
   networkSelect.addEventListener("change",()=>{location.href=`?view=overview&network=${networkSelect.value}`;});
   document.getElementById("explorer-search")?.addEventListener("submit",search);
+  document.getElementById('search-input')?.addEventListener('input',updateAddressPreview);
   document.getElementById("refresh-button")?.addEventListener("click",()=>refresh(true));
   document.addEventListener("click",async event=>{
     const anchor=event.target.closest('a[href^="?view="]');

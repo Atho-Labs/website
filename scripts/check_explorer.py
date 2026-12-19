@@ -41,7 +41,7 @@ def fixture(path):
     if path == '/explorer/holders': return dict(items=[dict(address=ADDRESS,balance_atoms='1234567890123456',profile='hash',utxo_count=8)],has_more=True,index_height=120,distribution=dict(total_addresses=1,total_balance_atoms='1234567890123456',groups=[dict(label='1–100',count=1,balance_atoms='1234567890123456')]))
     if path == '/blocks/latest': return dict(blocks=[BLOCKDATA])
     if path == '/network/peers': return dict(active_peers=3,inbound_peers=1,outbound_peers=2,known_nodes=8,bytes_sent=1000,bytes_received=9000)
-    if path == '/address-check': return dict(address=ADDRESS,navigation_allowed=True)
+    if path == '/address-check': return dict(address=ADDRESS,navigation_allowed=True,typo_check='AB-1234-5678-9012')
     if path.startswith('/block/'):
         return dict(transactions=[TXDATA],has_more=False) if path.endswith('/transactions') else BLOCKDATA
     if path.startswith('/tx/'):
@@ -68,7 +68,13 @@ def main():
         page.route('https://fonts.gstatic.com/**',lambda route:route.abort())
         def handle(route):
             path=urlsplit(route.request.url).path.removeprefix('/api/v1')
-            route.fulfill(json=dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data=fixture(path)))
+            data=fixture(path)
+            if path=='/address-check':
+                value=parse_qs(urlsplit(route.request.url).query).get('input',[''])[0]
+                if value.startswith('A2'):
+                    route.fulfill(status=400,json=dict(success=False,error='wrong_network'));return
+                if re.fullmatch(r'[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}',value):data=dict(data,address=value)
+            route.fulfill(json=dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data=data))
         api_pattern = re.compile(r'(?:https://74-208-219-116\.sslip\.io|http://127\.0\.0\.1:8090)/api/v1/')
         page.route(api_pattern,handle)
         views=['overview','blocks','mempool','holders','stats','mining','network','api','block','tx','address','transactions']
@@ -105,6 +111,29 @@ def main():
                 checks+=1
                 if width==1440 and view=='overview':page.screenshot(path='/tmp/atho-explorer-desktop.png',full_page=True)
                 if width==390 and view=='overview':page.screenshot(path='/tmp/atho-explorer-mobile.png',full_page=True)
+        page.goto('http://127.0.0.1:8082/explore/')
+        page.locator('.ex-block-tile').first.wait_for()
+        assert page.get_by_role('button',name='Search',exact=True).inner_text()==''
+        assert page.locator('#explorer-search>svg').count()==0,'No redundant search icon'
+        for width in (320,390,1440):
+            page.set_viewport_size(dict(width=width,height=900))
+            field=page.locator('#search-input')
+            for value in (ADDRESS,'T2'+'b'*51):
+                field.fill(value)
+                page.get_by_text('AB-1234-5678-9012',exact=True).wait_for()
+                assert page.locator('#search-address-check').is_visible()
+                assert page.locator('#search-address-check').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            for value in ('120',TX,'not an address',''):
+                field.fill(value)
+                assert page.locator('#search-address-check').is_hidden()
+            assert page.locator('#search-hint').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            assert field.evaluate('(e)=>{const c=document.createElement("canvas").getContext("2d");c.font=getComputedStyle(e).font;return c.measureText(e.placeholder).width<=e.clientWidth;}'),'Search placeholder must fit'
+            field.fill('A2'+'a'*51)
+            page.get_by_text('This address belongs to a different network.',exact=True).wait_for()
+            assert not page.locator('#search-address-check strong').count()
+            field.fill(ADDRESS);field.fill('120')
+            page.wait_for_timeout(400)
+            assert page.locator('#search-address-check').is_hidden(),'Stale checks must not reappear'
         saved_pool=DASHBOARD['mempool']
         DASHBOARD['mempool']=dict(transaction_count=0,mempool_vsize_bytes=0,mempool_size_bytes=0,total_fee_atoms='0',transactions=[])
         for width in (320,390,1440):
