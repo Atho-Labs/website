@@ -33,6 +33,10 @@ proxy and a rebuildable public-data analytics index, not a wallet, miner,
 signer, consensus implementation, or remote RPC tunnel. It checks network
 identity, caps responses at 4 MiB, limits upstream concurrency to four and
 gateway workers to 24, and rate-limits clients (5 requests/s, burst 30).
+Identical upstream lookups share one in-flight request, including consistent
+not-found errors. Each upstream/snapshot cache also has an 8 MiB serialized-byte
+budget, not just an entry limit. Oversized full-block indexing reads fall back
+to summaries and bounded transaction/input/output pages, never a larger cap.
 Caddy must remain the only public path to the loopback gateway so forwarded
 client addresses come from the trusted local reverse proxy. CORS allows only
 the Atho website and the two documented local preview origins.
@@ -49,6 +53,16 @@ table updated in the same transaction as spent outputs; migration and reorg
 rollback rebuild it from canonical outputs. Dashboard/holder snapshots are
 bounded to 128 cache entries and coalesce concurrent cold requests. Pagination
 remains bounded; no unbounded history is loaded into the browser.
+Detail pages load a lightweight tip instead of requiring dashboard analytics.
+The browser caps streamed response bytes before JSON parsing and bounds its
+cached payloads to 8 MiB as well as 150 entries.
+Transient browser requests get at most one jittered retry; not-found, wrong
+network, oversized and rate-limit responses are not blindly retried. Failed
+refreshes preserve the last successful view with an explicit stale-data notice;
+missing/noncanonical records are not kept as current data. Hash search falls
+back from transaction to block only on a genuine not-found response.
+This is failure recovery, not independent-host redundancy: a second validating
+archive node and gateway on another host are needed for host-level failover.
 
 The dashboard samples up to 500 newest pending transactions. Extra pages are
 combined only while their node mempool fingerprints match; a changing pool
@@ -138,6 +152,7 @@ than the prepared public hostname. Open `http://127.0.0.1:8082/explore/`.
 python3 -m unittest discover -s server -v
 python3 runweb.py --port 8082 --no-open
 python3 scripts/check_explorer.py
+python3 scripts/check_explorer_recovery.py
 python3 scripts/check_live_explorer.py
 python3 scripts/check_public_site.py --base http://127.0.0.1:8082
 bash scripts/build_ionos_bundle.sh

@@ -35,22 +35,41 @@ export async function api(path, ttl = 3000) {
   const cached = cache.get(path);
   if (cached && Date.now() - cached.at < ttl) return cached.promise;
   const promise = (async () => {
+    for(let attempt=0;attempt<2;attempt++){
     const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(), 12000);
+    const timer = setTimeout(()=>controller.abort(), 10000);
     try {
       const response = await fetch(`${config.apiBase}/api/v1${path}`, {signal:controller.signal, credentials:"omit", headers:{Accept:"application/json"}});
-      const payload = await response.json();
+      const reader=response.body.getReader(),decoder=new TextDecoder(),chunks=[];
+      let received=0;
+      for(;;){
+        const {done,value}=await reader.read();if(done)break;
+        received+=value.byteLength;
+        if(received>4*1024*1024){await reader.cancel();throw Object.assign(new Error('This response exceeds the explorer limit. Use a smaller page.'),{code:'response_too_large'});}
+        chunks.push(decoder.decode(value,{stream:true}));
+      }
+      const text=chunks.join('')+decoder.decode();
+      let payload;
+      try{payload=JSON.parse(text);}catch{throw Object.assign(new Error('The explorer returned an invalid response. Please try again.'),{retryable:response.status>=500});}
       if (!response.ok || !payload.success) {
         const code = payload.error?.code || payload.error;
-        throw new Error(({not_found:"No matching record was found on testnet.",wrong_network:"This address belongs to a different network.",invalid_address_or_uri:"This address is not valid.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The node is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "The node is temporarily unavailable. Please try again.");
+        throw Object.assign(new Error(({not_found:"No matching record was found on testnet.",wrong_network:"This address belongs to a different network.",invalid_address_or_uri:"This address is not valid.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",response_too_large:"This response exceeds the explorer limit. Use a smaller page.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The network data service is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "Network data is temporarily unavailable. Please try again."),{code,retryable:[502,503,504].includes(response.status)&&code!=='incompatible_node_network'});
       }
       if (payload.network_id !== config.networkId || payload.genesis_hash !== config.genesisHash) throw new Error("The node identity does not match Atho testnet. Data has not been displayed.");
+      const entry=cache.get(path);
+      if(entry?.promise===promise)entry.bytes=received;
+      while([...cache.values()].reduce((sum,item)=>sum+(item.bytes||0),0)>8*1024*1024)cache.delete(cache.keys().next().value);
       return payload.data;
+    } catch(error){
+      if(attempt===0&&(error.retryable||error.name==='AbortError'||error.name==='TypeError')){await new Promise(resolve=>setTimeout(resolve,250+Math.random()*250));continue;}
+      if(error.name==='AbortError')throw Object.assign(new Error('The lookup took too long. Please try again.'),{code:'lookup_timeout'});
+      throw error;
     } finally { clearTimeout(timer); }
+    }
   })();
   cache.set(path,{at:Date.now(),promise});
   if (cache.size > 150) cache.delete(cache.keys().next().value);
-  try { return await promise; } catch(error) { cache.delete(path); throw error; }
+  try { return await promise; } catch(error) { if(cache.get(path)?.promise===promise)cache.delete(path); throw error; }
 }
 
 const plotNumber=value=>new Intl.NumberFormat('en-US',{maximumSignificantDigits:6}).format(value);
@@ -252,28 +271,38 @@ async function refresh(force=false) {
     if(force) cache.clear();
     // Documentation stays usable even if the node is unavailable.
     if(state.view==="api") {container.innerHTML=renderAPI();container.setAttribute("aria-busy","false");return;}
-    dashboard=await api("/explorer/dashboard",6000);
-    const content=await render(state.view,state.id,state.page,dashboard);
+    // Detail pages need only a lightweight tip, never the full analytics dashboard.
+    const detail=['block','tx','address'].includes(state.view);
+    const data=detail?{status:await api('/status',6000),analytics:{},stats:{}}:await api("/explorer/dashboard",6000);
+    if(!detail)dashboard=data;
+    const content=await render(state.view,state.id,state.page,data);
     if(token!==generation) return;
     const viewKey=`${state.view}:${state.id}:${state.page}`;
     const scrolls=container.dataset.viewKey===viewKey?Array.from(container.querySelectorAll('.ex-scroll,.ex-block-track'),node=>node.scrollLeft):[];
     mountContent(container,content,viewKey);
     container.dataset.viewKey=viewKey;
     container.querySelectorAll('.ex-scroll,.ex-block-track').forEach((node,index)=>{if(scrolls[index])node.scrollLeft=scrolls[index];});
-    const status=dashboard.status, analytics=dashboard.analytics;
+    const status=data.status, analytics=data.analytics;
     const live=status.chain_synced&&status.safe_to_serve;
     document.getElementById("connection-status").className=`ex-live ${live?"is-live":""}`;
     document.querySelector("#connection-status span").textContent=live?`Connected · #${number(status.height)}`:`Syncing · #${number(status.height)}`;
     const indexBehind=analytics.height<status.height || (analytics.tip_hash && analytics.tip_hash!==status.tip_hash);
-    const oldTip=status.tip_timestamp && Date.now()/1000-status.tip_timestamp>10*(dashboard.stats.target_block_time_seconds||35);
+    const oldTip=status.tip_timestamp && Date.now()/1000-status.tip_timestamp>10*(data.stats.target_block_time_seconds||35);
     document.getElementById("network-notice").textContent=`Testnet · Test coins have no monetary value.${!live?" Node syncing; tip may lag peers.":""}${oldTip?` Latest block: ${age(status.tip_timestamp)}.`:""}${indexBehind?` Indexing ${number(Math.max(0,analytics.height))} / ${number(status.height)} · analytics are partial.`:""}${analytics.error?" Analytics temporarily paused.":""}`;
     document.getElementById("network-notice").classList.toggle("is-warning",!live||indexBehind);
     document.getElementById("last-updated").textContent=`Updated ${new Date().toLocaleTimeString()} · refreshes every ${config.refreshMs/1000}s`;
     document.title=`${{overview:"Atho Explorer",transactions:"Transactions",blocks:"Blocks",block:`Block ${state.id}`,tx:"Transaction",address:"Address",mempool:"Mempool",holders:"Funded addresses",stats:"Statistics",mining:"Mining",network:"Network"}[state.view]} | Atho Testnet`;
   } catch(error) {
     if(token!==generation) return;
+    const missing=['not_found','history_unavailable','transaction_not_canonical'].includes(error.code);
+    if(!missing&&container.dataset.viewKey===`${state.view}:${state.id}:${state.page}`){
+      document.getElementById('network-notice').textContent=`Update delayed: ${error.message} Displayed data is from the last successful lookup.`;
+      document.getElementById('network-notice').classList.add('is-warning');
+      return;
+    }
     document.getElementById("connection-status").className="ex-live is-offline";
-    document.querySelector("#connection-status span").textContent="Connection interrupted";
+    document.querySelector("#connection-status span").textContent=missing?'Record unavailable':'Lookup unavailable';
+    delete container.dataset.viewKey;
     container.innerHTML=panel("Explorer connection",`<div class="ex-error"><h2>We couldn’t load this view.</h2><p>${escape(error.name==="TypeError"?"The explorer node could not be reached. Check your connection and try again.":error.message)}</p>${location.hostname==="127.0.0.1"||location.hostname==="localhost"?'<p>Local preview needs its private connection. Run <code>bash scripts/preview_explorer.sh</code> in the website folder and keep that terminal open.</p>':""}<button class="ex-control" data-retry>Try again</button></div>`);
   } finally {if(token===generation){container.setAttribute("aria-busy","false");loading=false;}}
 }
@@ -303,8 +332,9 @@ async function search(event) {
   try {
     if(/^[0-9]{1,12}$/.test(value)) {await api(`/block/height/${value}/summary`);navigate(route("block",value));}
     else if(/^[0-9a-fA-F]{96}$/.test(value)) {
-      try{await api(`/tx/${value}/summary`);navigate(route("tx",value));}
-      catch(txError){await api(`/block/hash/${value}/summary`);navigate(route("block",value));}
+      const hash=value.toLowerCase();
+      try{await api(`/tx/${hash}/summary`);navigate(route("tx",hash));}
+      catch(txError){if(txError.code!=='not_found')throw txError;await api(`/block/hash/${hash}/summary`);navigate(route("block",hash));}
     } else {
       const result=await api(`/address-check?input=${encodeURIComponent(value)}`);
       if(!result.navigation_allowed)throw new Error("That address does not belong to this network.");

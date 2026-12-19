@@ -236,8 +236,65 @@ class IndexTests(unittest.TestCase):
             self.assertNotIn('private_unused_blob', payload)
             self.assertNotIn('outputs', json.loads(payload))
 
+    def test_oversized_block_uses_summary_and_pages(self):
+        original=self.node.get
+        calls=[]
+        def large(path,ttl=0):
+            calls.append(path)
+            if path=='/block/height/0':raise APIError(413,'response_too_large')
+            if path.startswith('/block/hash/'):
+                return {'transactions':[{'txid':TX0,'is_coinbase':True}], 'has_more':False}
+            return original(path,ttl)
+        self.node.get=large
+        self.index.block(0)
+        self.assertEqual(self.index.tip()['height'],0)
+        self.assertIn('/block/hash/'+GENESIS+'/transactions?offset=0&limit=100',calls)
+
 
 class RouteTests(unittest.TestCase):
+    def test_identical_upstream_reads_coalesce_and_release(self):
+        node=Node('http://127.0.0.1:8080')
+        calls=[]
+        payload=json.dumps(dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data={'height':1})).encode()
+        def load(*args,**kwargs):
+            calls.append(1);time.sleep(.05);return io.BytesIO(payload)
+        with patch('explorer_gateway.urlopen',side_effect=load):
+            with ThreadPoolExecutor(max_workers=24) as pool:
+                results=list(pool.map(lambda _:node.get('/status'),range(48)))
+        self.assertEqual(len(calls),1)
+        self.assertTrue(all(result=={'height':1} for result in results))
+        self.assertFalse(node.inflight)
+
+    def test_upstream_cache_has_byte_budget(self):
+        node=Node('http://127.0.0.1:8080')
+        payload=json.dumps(dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data={'text':'x'*400})).encode()
+        with patch('explorer_gateway.MAX_CACHE_BYTES',len(payload)*2),patch('explorer_gateway.urlopen',side_effect=lambda *a,**k:io.BytesIO(payload)):
+            for i in range(12):node.get('/block/height/'+str(i)+'/summary')
+        self.assertEqual(len(node.cache),2)
+        self.assertFalse(node.inflight)
+
+    def test_concurrent_missing_reads_preserve_not_found(self):
+        node=Node('http://127.0.0.1:8080')
+        def missing(*args,**kwargs):
+            time.sleep(.05)
+            raise HTTPError('http://127.0.0.1',404,'missing',{},None)
+        def read(_):
+            try:node.get('/tx/'+TX0+'/summary')
+            except APIError as error:return error.status,error.code
+        with patch('explorer_gateway.urlopen',side_effect=missing):
+            with ThreadPoolExecutor(max_workers=16) as pool:results=list(pool.map(read,range(16)))
+        self.assertEqual(results,[(404,'not_found')]*16)
+        self.assertFalse(node.cache)
+        self.assertFalse(node.inflight)
+
+    def test_oversized_upstream_rejected_and_not_cached(self):
+        node=Node('http://127.0.0.1:8080')
+        with patch('explorer_gateway.MAX_RESPONSE',128),patch('explorer_gateway.urlopen',return_value=io.BytesIO(b'x'*129)):
+            with self.assertRaises(APIError) as caught:node.get('/status')
+        self.assertEqual(caught.exception.code,'response_too_large')
+        self.assertFalse(node.cache)
+        self.assertFalse(node.inflight)
+
     def test_upstream_network_identity_checked(self):
         for network, genesis in [('atho-mainnet',GENESIS), ('atho-testnet','f'*96)]:
             payload = json.dumps(dict(success=True,network_id=network,genesis_hash=genesis,data={})).encode()
@@ -280,6 +337,15 @@ class RouteTests(unittest.TestCase):
 
 
 class HTTPTests(unittest.TestCase):
+    def test_snapshot_byte_budget_and_failed_large_result(self):
+        gateway=self.server.gateway
+        with patch('explorer_gateway.MAX_CACHE_BYTES',1000):
+            for i in range(20):gateway.cached(str(i),lambda:'x'*400)
+            self.assertLessEqual(sum(entry[2] for entry in gateway.snapshots.values()),1000)
+        with patch('explorer_gateway.MAX_RESPONSE',100):
+            with self.assertRaises(APIError):gateway.cached('too-large',lambda:'x'*101)
+        self.assertNotIn('too-large',gateway.snapshots)
+        self.assertNotIn('too-large',gateway.inflight)
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         node = FakeNode()

@@ -35,6 +35,7 @@ DASHBOARD = dict(activity=SERIES,recent=dict(items=[TXDATA]),status=dict(height=
 
 
 def fixture(path):
+    if path == '/status': return DASHBOARD['status']
     if path == '/explorer/dashboard': return DASHBOARD
     if path == '/explorer/series': return SERIES
     if path == '/explorer/transactions': return dict(items=[TXDATA],start=SERIES['start'],end=SERIES['end'],total=1,has_more=False)

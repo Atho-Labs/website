@@ -26,6 +26,7 @@ HASH = r"[0-9a-fA-F]{96}"
 ADDRESS = r"[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}"
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
 MAX_RESPONSE = 4 * 1024 * 1024
+MAX_CACHE_BYTES = 8 * 1024 * 1024
 ORIGINS = {"https://atho.io", "https://www.atho.io", "http://127.0.0.1:8082", "http://127.0.0.1:8081"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
@@ -79,9 +80,43 @@ class Node:
             raise ValueError("upstream must be a local node")
         self.url, self.genesis = url.rstrip("/"), genesis
         self.cache, self.lock = OrderedDict(), threading.Lock()
+        self.inflight = {}
         self.slots = threading.BoundedSemaphore(4)
 
     def get(self, path, ttl=3):
+        # Coalesce identical public reads before consuming an upstream slot.
+        # Index reads with ttl=0 deliberately bypass this shared snapshot cache.
+        if not ttl:
+            return self._get(path, ttl)
+        with self.lock:
+            cached = self.cache.get(path)
+            if cached and time.monotonic()-cached[0] < ttl:
+                return cached[1]
+            event = self.inflight.get(path)
+            owner = event is None
+            if owner:
+                event = self.inflight[path] = threading.Event()
+        if not owner:
+            if not event.wait(10):
+                raise APIError(503, 'node_busy')
+            if getattr(event, 'error', None):
+                raise APIError(*event.error)
+            with self.lock:
+                cached = self.cache.get(path)
+                if cached and time.monotonic()-cached[0] < ttl:
+                    return cached[1]
+            raise APIError(503, 'node_unavailable')
+        try:
+            return self._get(path, ttl)
+        except APIError as error:
+            event.error = (error.status, error.code)
+            raise
+        finally:
+            with self.lock:
+                self.inflight.pop(path, None)
+                event.set()
+
+    def _get(self, path, ttl):
         now = time.monotonic()
         with self.lock:
             cached = self.cache.get(path)
@@ -102,9 +137,9 @@ class Node:
             data = value["data"]
             if ttl:
                 with self.lock:
-                    self.cache[path] = (time.monotonic(), data)
+                    self.cache[path] = (time.monotonic(), data, len(raw))
                     self.cache.move_to_end(path)
-                    while len(self.cache) > 256:
+                    while len(self.cache) > 256 or sum(entry[2] for entry in self.cache.values()) > MAX_CACHE_BYTES:
                         self.cache.popitem(last=False)
             return data
         except HTTPError as error:
@@ -175,7 +210,15 @@ class Index:
     def block(self, height):
         # Small blocks include their complete transactions in one bounded read.
         # Large blocks automatically fall back to the node's paged response.
-        block = self.node.get(f"/block/height/{height}", 0)
+        try:
+            block = self.node.get(f"/block/height/{height}", 0)
+        except APIError as error:
+            if error.status != 413:
+                raise
+            # Never increase the memory cap for a large block: read its summary
+            # and bounded transaction/IO pages instead of a full serialized block.
+            block = {**self.node.get(f"/block/height/{height}/summary", 0),
+                     "transactions": [], "transactions_page": {"has_more": True}}
         header = block.get("header", {})
         block = {**header, **block}
         transactions = list(block["transactions"])
@@ -456,9 +499,12 @@ class Gateway:
         try:
             result = load()
             with self.snapshot_lock:
-                self.snapshots[key] = (time.monotonic(),result)
+                size = len(json.dumps(json_safe(result), separators=(',', ':')).encode())
+                if size > MAX_RESPONSE:
+                    raise APIError(413, 'response_too_large')
+                self.snapshots[key] = (time.monotonic(),result,size)
                 self.snapshots.move_to_end(key)
-                while len(self.snapshots)>128:
+                while len(self.snapshots)>128 or sum(entry[2] for entry in self.snapshots.values()) > MAX_CACHE_BYTES:
                     self.snapshots.popitem(last=False)
             return result
         finally:
