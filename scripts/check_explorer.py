@@ -111,6 +111,8 @@ def main():
             page.set_viewport_size(dict(width=width,height=900))
             page.goto('http://127.0.0.1:8082/explore/?view=mempool')
             page.get_by_text('Mempool is clear',exact=True).wait_for()
+            assert page.locator('.ex-map-idle').inner_text().find('No pending network transactions observed.')>=0
+            assert 'this node' not in page.locator('.ex-mempool-dashboard').inner_text().lower()
             assert page.locator('.ex-map-tile').count()==0,'Empty pool must not contain fake transactions'
             assert page.locator('.ex-map-idle').evaluate('(e)=>e.scrollHeight<=e.clientHeight+1'),'Empty state must not clip'
             assert page.locator('.ex-mempool-dashboard').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),'Mempool content must not clip inside the panel'
