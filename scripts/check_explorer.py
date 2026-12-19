@@ -105,6 +105,28 @@ def main():
                 checks+=1
                 if width==1440 and view=='overview':page.screenshot(path='/tmp/atho-explorer-desktop.png',full_page=True)
                 if width==390 and view=='overview':page.screenshot(path='/tmp/atho-explorer-mobile.png',full_page=True)
+        saved_pool=DASHBOARD['mempool']
+        DASHBOARD['mempool']=dict(transaction_count=0,mempool_vsize_bytes=0,mempool_size_bytes=0,total_fee_atoms='0',transactions=[])
+        for width in (320,390,1440):
+            page.set_viewport_size(dict(width=width,height=900))
+            page.goto('http://127.0.0.1:8082/explore/?view=mempool')
+            page.get_by_text('Mempool is clear',exact=True).wait_for()
+            assert page.locator('.ex-map-tile').count()==0,'Empty pool must not contain fake transactions'
+            assert page.locator('.ex-map-idle').evaluate('(e)=>e.scrollHeight<=e.clientHeight+1'),'Empty state must not clip'
+            assert page.locator('.ex-mempool-dashboard').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),'Mempool content must not clip inside the panel'
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            assert page.locator('h2',has_text='Pending payments').count()==0
+            if width==390:page.screenshot(path='/tmp/atho-empty-mempool-mobile.png',full_page=True)
+            if width==1440:page.screenshot(path='/tmp/atho-empty-mempool-desktop.png',full_page=True)
+            page.locator('[data-expand-chart]').first.click()
+            page.locator('.ex-chart-dialog .ex-map-idle').wait_for()
+            assert page.locator('.ex-chart-dialog .ex-map-idle').evaluate('(e)=>e.scrollHeight<=e.clientHeight+1')
+            page.keyboard.press('Escape');page.locator('.ex-chart-dialog').wait_for(state='detached')
+        DASHBOARD['mempool']=dict(saved_pool,transactions=[])
+        page.goto('http://127.0.0.1:8082/explore/?view=mempool')
+        page.get_by_text('Transaction map unavailable',exact=True).wait_for()
+        assert not page.locator('.ex-map-idle').count(),'Missing tile data must not be shown as an empty pool'
+        DASHBOARD['mempool']=saved_pool
         page.goto('http://127.0.0.1:8082/explore/?view=tx&id='+TX)
         page.get_by_role('button',name='View inclusion proof').click()
         page.locator('.ex-code').wait_for()
