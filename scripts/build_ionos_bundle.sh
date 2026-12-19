@@ -29,6 +29,7 @@ rsync -a \
   --exclude="TODO.md" \
   --exclude="runweb.py" \
   --exclude="scripts/" \
+  --exclude="server/" \
   --exclude="ionos-upload/" \
   --exclude="assets/docs/" \
   --exclude="assets/media/docs/" \

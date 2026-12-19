@@ -1,0 +1,27 @@
+[Unit]
+Description=Atho read-only explorer gateway and canonical analytics index
+After=network-online.target atho-explorer-node.service
+Wants=network-online.target atho-explorer-node.service
+
+[Service]
+User=atho-explorer
+Group=atho-explorer
+ExecStart=/usr/bin/python3 /opt/atho-explorer/server/explorer_gateway.py
+StateDirectory=atho-explorer
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=384M
+TasksMax=40
+
+[Install]
+WantedBy=multi-user.target

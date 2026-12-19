@@ -1,0 +1,20 @@
+74-208-219-116.sslip.io {
+    encode gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+    }
+    @api path /api/v1/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8090 {
+            transport http {
+                dial_timeout 3s
+                response_header_timeout 15s
+            }
+        }
+    }
+    handle {
+        respond "Atho testnet explorer API. Website: https://atho.io/explore/" 404
+    }
+}

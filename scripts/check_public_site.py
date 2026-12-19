@@ -54,7 +54,11 @@ def main():
             for route in PAGES:
                 page.goto(f"{args.base}/{route}", wait_until="networkidle")
                 assert not urlsplit(page.url).path.endswith(".html"), page.url
-                page.locator(".nav-dropdown").first.wait_for(state="attached")
+                if route != "explore/":
+                    page.locator(".nav-dropdown").first.wait_for(state="attached")
+                else:
+                    assert page.locator("#network-select").count() == 1
+                    assert page.locator("#explorer-nav a").count() == 8
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
                 if route == "roadmap.html":
                     assert page.locator(".status-summary-grid article").count() == 3
@@ -99,7 +103,7 @@ def main():
                     else:
                         assert chain.evaluate("e => e.clientHeight >= parseFloat(getComputedStyle(e).lineHeight) * 7")
                     assert page.locator(".table-scroll-hint").count() == page.locator(".paper-content table").count()
-                if width < 980:
+                if width < 980 and route != "explore/":
                     page.locator("[data-menu-toggle]").click()
                     page.wait_for_function("getComputedStyle(document.querySelector('.nav-panel')).opacity === '1'")
                     assert page.locator("[data-menu-toggle]").get_attribute("aria-expanded") == "true"

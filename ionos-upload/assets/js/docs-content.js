@@ -69,7 +69,7 @@ export const docsSections = {
         <p>These pages summarize the current repository, but consensus code remains authoritative. Monetary values, network identities, validation rules, and transport behavior should be checked against the matching release before real-value use.</p>
         <ul>
           <li>Current software status: Launch V1 implementation, pending public mainnet approval and activation.</li>
-          <li>Current public network status: mainnet is coming soon; the Explorer opens with mainnet.</li>
+          <li>Current public network status: mainnet is coming soon; the public Explorer currently follows testnet.</li>
           <li>Current implemented ledger: transparent public UTXOs.</li>
           <li>Research-only private transaction and channel designs are not described here as shipped functionality.</li>
         </ul>
@@ -702,13 +702,13 @@ export ATHO_WALLET_PASSWORD
   "network-status": {
     title: "Network Status",
     eyebrow: "Nodes and Network",
-    summary: "Network modes are isolated in code; mainnet activation remains release-gated and the public Explorer opens with mainnet.",
+    summary: "Network modes are isolated in code. The public Explorer currently follows testnet; mainnet remains a separate network.",
     keywords: ["network", "status", "mainnet", "testnet", "regnet", "prunetest", "ports"],
     aliases: ["mainnet-vs-testnet", "testnet", "getting-testnet-atho", "network-modes"],
     topics: [
       { id: "network-status", title: "Current Network Status" },
       { id: "network-modes", title: "Network Modes" },
-      { id: "mainnet-explorer", title: "Mainnet Explorer" }
+      { id: "mainnet-explorer", title: "Public Explorer" }
     ],
     related: [
       { label: "Storage and Sync", href: "#storage-sync" },
@@ -723,7 +723,7 @@ export ATHO_WALLET_PASSWORD
             <thead><tr><th>Mode</th><th>P2P / RPC</th><th>Current public status</th></tr></thead>
             <tbody>
               <tr><td>Mainnet</td><td>56000 / 9010</td><td>Launch V1 implemented; public activation remains release-gated</td></tr>
-              <tr><td>Testnet</td><td>9100 / 9110</td><td>Development mode; no public website Explorer</td></tr>
+              <tr><td>Testnet</td><td>9100 / 9110</td><td>Public testnet Explorer; test coins have no monetary value</td></tr>
               <tr><td>Regnet</td><td>9200 / 9210</td><td>Available for local deterministic development</td></tr>
               <tr><td>Prunetest</td><td>9300 / 9310</td><td>Available for isolated storage/pruning tests</td></tr>
             </tbody>
@@ -735,8 +735,8 @@ export ATHO_WALLET_PASSWORD
         <p>Each mode has a distinct consensus ID, visible address prefix, P2P magic, genesis anchor, default ports, and storage root. Transactions and signatures bind to network identity so artifacts cannot be replayed as valid payments on another mode.</p>
       </section>
       <section class="docs-section" id="mainnet-explorer">
-        <h2>Mainnet Explorer</h2>
-        <p>The public Explorer is intentionally a coming-soon experience until mainnet activation. It does not connect visitors to a test network or present development-chain activity as production data.</p>
+        <h2>Public Explorer</h2>
+        <p><a href="./explore/">Open the Atho Explorer</a> to search current testnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. All views are explicitly labeled testnet. The explorer uses a validating archive node and a read-only HTTPS gateway; its API checks the genesis and network identity. Mainnet will require an explicit separate deployment, never a date-based switch.</p>
       </section>
     `
   },

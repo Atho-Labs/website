@@ -1,0 +1,43 @@
+[Unit]
+Description=Atho testnet archive node for the explorer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=atho
+Group=atho
+WorkingDirectory=/var/lib/atho-explorer-node
+ExecStart=/opt/atho-explorer/bin/athod --network testnet --data-dir /var/lib/atho-explorer-node --archive --p2p-addr 0.0.0.0:9100
+Environment=ATHO_API_ENABLED=1
+Environment=ATHO_API_BIND=127.0.0.1
+Environment=ATHO_API_PORT=8080
+Environment=ATHO_API_PUBLIC_READ_ONLY=1
+Environment=ATHO_API_ADMIN_ENABLED=0
+Environment=ATHO_API_WALLET_ENABLED=0
+Environment=ATHO_API_MINING_ENABLED=0
+Environment=ATHO_API_RATE_LIMIT_RPM=12000
+Environment=ATHO_API_HEAVY_RATE_LIMIT_RPM=6000
+Environment=ATHO_EXPLORER_INDEX_ENABLED=1
+Environment=ATHO_EXPLORER_SNAPSHOT_ENABLED=1
+Environment=ATHO_ARCHIVE_MODE=1
+Environment=ATHO_WALLET_ENABLED=0
+Environment=ATHO_RPC_AUTH_ENABLED=1
+Environment=ATHO_RPC_BIND=127.0.0.1
+Environment=ATHO_RPC_PORT=9110
+Environment=ATHO_RPC_PASSWORD=
+Environment=ATHO_P2P_PEERS=3.148.250.86:9100
+Environment=ATHO_P2P_AUTO_PORT_MAPPING=0
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=120
+LimitNOFILE=65536
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/atho-explorer-node
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

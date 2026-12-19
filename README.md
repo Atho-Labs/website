@@ -11,7 +11,7 @@ Static public site for `atho.io`.
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
-- `explore/index.html`: mainnet Explorer coming-soon page
+- `explore/index.html` (`/explore/`): live testnet explorer dashboard and detail views
 - `contact.html`: security, source, and community channels
 
 ## Source-Grounded Content
@@ -34,8 +34,8 @@ The public copy tracks the current Atho source repository:
   mainnet performance and multi-node qualification remain separate release gates
 - light-client headers/proofs, compact filters, durable change cursor and WebSocket events; authenticated non-spend proofs are not provided
 
-Mainnet is not publicly active. The Explorer is a static coming-soon experience
-until mainnet launches. Regnet remains the disposable local development mode.
+Mainnet is not publicly active. The Explorer follows a separate current testnet
+archive node. Regnet remains the disposable local development mode.
 
 ## Documentation Architecture
 
@@ -43,7 +43,10 @@ until mainnet launches. Regnet remains the disposable local development mode.
 - `assets/js/docs.js`: navigation, search, hash routing, and previous/next flow
 - `assets/js/site-data.js`: homepage cards, network constants, links, and footer
 - `assets/js/site.js`: shared rendering, social actions, interaction, and navigation
-- `explore/index.html`: static mainnet Explorer coming-soon experience
+- `explore/index.html`, `assets/js/explorer.mjs`, `assets/css/explorer.css`: responsive explorer
+- `assets/js/explorer-config.mjs`: explicit public API/network identity configuration
+- `assets/js/explorer-layout.mjs`: bounded proportional mempool layout and precise block-age labels
+- `server/`: read-only gateway, canonical analytics index, service templates and tests
 - `assets/css/site.css`: shared black-and-cobalt responsive design system
 
 Older hash routes are mapped to the closest current section where practical.
@@ -60,6 +63,13 @@ private-layer and channel papers are intentionally excluded from implemented
 feature claims and downloads.
 
 ## Local Preview
+
+For the private, real-data explorer preview run `bash scripts/preview_explorer.sh`,
+then open **http://127.0.0.1:8082/explore/**. Keep that terminal open. The script
+reuses an existing healthy local preview/tunnel and reconnects a newly started
+tunnel after interruptions. Plain `runweb.py` serves the static site only; the
+explorer also needs its loopback API tunnel on port 8090. No public deployment
+or GitHub push is performed by the preview command.
 
 Public pages use `/docs`, `/whitepaper`, `/join`, `/networks`, `/roadmap` and
 `/contact` and `/simulator`; the home page is `/` and Explorer is `/explore/`. The IONOS bundle
@@ -110,7 +120,9 @@ This rebuilds:
 - `ionos-upload.zip`
 
 The generated static bundle includes the matching public papers and projection
-assets. The public Explorer is a mainnet coming-soon page, not a testnet dashboard.
+assets. The public Explorer is a live testnet dashboard; backend services are
+deployed separately and excluded from the static bundle. See [server/README.md](server/README.md)
+for the API hostname, service layout, network identity and verification commands.
 GitHub’s configured IONOS Deploy Now workflow handles hosting deployment separately;
 building the ZIP alone does not prove that atho.io has changed.
 

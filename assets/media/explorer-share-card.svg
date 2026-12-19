@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#030609"/><stop offset="1" stop-color="#071324"/></linearGradient>
+    <linearGradient id="face" x2="1" y2="1"><stop stop-color="#1465b0"/><stop offset="1" stop-color="#09365e"/></linearGradient>
+    <linearGradient id="line"><stop stop-color="#238fff"/><stop offset="1" stop-color="#238fff" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#284b71" opacity=".45"/></pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="550" y="0" width="650" height="630" fill="url(#grid)"/>
+  <path d="M60 131H1140" stroke="#21334a"/>
+  <image href="logo-mark-transparent.png" x="60" y="61" width="46" height="40"/>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="121" y="93" fill="#f3f7ff" font-size="30" font-weight="700">ATHO</text>
+    <path d="M225 67V102" stroke="#34506e"/>
+    <text x="246" y="92" fill="#9db9d9" font-size="26">Explorer</text>
+    <text x="60" y="245" fill="#70b8ff" font-size="16" letter-spacing="3">BLOCKS · TRANSACTIONS · MEMPOOL</text>
+    <text x="56" y="332" fill="#f1f6ff" font-size="76" font-weight="700" letter-spacing="-3">The network.</text>
+    <text x="56" y="417" fill="#a5cfff" font-size="76" font-weight="700" letter-spacing="-3">In detail.</text>
+    <text x="60" y="559" fill="#93aecf" font-size="22">atho.io/explore</text>
+    <text x="1140" y="559" text-anchor="end" fill="#6885a8" font-size="14" letter-spacing="2">A CLEAR VIEW OF ATHO</text>
+  </g>
+  <g stroke-width="1.5">
+    <path d="M760 338H1080M790 415H1115M805 245H1125" stroke="#1f436a" stroke-dasharray="3 8"/>
+    <g transform="translate(741 224)">
+      <path d="M0 22 22 0H142L164 22Z" fill="#337ab9" stroke="#4595d6"/>
+      <path d="M0 22H164V181H0Z" fill="url(#face)" stroke="#438cc8"/>
+      <path d="M0 22 22 44V202L0 181Z" fill="#0b2f51" stroke="#296293"/>
+      <path d="M22 44H164" stroke="#54a4de" opacity=".3"/>
+      <path d="M43 77H130M43 94H106M43 133H142M43 150H118" stroke="#6db7eb" opacity=".6"/>
+      <rect x="42" y="116" width="45" height="4" rx="2" fill="#71baff"/>
+    </g>
+    <g transform="translate(905 186) scale(.82)">
+      <path d="M0 22 22 0H142L164 22Z" fill="#225783" stroke="#3478ae"/>
+      <path d="M0 22H164V181H0Z" fill="#0b3154" stroke="#2a689a"/>
+      <path d="M0 22 22 44V202L0 181Z" fill="#09253e" stroke="#24567d"/>
+      <path d="M43 77H130M43 94H106M43 133H142M43 150H118" stroke="#3a7db1"/>
+    </g>
+    <path d="M660 461H1125" stroke="url(#line)"/>
+    <g transform="translate(1017 359)" fill="#134f82" stroke="#286d9e">
+      <rect width="35" height="65"/><rect x="38" width="54" height="28"/><rect x="38" y="31" width="25" height="34"/><rect x="66" y="31" width="26" height="34"/>
+    </g>
+  </g>
+</svg>

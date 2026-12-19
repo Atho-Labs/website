@@ -70,7 +70,7 @@ export const siteContent = {
       name: "Testnet",
       detail: "atho-testnet",
       value: "<span class=\"stack-line\">P2P 9100</span><span class=\"stack-line\">RPC 9110</span>",
-      copy: "Development mode; not presented through the public website Explorer.",
+      copy: "Public testnet Explorer available; test coins have no monetary value.",
       hover: "Development-network activity is separate from mainnet and has no monetary value.",
       href: "./docs#network-status",
       actionLabel: "Read network status"
@@ -223,9 +223,9 @@ export const siteContent = {
     },
     {
       icon: "globe",
-      title: "Mainnet Explorer",
-      copy: "A clear view of mainnet blocks, transactions, and addresses is coming soon.",
-      hover: "The public Explorer opens with Atho mainnet.",
+      title: "Testnet Explorer",
+      copy: "Explore live testnet blocks, transactions, addresses, mining, and network activity.",
+      hover: "Search the current testnet ledger. Mainnet remains a separate network.",
       href: "./explore/",
       actionLabel: "Open Explorer"
     },
@@ -312,7 +312,7 @@ export const siteContent = {
     {
       label: "Network",
       title: "Mainnet coming soon",
-      copy: "The public Explorer will open with mainnet.",
+      copy: "The public Explorer is available now on testnet.",
       hover: "Development network activity is not presented as mainnet data."
     },
     {

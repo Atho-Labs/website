@@ -1,0 +1,140 @@
+# Atho testnet explorer services
+
+The public website explorer is `https://atho.io/explore/`. Its read-only HTTPS
+API is `https://74-208-219-116.sslip.io/api/v1`, served by Caddy on the IONOS VPS.
+The temporary hostname points at the explorer node; change `assets/js/explorer-config.mjs`
+and the Caddy hostname when a dedicated domain is ready. The website never
+selects mainnet by date. Network ID and genesis are checked on both sides.
+
+## Deployment layout
+
+- Source node revision: `a2622ae438546e831172e5afa638718f43b9289f`.
+- Node binaries: `/opt/atho-explorer/bin/athod` and `atho-cli`.
+- Fresh archive data: `/var/lib/atho-explorer-node`.
+- Node service: `atho-explorer-node.service`, non-root `atho` user.
+- Gateway: `/opt/atho-explorer/server/explorer_gateway.py`, Python 3.11+ stdlib.
+- Derived SQLite/WAL index: `/var/lib/atho-explorer/index.sqlite`, separate
+  non-login `atho-explorer` user, gateway service with a 384 MiB memory limit.
+- Caddy terminates HTTPS on ports 80/443. Public testnet P2P is port 9100.
+- Raw RPC 9110, node HTTP 8080 and gateway 8090 bind **only to loopback**.
+  Node wallet, mining and administrative APIs are disabled. RPC uses the
+  node's owner-only cookie; no operator password is embedded in this repo.
+
+Install the included service templates after installing the binaries and
+creating their service users/data directories. Caddy is the only public HTTPS
+entry point; never publish the underlying node or gateway ports directly. Use
+`systemctl status atho-explorer-node atho-explorer-gateway caddy` for status.
+Never copy an incompatible old chain into the fresh directory.
+
+## Data and operational boundaries
+
+The full node alone validates consensus. The gateway is an allowlisted GET
+proxy and a rebuildable public-data analytics index, not a wallet, miner,
+signer, consensus implementation, or remote RPC tunnel. It checks network
+identity, caps responses at 4 MiB, limits upstream concurrency to four and
+gateway workers to 24, and rate-limits clients (5 requests/s, burst 30).
+Caddy must remain the only public path to the loopback gateway so forwarded
+client addresses come from the trusted local reverse proxy. CORS allows only
+the Atho website and the two documented local preview origins.
+
+The index scans canonical blocks in bounded batches, marks spent outputs
+atomically and rolls back disconnected blocks, including spent flags. It
+never mutates the node database. Analytics show their indexed height while
+catching up. Public error messages and logs omit URL/search histories and
+credentials. Peer IP addresses are removed from the public peer endpoint.
+
+Small blocks use a complete bounded node response rather than separate reads
+for every transaction. Holder rankings use an indexed materialized balance
+table updated in the same transaction as spent outputs; migration and reorg
+rollback rebuild it from canonical outputs. Dashboard/holder snapshots are
+bounded to 128 cache entries and coalesce concurrent cold requests. Pagination
+remains bounded; no unbounded history is loaded into the browser.
+
+The dashboard samples up to 500 newest pending transactions. Extra pages are
+combined only while their node mempool fingerprints match; a changing pool
+falls back to its first consistent page. The map uses actual vbytes: omitted
+pending bytes are grouped, and unused active vbyte capacity stays dark. It is
+not a proposed miner template or a promise of next-block inclusion: raw bytes,
+signature work and miner policy can constrain a block independently. Fee-rate
+statistics describe only shown transactions. Mainnet selection displays an
+unconfigured state until a separate backend and identity are explicitly added;
+it never relabels testnet values.
+
+The explorer has its own compact header/footer. Its share image is generated
+from the tracked SVG and existing brand mark with
+`python3 scripts/build_explorer_share.py` (1200 by 630 pixels).
+
+Amounts are stored as integer atoms and served as decimal strings in derived
+results. The browser formats these with BigInt to eight decimals. Output
+totals include change and self-transfers, not economic payment volume.
+Historical fees are calculated from canonical indexed prevouts minus outputs;
+fee/profile enrichment is withheld unless the requested block hash matches.
+Signature profiles are classified from **spent inputs**, not destinations;
+coinbase is excluded from profile-adoption statistics. Holder lists are
+addresses, not identities; immature mining rewards are included. Mining
+distribution is reward-address distribution, not an assertion about pools.
+The overview and transaction browser cover the last seven days. Chart points
+open their exact UTC time bucket; pagination fixes its start/end timestamps so
+new arrivals do not shift the current results. `/explorer/transactions` accepts
+bounded `limit`, `offset`, `since` and `until` parameters (at most 30 days).
+`/explorer/series?days=1|7|30` uses hourly bins for 1/7 days and four-hour bins
+for 30 days, with true timestamp spacing and partial edge bins. Missing
+difficulty/work-rate estimates remain gaps. Work rate uses observed header work
+and elapsed time within each bin; it is not a network census. Detail timestamps
+use the visitor's local time. Output-value charts include change. Holder rank
+bands and listed balances share one database snapshot; their percentages use
+all funded-address balances, not a market price or a count of people.
+Live block/mempool tiles retain their DOM identity for lightweight transitions;
+reduced-motion preferences disable animation. Copy icons preserve full identifiers.
+Overview transaction activity and signature profiles are stacked at full width.
+Every chart has an Expand control, including the mempool map, balance donut and
+profile distribution. Expanded views are local snapshots, require no additional
+API request, and pause automatic background refresh until closed. Native modal
+focus handling supports keyboard navigation, Escape and a visible Close control.
+Expand controls are icon-only with accessible labels. Expanded line charts
+support mouse-wheel and pinch zoom (bounded to 32×), drag-to-pan, reset and
+keyboard selection. Tap/hover readouts show the nearest observed value and UTC
+time; an explicit link opens transaction buckets. Null observations stay gaps,
+and these interactions reuse the loaded data without extra API requests.
+Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
+shared with the visible legend. Color does not promise mining priority. The
+top-aligned summary distinguishes whole-pool totals from shown-sample statistics.
+The explorer presents one full node's observation, not a network-wide census.
+
+After a node/index restart, verify `/status`, `/explorer/dashboard` and their
+genesis hashes, compare the node and analytics tip, then follow a new block.
+Keep normal host security updates and firewall maintenance in place. Monitor
+disk space, chain growth, node peer count and index lag. Snapshot the derived
+SQLite database with SQLite's backup API if needed; never copy a live WAL
+database without its transaction-consistent backup procedure.
+
+## Verification
+
+The simplest local test command (starts the private SSH tunnel and preview,
+cleans up the tunnel when you stop it) is:
+
+```sh
+bash scripts/preview_explorer.sh
+```
+
+For a separately managed tunnel instead:
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8090:127.0.0.1:8090 root@74.208.219.116
+```
+
+Localhost previews automatically use `http://127.0.0.1:8090/api/v1` rather
+than the prepared public hostname. Open `http://127.0.0.1:8082/explore/`.
+
+```sh
+python3 -m unittest discover -s server -v
+python3 runweb.py --port 8082 --no-open
+python3 scripts/check_explorer.py
+python3 scripts/check_live_explorer.py
+python3 scripts/check_public_site.py --base http://127.0.0.1:8082
+bash scripts/build_ionos_bundle.sh
+```
+
+Browser checks require Python Playwright and installed Google Chrome. Explorer
+fixtures are synthetic, never production data. The static IONOS bundle excludes
+this entire `server/` directory; backend services deploy separately to the VPS.

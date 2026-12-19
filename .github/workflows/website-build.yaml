@@ -27,6 +27,9 @@ jobs:
         with:
           submodules: 'recursive'
 
+      - name: Test read-only explorer gateway
+        run: python3 -m unittest discover -s server -v
+
       - name: Build deploy bundle
         run: |
           bash scripts/build_ionos_bundle.sh
