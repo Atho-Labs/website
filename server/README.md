@@ -139,6 +139,12 @@ Restrained semantic accents distinguish transaction IDs (violet), addresses
 their original muted slate styling. Explicit profile labels remain
 authoritative; address colors do not infer a signature profile. Subtle hover
 transitions honor reduced-motion preferences without continuous animation.
+Block identifiers use a distinct muted peach accent, shared by block detail
+headings and hashes; transaction/address detail identifiers retain their list
+colors. The Network view presents chain identity and chain-derived metrics,
+not the explorer host's uptime, software, peer counts or operational status.
+It no longer requests peer telemetry to render that view. Backend monitoring
+and public API contracts are unchanged; delayed-data warnings remain visible.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
 shared with the visible legend. Color does not promise mining priority. The
 top-aligned summary distinguishes whole-pool totals from shown-sample statistics.

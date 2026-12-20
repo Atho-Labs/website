@@ -3,7 +3,7 @@
 import json
 import re
 from urllib.parse import parse_qs, urlsplit
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 GENESIS = '00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786'
 TX, BLOCK, ADDRESS = 'a'*96, 'b'*96, 'T2'+'a'*51
@@ -88,6 +88,20 @@ def main():
                 assert not page.locator('.ex-error').count(),(width,view,page.locator('#explorer-view').inner_text())
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,view,'page overflow')
                 assert not page.locator('a[href^="../explore/explore"]').count()
+                if view=='block':
+                    assert page.locator('.ex-block-detail h2').first.evaluate('(e)=>getComputedStyle(e).color')=='rgb(239, 168, 143)'
+                    assert page.locator('.ex-hash.ex-id-block').first.evaluate('(e)=>getComputedStyle(e).color')=='rgb(239, 168, 143)'
+                    assert page.locator('.ex-block-detail [data-copy]').count()>=2
+                if view=='tx':
+                    assert page.locator('.ex-hash.ex-id-tx').first.evaluate('(e)=>getComputedStyle(e).color')=='rgb(184, 173, 255)'
+                if view=='address':
+                    assert page.locator('.ex-hash.ex-id-address').first.evaluate('(e)=>getComputedStyle(e).color')=='rgb(166, 211, 255)'
+                if view=='network':
+                    content=page.locator('#explorer-view').inner_text()
+                    assert 'Chain identity' in content and 'Genesis block' in content
+                    assert not any(label in content for label in ('Full-node status','Connected peers','Known endpoints','Archive health','Software','Node uptime','Inbound','Outbound'))
+                if view=='stats':
+                    assert 'Node uptime' not in page.locator('#explorer-view').inner_text()
                 if width in (390,1440):
                     buttons=page.locator('[data-expand-chart]')
                     count=buttons.count()
@@ -103,7 +117,7 @@ def main():
                             assert dialog.locator('.ex-plot svg').bounding_box()['height']>=240
                         page.keyboard.press('Escape')
                         page.locator('.ex-chart-dialog').wait_for(state='detached')
-                        assert button.evaluate('(e)=>document.activeElement===e'),'Focus must return to chart control'
+                        expect(button).to_be_focused(timeout=2000)
                     if view=='overview':
                         sections=page.locator('.ex-overview-flow>.ex-panel')
                         activity,profiles=sections.nth(0).bounding_box(),sections.nth(1).bounding_box()

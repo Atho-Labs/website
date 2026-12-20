@@ -6,6 +6,7 @@ const number = value => value != null && Number.isFinite(Number(value)) ? new In
 const short = (value, size = 12) => typeof value === "string" && value.length > size * 2 ? `${value.slice(0,size)}…${value.slice(-8)}` : value ?? "—";
 const route = (view, id, extra = {}) => `?${new URLSearchParams({view, ...(config.network!=="testnet"?{network:config.network}:{}), ...(id !== undefined ? {id} : {}), ...extra})}`;
 const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier ex-id-${escape(view)}"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
+const identifier = (kind,value) => `<span class="ex-hash ex-identifier ex-id-${escape(kind)}">${escape(value)}</span>${copy(value)}`;
 const bytes = value => value == null ? "—" : Number(value) >= 1e6 ? `${number(Number(value)/1e6)} MB` : Number(value) >= 1000 ? `${number(Number(value)/1000)} kB` : `${number(value)} B`;
 export function atoms(value) {
   try {
@@ -151,11 +152,11 @@ async function renderBlock(id,page,data) {
   const base = `/block/${type}/${id}`;
   const [block,txs] = await Promise.all([api(base+"/summary"),api(base+`/transactions?limit=25&offset=${page*25}`)]);
   const h = block.header || {}, confirmations = Math.max(0,data.status.height-block.height+1);
-  return `<div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
-    panel("Block details",details([["Block hash",`<span class="ex-hash">${escape(block.hash)}</span>${copy(block.hash)}`,true],["Confirmations",number(confirmations)], ["Time on your device",time(block.timestamp)],
-      ["Transactions",number(block.transaction_count)],["Fees",`${atoms(block.fees_total_atoms)} ATHO`],["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
+  return `<div class="ex-block-detail"><div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
+    panel("Block details",details([["Block hash",identifier('block',block.hash),true],["Confirmations",number(confirmations)], ["Time on your device",time(block.timestamp)],
+      ["Transactions",number(block.transaction_count)],["Fees",`${amount(block.fees_total_atoms,'fee')} ATHO`],["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
       ["Previous block",link("block",block.previous_block_hash,short(block.previous_block_hash)),true],["Merkle root",`<span class="ex-hash">${escape(h.merkle_root)}</span>`,true],["Witness root",`<span class="ex-hash">${escape(h.witness_root)}</span>`,true],["Difficulty target",`<span class="ex-hash">${escape(h.difficulty_target)}</span>`,true],["Nonce",escape(h.nonce)]])+`<div class="ex-actions">${block.height>0?`<a class="ex-control" href="${route("block",block.height-1)}">Previous block</a>`:""}${block.height<data.status.height?`<a class="ex-control" href="${route("block",block.height+1)}">Next block</a>`:""}<button class="ex-control" data-json="${escape(base+'/summary')}">View JSON</button></div>`)+
-    panel("Transactions in this block",txRows(txs.transactions.map(tx=>({...tx,timestamp:block.timestamp})))+pager("block",page,txs.has_more,id));
+    panel("Transactions in this block",txRows(txs.transactions.map(tx=>({...tx,timestamp:block.timestamp})))+pager("block",page,txs.has_more,id))+`</div>`;
 }
 
 async function renderTransaction(id,page,data) {
@@ -165,7 +166,7 @@ async function renderTransaction(id,page,data) {
   const inputRows = inputs.items.map(input=>[number(input.index),input.previous_address?link("address",input.previous_address,short(input.previous_address,14)):"Not yet indexed",atoms(input.previous_value_atoms),`<span class="ex-mono">${link("tx",input.previous_txid,short(input.previous_txid))}</span>`,number(input.output_index)]);
   const outputRows = outputs.items.map(output=>[number(output.index),output.address_hint?link("address",output.address_hint,short(output.address_hint,18)):"Non-address output", amount(output.value_atoms),escape(output.address_typo_check || "—")]);
   return `<div class="ex-detail-title"><h2>Transaction</h2>${badge(tx.is_coinbase?"coinbase":summary.source==="mempool"?"pending":"confirmed")}</div>`+
-    panel("Payment details",details([["Transaction ID",`<span class="ex-hash">${escape(id)}</span>${copy(id)}`,true],["Witness transaction ID",`<span class="ex-hash">${escape(tx.wtxid)}</span>${copy(tx.wtxid)}`,true],
+    panel("Payment details",details([["Transaction ID",identifier('tx',id),true],["Witness transaction ID",identifier('tx',tx.wtxid),true],
       ["Block",summary.height!=null?link("block",summary.height,`#${number(summary.height)}`):"Not yet confirmed"],["Confirmations",number(status.confirmations || 0)],["Fee",`${atoms(summary.fee_atoms)} ATHO`],["Fee rate",summary.fee_atoms!=null?`${number(Number(summary.fee_atoms)/tx.vsize_bytes)} atoms/vB`:"—"],["Raw size",bytes(tx.size_bytes)],["Virtual size",bytes(tx.vsize_bytes)],["Inputs",number(tx.input_count)],["Outputs",number(tx.output_count)]])+`<div class="ex-actions"><button class="ex-control" data-json="/tx/${escape(id)}/summary">View JSON</button>${summary.height!=null?`<button class="ex-control" data-json="/tx/${escape(id)}/proof">View inclusion proof</button>`:""}</div>`)+
     panel("Inputs",tx.is_coinbase?empty("Mining reward", "Newly issued coins; no previous outputs are spent."):table(["Input","From address","Value · ATHO","Previous transaction","Output index"],inputRows))+panel("Outputs",table(["Output","Recipient","Amount · ATHO","Address check"],outputRows)+pager("tx",page,inputs.has_more||outputs.has_more,id))+`<p class="ex-note">Output values include change and may include self-transfers; they are not a measure of economic payment volume. A mempool payment is not confirmed.</p>`;
 }
@@ -174,7 +175,7 @@ async function renderAddress(id,page) {
   if (!/^[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}$/.test(id || "")) throw new Error("Enter a valid Atho address.");
   const [address,utxos] = await Promise.all([api(`/address/${encodeURIComponent(id)}?limit=25&offset=${page*25}&min_confirmations=1`),api(`/address/${encodeURIComponent(id)}/utxos?limit=25&offset=${page*25}&min_confirmations=1`)]);
   const activity = (address.transactions || []).map(tx=>[link("tx",tx.txid,short(tx.txid)),tx.height!=null?link("block",tx.height,number(tx.height)):"Pending",escape(tx.kind),`${atoms(tx.net_atoms)} ATHO`,tx.timestamp?age(tx.timestamp):"—"]);
-  return `<div class="ex-detail-title"><h2>Address</h2></div>`+panel("Public address",details([["Address",`<span class="ex-hash">${escape(id)}</span>${copy(id)}`,true],["Address check",escape(address.typo_check)],["Confirmed balance",`${atoms(address.balance_atoms)} ATHO`],["Spendable",`${atoms(address.spendable_atoms)} ATHO`],["Immature mining rewards",`${atoms(address.immature_atoms)} ATHO`],["Transactions",number(address.tx_count)],["Unspent outputs",number(address.utxo_count)]])+`<div class="ex-actions"><button class="ex-control" data-json="/address/${escape(id)}">View JSON</button><button class="ex-control" data-copy="${escape(location.href)}">Copy page link</button></div>`)+
+  return `<div class="ex-detail-title"><h2>Address</h2></div>`+panel("Public address",details([["Address",identifier('address',id),true],["Address check",escape(address.typo_check)],["Confirmed balance",`${atoms(address.balance_atoms)} ATHO`],["Spendable",`${atoms(address.spendable_atoms)} ATHO`],["Immature mining rewards",`${atoms(address.immature_atoms)} ATHO`],["Transactions",number(address.tx_count)],["Unspent outputs",number(address.utxo_count)]])+`<div class="ex-actions"><button class="ex-control" data-json="/address/${escape(id)}">View JSON</button><button class="ex-control" data-copy="${escape(location.href)}">Copy page link</button></div>`)+
     panel("Transaction history",table(["Transaction","Block","Activity","Net amount","Time"],activity)+pager("address",page,(page+1)*25<Math.max(address.page?.total||0,utxos.page?.total||0),id))+
     panel("Unspent outputs",table(["Transaction","Output","Amount · ATHO","Confirmations"],(utxos.utxos || []).map(output=>[link("tx",output.txid,short(output.txid)),number(output.output_index??output.vout),atoms(output.value_atoms),number(output.confirmations)]))+pager("address",page,(page+1)*25<Math.max(address.page?.total||0,utxos.page?.total||0),id))+
     `<p class="ex-note">An address is not a person or wallet. Confirmed balances and immature rewards come from the node’s canonical index. Pending self-transfers can include change.</p>`;
@@ -206,7 +207,7 @@ async function renderHolders(page){
 function policyStats(data) {
   const a=data.analytics,n=data.stats;
   return networkMetrics(data)+
-    panel("Signature profile activity",adoption(a))+metrics([["Funded addresses",number(a.funded_addresses),"Addresses with confirmed unspent outputs"],["Unspent outputs",number(a.utxo_count),"Indexed canonical outputs"],["Current reward",`${atoms(n.current_block_reward_atoms)} ATHO`,"Subsidy, excluding fees"],["Protocol year",number(n.blocks_per_year),"Target-cadence blocks"],["Next reward era",number(n.blocks_until_next_era),"Blocks remaining"],["Node uptime",n.node_uptime||"—","This explorer’s full node"]])+
+    panel("Signature profile activity",adoption(a))+metrics([["Funded addresses",number(a.funded_addresses),"Addresses with confirmed unspent outputs"],["Unspent outputs",number(a.utxo_count),"Indexed canonical outputs"],["Current reward",`${atoms(n.current_block_reward_atoms)} ATHO`,"Subsidy, excluding fees"],["Protocol year",number(n.blocks_per_year),"Target-cadence blocks"],["Next reward era",number(n.blocks_until_next_era),"Blocks remaining"]])+
     panel("Block resource limits",details([["Active virtual-byte budget",`${number(n.active_block_limit_vbytes)} vB`],["Maximum virtual-byte budget",`${number(n.max_block_limit_vbytes)} vB`],["Raw block ceiling",bytes(n.max_block_raw_bytes)],["Active signature-work budget",number(n.active_signature_work_budget)],["Hard signature verification ceiling",number(n.max_signature_verification_units)],["Current epoch utilization",n.current_epoch_usage_bps!=null?`${number(n.current_epoch_usage_bps/100)}%`:"—"]]),"","Virtual size, raw bytes and signature work are separate limits; whichever binds first limits a block’s capacity.")+
     panel("Daily ledger activity",table(["Date · UTC","Blocks","Transactions","Fees · ATHO","Raw data"],a.days.slice().reverse().map(day=>[escape(day.day),number(day.blocks),number(day.transactions),atoms(day.fee_atoms),bytes(day.size_bytes)])),"",`History indexed through block ${number(a.height)}. Statistics follow this node, not a census of all users.`);
 }
@@ -220,9 +221,8 @@ function renderMining(data) {
 }
 
 async function renderNetwork(data) {
-  const n=await api("/network/peers"),s=data.status;
-  return metrics([["Connected peers",number(n.active_peers),"This node only"],["Inbound",number(n.inbound_peers),"Connections received"],["Outbound",number(n.outbound_peers),"Connections established"],["Known endpoints",number(n.known_nodes),"Not a count of active network nodes"],["Received",bytes(n.bytes_received),"Since node startup"],["Sent",bytes(n.bytes_sent),"Since node startup"]])+
-    panel("Full-node status",details([["Network",escape(s.network_name)],["Software",escape(s.node_version)],["Validation",escape(s.chain_validation_status)],["Sync mode",escape(s.sync_mode)],["Verified height",number(s.height)],["Peer target height",number(s.sync_best_height)],["Archive health",s.pruning?.healthy?"Healthy":"Attention required"],["Explorer index",`${number(s.index?.height)} · ${s.index?.ready?"ready":"indexing"}`],["Genesis",`<span class="ex-hash">${escape(config.genesisHash)}</span>`,true],["Tip hash",`<span class="ex-hash">${escape(s.tip_hash)}</span>`,true]]))+panel("A public view, not a network census",`<p class="ex-note" style="padding-top:20px">Peer counts describe the explorer’s own connections. Private wallet and inbound peer IP addresses are not published. Administrative RPC remains local; this site cannot control the node or sign payments.</p>`);
+  const s=data.status,n=data.stats;
+  return networkMetrics(data)+panel("Chain identity",details([["Network",escape(s.network_name)],["Latest block",link('block',s.height,`#${number(s.height)}`)],["Genesis block",identifier('block',config.genesisHash),true],["Latest block hash",link('block',s.tip_hash,s.tip_hash),true],["Target block interval",`${number(n.target_block_time_seconds||35)} seconds`],["Transaction profiles","Lattice · Hash"]]),"","Chain identity and consensus parameters. Estimates reflect observed chain data, not a census of connected devices.");
 }
 
 function renderAPI() {
@@ -280,6 +280,8 @@ async function refresh(force=false) {
     if(!detail)dashboard=data;
     const content=await render(state.view,state.id,state.page,data);
     if(token!==generation) return;
+    // A request started before opening a chart must not replace its source control.
+    if(!force&&document.querySelector('.ex-chart-dialog[open]')) return;
     const viewKey=`${state.view}:${state.id}:${state.page}`;
     const scrolls=container.dataset.viewKey===viewKey?Array.from(container.querySelectorAll('.ex-scroll,.ex-block-track'),node=>node.scrollLeft):[];
     mountContent(container,content,viewKey);
@@ -351,6 +353,7 @@ async function search(event) {
 }
 
 function mountContent(container,html,key){
+  const focused=document.activeElement,focusLabel=container.dataset.viewKey===key&&container.contains(focused)&&focused.matches('[data-expand-chart]')?focused.getAttribute('aria-label'):null;
   const template=document.createElement('template');template.innerHTML=html;
   const animate=container.dataset.viewKey===key&&!matchMedia('(prefers-reduced-motion: reduce)').matches,updates=[];
   if(animate)for(const selector of ['.ex-block-track','.ex-transaction-map']){
@@ -370,6 +373,7 @@ function mountContent(container,html,key){
   container.replaceChildren(template.content);
   for(const node of container.querySelectorAll('.ex-hash'))if(/^[0-9a-fA-F]{96}$/.test(node.textContent.trim())&&!node.nextElementSibling?.matches('[data-copy]'))node.insertAdjacentHTML('afterend',copy(node.textContent.trim()));
   addChartControls(container);
+  if(focusLabel)[...container.querySelectorAll('[data-expand-chart]')].find(button=>button.getAttribute('aria-label')===focusLabel)?.focus({preventScroll:true});
   if(animate)for(const row of container.querySelectorAll('[data-row-key]'))if(!oldRows.has(row.dataset.rowKey))row.animate([{backgroundColor:'#12426c'},{backgroundColor:'transparent'}],{duration:1000});
   requestAnimationFrame(()=>requestAnimationFrame(()=>updates.forEach(update=>update())));
 }
