@@ -72,8 +72,8 @@ export const siteContent = {
       value: "<span class=\"stack-line\">P2P 9100</span><span class=\"stack-line\">RPC 9110</span>",
       copy: "Public testnet Explorer available; test coins have no monetary value.",
       hover: "Development-network activity is separate from mainnet and has no monetary value.",
-      href: "./docs#network-status",
-      actionLabel: "Read network status"
+      href: "./explore/",
+      actionLabel: "Open testnet Explorer"
     },
     {
       name: "Regnet",

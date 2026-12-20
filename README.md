@@ -7,12 +7,17 @@ Static public site for `atho.io`.
 - `index.html`: protocol homepage and current network status
 - `docs.html`: searchable, section-based implementation documentation
 - `whitepaper.html`: matching Version 1.0 paper, in the website’s dark theme, with PDF download
-- `simulator.html` (`/simulator`): browser-local Monetary Policy Lab, linked from the home hero, Technology menu and footer
+- `simulator.html` (`/simulator`): browser-local Monetary Policy Lab, linked from the Technology menu, documentation and footer
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
 - `explore/index.html` (`/explore/`): live testnet explorer dashboard and detail views
 - `contact.html`: security, source, and community channels
+
+The homepage hero links directly to the live testnet Explorer. Public status
+copy distinguishes testnet availability from the scheduled mainnet launch;
+countdown expiry does not assert that mainnet has activated. Shared polish
+keeps touch targets, focus indicators and reduced-motion behavior consistent.
 
 ## Source-Grounded Content
 

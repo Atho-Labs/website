@@ -217,6 +217,17 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid #
 }
 
 /* Explicit layout primitives: do not depend on legacy theme grid declarations. */
+/* Final shared polish: restrained surfaces, readable links and touch targets. */
+.home-explorer-link{gap:10px}
+.home-explorer-link>span{padding:3px 7px;border:1px solid #315778;border-radius:5px;color:#acd8ff;font-size:.72rem;line-height:1.5}
+.project-facts dd a{color:#a6d3ff;text-decoration:none;text-underline-offset:4px}
+.project-facts dd a:hover{text-decoration:underline;color:#e0f0ff}
+.simple-link-list a,.page-card,.network-card,.status-summary-grid article{transition:border-color .18s ease,background-color .18s ease}
+.simple-link-list a:hover,.page-card:hover,.network-card:hover{border-color:#3a6386;background-color:#0b1520}
+.button:focus-visible,.text-link:focus-visible,.simple-link-list a:focus-visible{outline:2px solid #91cfff;outline-offset:4px}
+.hero-countdown-label{line-height:1.7;text-wrap:balance}
+@media(max-width:700px){.simple-actions .button{min-height:48px}.page-actions,.button-row{gap:10px}.page-actions .button,.button-row .button{white-space:normal;text-align:center}.simple-link-list a{gap:14px}.simple-link-list small{line-height:1.7}}
+@media(prefers-reduced-motion:reduce){.simple-link-list a,.page-card,.network-card,.status-summary-grid article{transition:none}}
 .page-shell .status-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; background:transparent; overflow:visible; }
 .page-shell .status-summary-grid article { display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; min-height:0; padding:26px; border:1px solid #293b51; border-radius:12px; }
 .status-summary-grid .status-indicator { display:inline-flex; padding:6px 10px; border-radius:999px; line-height:1.5; }

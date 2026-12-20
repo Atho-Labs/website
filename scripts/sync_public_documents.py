@@ -10,6 +10,7 @@ import json
 import re
 import shutil
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import markdown
@@ -52,6 +53,10 @@ def main():
         raise SystemExit("Tail reward changed: review projection before publishing")
     assert (86_400 // 35) * 365 == BLOCKS_PER_YEAR
     revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+    source_paths = ["docs/whitepaper/ATHO_WHITE_PAPER.md", "docs/whitepaper/ATHO_TECHNICAL_SPECIFICATION.md",
+                    "ATHO_WHITE_PAPER.pdf", "ATHO_TECHNICAL_SPECIFICATION.pdf"]
+    if subprocess.check_output(["git", "-C", str(source), "status", "--porcelain", "--", *source_paths], text=True).strip():
+        raise SystemExit("Commit source documents before publishing their matching public copies")
     md = source / "docs/whitepaper/ATHO_WHITE_PAPER.md"
     pdf = source / "ATHO_WHITE_PAPER.pdf"
     files = ROOT / "assets/files"
@@ -61,8 +66,10 @@ def main():
     page = BeautifulSoup((ROOT / "index.html").read_text(), "html.parser")
     page.title.string = "Atho White Paper | Version 1.0"
     page.find("link", rel="canonical")["href"] = "https://atho.io/whitepaper"
-    for meta in page.select('meta[property="og:title"], meta[property="og:description"], meta[name="description"]'):
+    for meta in page.select('meta[property="og:title"], meta[property="og:description"], meta[name="description"], meta[name="twitter:title"], meta[name="twitter:description"]'):
         meta["content"] = "Atho Version 1.0 white paper: peer-to-peer electronic cash, Lattice and Hash signatures, proof of work, issuance, and wallet safety."
+    page.select_one('meta[property="og:url"]')["content"] = "https://atho.io/whitepaper"
+    page.select_one('meta[name="twitter:image:alt"]')["content"] = "Atho Version 1.0 white paper"
     main_node = page.select_one("main")
     for link in page.select('.site-nav a[href^="#"]'):
         link["href"] = "./" + link["href"]
@@ -158,7 +165,7 @@ def main():
                 "whitepaper_pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
                 "technical_specification_source_sha256": hashlib.sha256((source / source_paths[1]).read_bytes()).hexdigest(),
                 "technical_specification_pdf_sha256": hashlib.sha256((source / source_paths[3]).read_bytes()).hexdigest(),
-                "reviewed_on": "2026-12-10", "status": "Pre-mainnet v1.0; not launch approval"}
+                "reviewed_on": date.today().isoformat(), "status": "Experimental Launch V1; public explorer follows testnet"}
     (files / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Published matching paper and 100-year supply projection from {revision[:7]}")
 

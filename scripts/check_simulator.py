@@ -96,7 +96,8 @@ def main():
         page.wait_for_function("document.documentElement.dataset.simulatorReady === 'true'")
         page.screenshot(path='/tmp/atho-simulator-desktop.png',full_page=True)
         page.goto(args.base+'/',wait_until='networkidle')
-        assert page.locator('.simple-hero a[href="./simulator"]').count()==1
+        assert page.locator('.simple-hero a[href="./explore/"]').count()==1
+        assert page.locator('.footer-column a[href="./simulator"]').count()==1
         browser.close()
     assert not errors,errors
     print('PASS: simulator engine, six widths, mobile menus, validated edits, presets, units, sharing, scrubber, legend and CSV/PNG downloads')

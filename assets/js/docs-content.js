@@ -56,8 +56,8 @@ export const docsSections = {
     content: `
       <section class="docs-section docs-callout" id="current-state">
         <span class="docs-callout-label">Current state</span>
-        <h2>Launch V1 is implemented; public activation remains gated.</h2>
-        <p>The repository contains the current Launch V1 mainnet implementation. A source checkout is not launch approval: production activation still requires signed release artifacts, operator coordination, and completion of the published validation gates.</p>
+        <h2>Launch V1. Testnet available now.</h2>
+        <p>Atho Launch V1 is experimental software. The public Explorer follows testnet; mainnet is coming soon. Use published releases and their matching documentation when installing or upgrading.</p>
         <p>Use <strong>regnet</strong> for disposable local development. Development-network coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="overview-routing">
@@ -68,7 +68,7 @@ export const docsSections = {
         <h2>Source of Truth</h2>
         <p>These pages summarize the current repository, but consensus code remains authoritative. Monetary values, network identities, validation rules, and transport behavior should be checked against the matching release before real-value use.</p>
         <ul>
-          <li>Current software status: Launch V1 implementation, pending public mainnet approval and activation.</li>
+          <li>Current software status: experimental Launch V1 implementation.</li>
           <li>Current public network status: mainnet is coming soon; the public Explorer currently follows testnet.</li>
           <li>Current implemented ledger: transparent public UTXOs.</li>
           <li>Research-only private transaction and channel designs are not described here as shipped functionality.</li>
@@ -77,7 +77,8 @@ export const docsSections = {
       <section class="docs-section" id="current-documentation">
         <h2>Current Documentation</h2>
         <p>These source-grounded pages cover the current cadence, transaction authorization, monetary schedule, architecture, consensus, networking, wallet behavior, operations, and limitations.</p>
-        <p>Read the <a href="./whitepaper">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. Website content follows source commit <code>4351296</code> (10 December 2026); implementation availability is not mainnet launch approval.</p>
+        <p>Read the <a href="./whitepaper">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. The <a href="./assets/files/source-manifest.json">document source manifest</a> records the source revision and checksums for the published papers. Atho Launch V1 is experimental software.</p>
+        <p>Follow current testnet blocks, transactions, addresses and statistics in the <a href="./explore/">live Explorer</a>. Explore the issuance schedule in the <a href="./simulator">Monetary Policy Lab</a>. Testnet activity is separate from mainnet, and test coins have no monetary value.</p>
       </section>
     `
   },
@@ -857,6 +858,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       <section class="docs-section" id="verification">
         <h2>Artifact Verification</h2>
         <p>Production distributions should include deterministic checksums, a signed release manifest, source revision, build environment, supported platforms, and upgrade notes. Verify signatures and hashes before running downloaded binaries.</p>
+        <p>The current <code>scripts/release.py</code> workflow signs one manifest with both Falcon-512 and SLH-DSA-SHAKE-128s. Verification requires both signatures, a separately authenticated public trust bundle, artifact hashes and matching release metadata. Once trust is provisioned, run <code>python3 scripts/release.py verify /path/to/downloaded-atho</code>; verification does not execute or install the files. See the <a href="https://github.com/Atho-Labs/Atho-Alpha/blob/main/docs/release.md" target="_blank" rel="noopener noreferrer">dual-profile release guide</a> for trust setup and rollback-history requirements. Checksums alone do not authenticate a publisher.</p>
       </section>
       <section class="docs-section" id="launch-gates">
         <h2>Mainnet Launch Gates</h2>

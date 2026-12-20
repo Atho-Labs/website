@@ -5,6 +5,7 @@ Uses installed Google Chrome and Python Playwright. No node/npm build required.
 """
 import argparse
 import json
+import hashlib
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
@@ -35,6 +36,10 @@ def main():
             target = ROOT / unquote(value.path).lstrip("/") if value.path.startswith("/") else path.parent / unquote(value.path)
             assert target.exists() or target.with_suffix(".html").exists(), (path.name, value.path)
     data = json.loads((ROOT / "assets/files/supply-100-years.json").read_text())
+    manifest=json.loads((ROOT / "assets/files/source-manifest.json").read_text())
+    assert not manifest['source_documents_dirty']
+    for name,key in [('atho-whitepaper.pdf','whitepaper_pdf_sha256'),('atho-technical-specification.pdf','technical_specification_pdf_sha256')]:
+        assert hashlib.sha256((ROOT/'assets/files'/name).read_bytes()).hexdigest()==manifest[key]
     assert len(data["points"]) == 101
     assert data["points"][100]["supply_atho"] == "21067625.00000000"
     assert all(b["supply_atoms"] >= a["supply_atoms"] for a, b in zip(data["points"], data["points"][1:]))
@@ -61,6 +66,7 @@ def main():
                     assert page.locator("#explorer-nav a").count() == 8
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, route, "horizontal overflow")
                 if route == "roadmap.html":
+                    assert 'Explorer live' in page.locator('.status-summary-grid').inner_text()
                     assert page.locator(".status-summary-grid article").count() == 3
                     assert page.locator(".status-summary-grid").evaluate("e => getComputedStyle(e).display === 'grid'")
                     assert page.locator(".gate-list > div").first.evaluate("e => getComputedStyle(e).display === 'grid'")
@@ -69,6 +75,10 @@ def main():
                 if route == "networks.html":
                     assert page.locator(".network-local-note").evaluate("e => parseFloat(getComputedStyle(e).paddingLeft) >= 22")
                 if route == "index.html":
+                    assert page.locator('.simple-hero .simple-actions a[href="./explore/"]').count()==1
+                    assert page.locator('.simple-hero a[href="./simulator"]').count()==0
+                    assert 'Live on testnet' in page.locator('.project-facts').inner_text()
+                    assert page.locator('meta[property="og:image"]').get_attribute('content').split('?')[0].endswith('/og-share-card.png')
                     for spec in ("897 bytes", "1,281 bytes", "32 bytes", "64 bytes", "Private key"):
                         assert spec in page.locator(".signature-grid").inner_text(), spec
                     for removed in ("Address / lock", "Work per signer group", "Fee basis", "Role"):
@@ -145,6 +155,15 @@ def main():
         page.set_viewport_size({"width": 1440, "height": 1000})
         page.goto(f"{args.base}/index.html", wait_until="networkidle")
         page.screenshot(path="/tmp/atho-website-desktop.png", full_page=True)
+        expired=browser.new_page()
+        expired.route('https://fonts.googleapis.com/**',lambda route:route.abort())
+        expired.route('https://fonts.gstatic.com/**',lambda route:route.abort())
+        expired.add_init_script('Date.now=()=>Date.parse("2027-01-02T12:00:00Z")')
+        expired.goto(f'{args.base}/',wait_until='networkidle')
+        assert 'CHECK PROJECT STATUS' in expired.locator('.hero-countdown-label').inner_text()
+        assert expired.locator('[data-countdown-days]').inner_text()=='0'
+        assert 'MAINNET COMING SOON' in expired.locator('.launch-status').inner_text()
+        expired.close()
         browser.close()
     assert not errors, errors
     print(f"PASS: {checks} page/viewport checks; all documentation sections, mobile menus, local links, supply boundaries, and browser JS errors checked.")

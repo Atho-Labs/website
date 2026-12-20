@@ -1,10 +1,10 @@
 {
-  "source_commit": "2b6add688a7f25f82503c10cceb30125669a0eda",
+  "source_commit": "a2622ae438546e831172e5afa638718f43b9289f",
   "source_documents_dirty": false,
-  "whitepaper_source_sha256": "83c32e9bf117a5f82dfab4d8744d7a5c87f5f81374c0106b9c4c123a5674dc54",
-  "whitepaper_pdf_sha256": "a04a9757a1b13a19ddb7ec91e94e504ee27f5a0756a482a1e415c3b016fae60f",
-  "technical_specification_source_sha256": "ca31fe54b1c7c141bae3a20090f1129d9c93f827f0533556c4191d56ad4afe0c",
-  "technical_specification_pdf_sha256": "2f7f294b6092ae89d9f261fde86254b1e3dc35f289cd58bc8a1974fac3b27779",
-  "reviewed_on": "2026-12-10",
-  "status": "Pre-mainnet v1.0; not launch approval"
+  "whitepaper_source_sha256": "51fb430e517e778fad7eb53c80c83f4f828b66cda7a6681906208395b707972a",
+  "whitepaper_pdf_sha256": "e4b0da2d14e5dcc66c0ca40ad1d912bd9240643e92e9a25e82dfcd85d46d0651",
+  "technical_specification_source_sha256": "abcf7d1835c8c8b545b7e11bcef02cd1c76f160f987aa92d29a172fa9e75959a",
+  "technical_specification_pdf_sha256": "8b0ad8165481f2a2d534462f1ef643100e82170777c5f6d86680bdd585663b46",
+  "reviewed_on": "2026-12-19",
+  "status": "Experimental Launch V1; public explorer follows testnet"
 }
