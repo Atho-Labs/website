@@ -14,7 +14,7 @@
 .ex-timeline-controls button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ex-block-track .ex-block-tile:not(:last-child)::after{content:"";display:block!important;position:absolute;left:calc(100% + 1px);right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:12px;height:6px;box-sizing:border-box;border:1px solid #368ebc;border-radius:4px;background:#071b2b;clip-path:none;box-shadow:0 0 5px #1681b526;pointer-events:none}
 @media(max-width:760px){.ex-chain-section>.ex-panel-head{align-items:flex-start}.ex-timeline-controls{gap:6px;justify-content:flex-end;max-width:65%}.ex-timeline-controls a{width:100%;text-align:right;margin:0}.ex-timeline-controls button{width:44px;min-height:44px}.ex-chart-summary{font-size:12px;gap:3px 12px}}
-.explorer-site{--ex-tx:#b8adff;--ex-address:#7bdbca;--ex-value:#c0e7d7;--ex-fee:#dbc294}
+.explorer-site{--ex-tx:#b8adff;--ex-address:#a6d3ff;--ex-value:#c0e7d7;--ex-fee:#dbc294}
 .ex-identifier.ex-id-tx>a{color:var(--ex-tx)}
 .ex-identifier.ex-id-address>a{color:var(--ex-address)}
 .ex-identifier.ex-id-block>a{color:#85c8ff}
@@ -26,7 +26,6 @@
 .ex-badge.lattice{background:#0b292b;border-color:#296b64;color:#9ce6d7}
 .ex-badge.hash{background:#211d3c;border-color:#595080;color:#d0c6ff}
 .ex-badge.mixed{background:#192c45;border-color:#416a93;color:#badcff}
-.ex-badge.coinbase{background:#102c23;border-color:#336d50;color:#a5dfbe}
 .ex-panel{border-color:#26394c;transition:border-color .18s ease,box-shadow .18s ease}
 .ex-panel:hover{border-color:#345372}
 .ex-panel-head{background:linear-gradient(100deg,#102d432b,transparent 70%)}

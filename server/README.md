@@ -135,7 +135,8 @@ gesture state. Tap/hover readouts show the nearest observed value and UTC
 time; an explicit link opens transaction buckets. Null observations stay gaps,
 and these interactions reuse the loaded data without extra API requests.
 Restrained semantic accents distinguish transaction IDs (violet), addresses
-(teal), values (pale green) and fees (muted gold). Explicit profile labels remain
+(soft blue), values (pale green) and fees (muted gold). Mining reward badges retain
+their original muted slate styling. Explicit profile labels remain
 authoritative; address colors do not infer a signature profile. Subtle hover
 transitions honor reduced-motion preferences without continuous animation.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
