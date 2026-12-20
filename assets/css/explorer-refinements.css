@@ -10,24 +10,7 @@
 .ex-timeline-controls button:hover{background:#153b59}
 .ex-timeline-controls a{margin-left:8px}
 .ex-timeline-hint{color:#8faac0;font-size:12px;margin:8px 0 0;line-height:1.6}
-.ex-health{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;border:1px solid #254b4d;border-radius:8px;background:#08171c;padding:13px 16px;margin:0 0 16px;color:#abcacb;font-size:13px;line-height:1.7}
-.ex-health strong{color:#d0ecea;font-size:14px;font-weight:500}
-.ex-health a{margin-left:auto;color:#79c8ff}
-.ex-health.is-attention{background:#1b1710;border-color:#66532c;color:#e0c99f}
-.ex-health.is-stale{opacity:.65}
-.ex-milestone{display:flex;justify-content:space-between;align-items:center;gap:18px;border:1px solid #203e5b;border-radius:8px;background:linear-gradient(110deg,#0b1420,#0b2336);padding:15px 18px;margin:0 0 22px}
-.ex-milestone>div{display:grid;gap:5px}
-.ex-milestone span{color:#91b6d3;font-size:12px}
-.ex-milestone strong{color:#d6edff;font-size:17px;font-weight:500}
-.ex-milestone small{color:#9bb0c5;font-size:12px;line-height:1.6}
-.ex-milestone button{white-space:nowrap}
-.ex-stale-banner{position:sticky;top:76px;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:18px;background:#302117;border:1px solid #bc874d;border-left:4px solid #ffbc69;border-radius:8px;padding:16px 18px;margin:0 0 20px;box-shadow:0 8px 24px #0005;color:#ffe5c4}
-.ex-stale-banner[hidden]{display:none}
-.ex-stale-banner strong{font-size:17px;font-weight:600}
-.ex-stale-banner p{margin:6px 0 0;line-height:1.6;font-size:14px;overflow-wrap:anywhere}
-.ex-stale-banner button{flex-shrink:0;border-color:#b48b5d;background:#3c2b1e;color:#fff0d9}
-.ex-milestone-body{padding:20px}
-.ex-milestone-body canvas{width:100%;height:auto;display:block;border:1px solid #2d4d68;border-radius:8px}
-.ex-milestone-body p{font-size:14px;color:#a9bfd3;line-height:1.7}
-.ex-milestone-body .ex-actions{display:flex;gap:10px;flex-wrap:wrap}
-@media(max-width:760px){.ex-chain-section>.ex-panel-head{align-items:flex-start}.ex-timeline-controls{gap:6px;justify-content:flex-end;max-width:65%}.ex-timeline-controls a{width:100%;text-align:right;margin:0}.ex-timeline-controls button{min-height:42px}.ex-health{gap:8px 14px;padding:12px 14px}.ex-health strong{width:100%}.ex-milestone{flex-wrap:wrap;padding:14px}.ex-stale-banner{top:64px;align-items:flex-start;flex-wrap:wrap;padding:14px}.ex-stale-banner button{min-height:42px}.ex-chart-summary{font-size:12px;gap:3px 12px}.ex-milestone-body{padding:12px}}
+.ex-timeline-controls button{display:inline-flex;align-items:center;justify-content:center;width:40px;min-height:40px;padding:8px}
+.ex-timeline-controls button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ex-block-track .ex-block-tile:not(:last-child)::after{content:"";display:block!important;position:absolute;left:calc(100% + 1px);right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:12px;height:6px;box-sizing:border-box;border:1px solid #368ebc;border-radius:4px;background:#071b2b;clip-path:none;box-shadow:0 0 5px #1681b526;pointer-events:none}
+@media(max-width:760px){.ex-chain-section>.ex-panel-head{align-items:flex-start}.ex-timeline-controls{gap:6px;justify-content:flex-end;max-width:65%}.ex-timeline-controls a{width:100%;text-align:right;margin:0}.ex-timeline-controls button{width:44px;min-height:44px}.ex-chart-summary{font-size:12px;gap:3px 12px}}

@@ -49,11 +49,11 @@ def main():
         assert code=='response_too_large' and len(oversized)==1
         # A failed background refresh keeps its last successful data, marked stale.
         faults['/block/height/120/summary']=[503,503]
-        page.locator('#refresh-button').click()
+        page.evaluate("window.dispatchEvent(new Event('online'))")
         page.get_by_text(re.compile('Update delayed:')).wait_for()
         assert not page.locator('.ex-error').count()
         assert 'last successful lookup' in page.locator('#network-notice').inner_text()
-        page.locator('#refresh-button').click()
+        page.evaluate("window.dispatchEvent(new Event('online'))")
         page.wait_for_function('document.querySelector("#network-notice").textContent.startsWith("Testnet")')
         # A transient tx lookup must not be misclassified as a block hash.
         unknown='9'*96

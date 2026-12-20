@@ -127,7 +127,7 @@ def main():
             for value in ('120',TX,'not an address',''):
                 field.fill(value)
                 assert page.locator('#search-address-check').is_hidden()
-            assert page.locator('#search-hint').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            assert not page.locator('#search-hint').count()
             assert field.evaluate('(e)=>{const c=document.createElement("canvas").getContext("2d");c.font=getComputedStyle(e).font;return c.measureText(e.placeholder).width<=e.clientWidth;}'),'Search placeholder must fit'
             field.fill('A2'+'a'*51)
             page.get_by_text('This address belongs to a different network.',exact=True).wait_for()
@@ -308,7 +308,7 @@ def main():
         DASHBOARD['mempool']['transactions'].append(dict(TXDATA,txid='8'*96,vsize_bytes=30000,feerate_atoms_per_vbyte=3))
         DASHBOARD['mempool']['transaction_count']=2
         DASHBOARD['mempool']['mempool_vsize_bytes']=31500
-        page.locator('#refresh-button').click()
+        page.evaluate("window.dispatchEvent(new Event('online'))")
         page.wait_for_function("document.querySelectorAll('.ex-map-tile').length===2")
         assert page.evaluate("previousBlock.isConnected&&previousTile.isConnected"),'Live tiles must be reused, not flashed away'
         assert page.locator('.ex-fee-legend').count()==1

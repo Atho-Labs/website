@@ -113,15 +113,13 @@ Chart summaries show the displayed UTC date range and the arithmetic mean per
 observed bin/point; zeroes count, missing values do not, and partial bins are not
 extrapolated. Zoom/pan recomputes the summary for the visible observations.
 The overview block strip supports native touch scrolling, mouse dragging,
-keyboard navigation and Newer/Older controls without a visible scrollbar.
-A compact health strip summarizes this explorer's observed sync, index and peer
-state without implying an all-network census. Block milestones use reached
-powers-of-ten heights and offer dated 1200×630 PNG snapshots, native sharing
-when supported, image download and a permanent link to the milestone block.
-Outages show a prominent stale-data banner with the last successful load time
-and retry control. Milestone creation is disabled while data is marked stale;
-only a successful refresh clears the warning. Browser offline/online events
-trigger immediate warnings/recovery; data older than 30 seconds is flagged too.
+keyboard navigation and accessible left/right arrow controls without a visible
+scrollbar. Subtle blue chain links connect adjacent block tiles and move with
+the existing live-update animations. The overview has no milestone sharing,
+health strip, separate refresh card or header refresh button. Data updates every
+eight seconds; browser offline/online events also trigger warnings/recovery.
+Delayed/stale updates are indicated in the existing status/notice area, without
+an additional card; a successful refresh clears the warning.
 Overview transaction activity and signature profiles are stacked at full width.
 Every chart has an Expand control, including the mempool map, balance donut and
 profile distribution. Expanded views are local snapshots, require no additional
@@ -135,7 +133,8 @@ and these interactions reuse the loaded data without extra API requests.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
 shared with the visible legend. Color does not promise mining priority. The
 top-aligned summary distinguishes whole-pool totals from shown-sample statistics.
-Search uses an icon-only action and a wrapping hint. Complete addresses trigger
+Search uses an icon-only action and a concise in-field placeholder, with full
+search instructions retained in its accessible label. Complete addresses trigger
 a debounced read-only `/address-check` preview, including unfunded addresses of
 either supported profile. Editing clears stale results; hashes and heights do
 not trigger address checks. Wrong-network inputs are identified without showing

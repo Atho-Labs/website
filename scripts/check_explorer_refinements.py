@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic chart summaries, timeline, snapshots and outage UI checks."""
+"""Deterministic chart summaries, compact timeline and automatic recovery checks."""
 import re
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,6 @@ from check_explorer import fixture, DASHBOARD, BLOCKDATA, GENESIS
 def main():
     failures=[]
     DASHBOARD['blocks']=[dict(BLOCKDATA,height=120-i,hash=f'{i:096x}') for i in range(10)]
-    DASHBOARD['status']['peer_count']=3
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',headless=True,args=['--disable-dev-shm-usage'])
         page=browser.new_page(has_touch=True)
@@ -24,13 +23,17 @@ def main():
         for width in (320,390,1440):
             page.set_viewport_size({'width':width,'height':900})
             page.goto('http://127.0.0.1:8082/explore/')
-            page.locator('.ex-health').wait_for()
-            assert '3 connected peers' in page.locator('.ex-health').inner_text()
+            page.locator('.ex-block-track').wait_for()
+            assert not page.locator('.ex-health,.ex-milestone,#refresh-button,#data-freshness,#search-hint').count()
+            assert page.locator('#search-input').get_attribute('placeholder')=='Block, TX or address'
+            assert page.locator('[data-timeline-scroll] svg').count()==2
+            assert all(not text.strip() for text in page.locator('[data-timeline-scroll]').all_text_contents())
             assert page.locator('.ex-chart-summary strong').first.inner_text()=='7 tx'
             assert '/ bin' in page.locator('.ex-chart-summary').first.inner_text()
             assert 'UTC' in page.locator('.ex-chart-summary').first.inner_text()
             track=page.locator('.ex-block-track')
             assert track.evaluate('(e)=>getComputedStyle(e).scrollbarWidth')=='none'
+            assert page.locator('.ex-block-tile').first.evaluate('(e)=>getComputedStyle(e,"::after").display')=='block'
             page.get_by_role('button',name='Scroll to older blocks').click()
             page.wait_for_function('document.querySelector(".ex-block-track").scrollLeft>0')
             track.focus();page.keyboard.press('Home');page.wait_for_timeout(400)
@@ -39,39 +42,15 @@ def main():
             assert track.evaluate('(e)=>e.scrollLeft')>0
             assert 'view=block' not in page.url,'Dragging must not open a block'
             assert not track.get_attribute('data-chart-active')
-            page.get_by_role('button',name='Share milestone',exact=True).click()
-            dialog=page.locator('.ex-milestone-dialog')
-            if width==390:dialog.screenshot(path='/tmp/atho-milestone-mobile.png')
-            assert dialog.locator('canvas').get_attribute('width')=='1200'
-            with page.expect_download() as download:dialog.get_by_role('button',name='Download image').click()
-            assert download.value.suggested_filename=='atho-testnet-block-100.png'
-            assert open(download.value.path(),'rb').read(8)==b'\x89PNG\r\n\x1a\n'
-            if width==1440:
-                page.evaluate("""()=>{
-                  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
-                  Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedMilestone={title:data.title,files:data.files?.length,type:data.files?.[0]?.type}}});
-                }""")
-                dialog.get_by_role('button',name='Share',exact=True).click()
-                page.wait_for_function('window.sharedMilestone?.files===1')
-                assert page.evaluate('sharedMilestone.type')=='image/png'
-                assert 'Testnet' in page.evaluate('sharedMilestone.title')
-                page.context.grant_permissions(['clipboard-read','clipboard-write'])
-                dialog.get_by_role('button',name='Copy link',exact=True).click()
-                page.wait_for_function('navigator.clipboard.readText().then(text=>text.endsWith("view=block&id=100"))')
-            dialog.get_by_role('button',name='Close',exact=True).click()
+            if width==390:page.locator('.ex-chain-section').screenshot(path='/tmp/atho-linked-blocks-mobile.png')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         failures.extend([503,503])
-        page.locator('#refresh-button').click()
-        page.locator('#data-freshness').wait_for(state='visible')
-        assert 'Stale data' in page.locator('#data-freshness').inner_text()
-        assert 'Last loaded' in page.locator('#data-freshness').inner_text()
-        page.screenshot(path='/tmp/atho-stale-warning.png')
-        assert page.get_by_role('button',name='Share milestone',exact=True).is_disabled()
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        page.get_by_text(re.compile('Update delayed:')).wait_for()
+        assert 'last successful lookup' in page.locator('#network-notice').inner_text()
         assert 'Updates interrupted' in page.locator('#connection-status').inner_text()
-        page.get_by_role('button',name='Retry now',exact=True).click()
-        page.locator('#data-freshness').wait_for(state='hidden')
-        assert page.get_by_role('button',name='Share milestone',exact=True).is_enabled()
-        assert 'Connected' in page.locator('#connection-status').inner_text()
+        # The eight-second automatic poll recovers without any refresh control.
+        page.wait_for_function('document.querySelector("#connection-status").textContent.includes("Connected")',timeout=15000)
         # Missing observations do not become zeroes; explicit zeroes count.
         summary=page.evaluate("""async()=>{
           const {chart}=await import(document.querySelector('script[type=module]').src);
@@ -80,7 +59,7 @@ def main():
         }""")
         assert summary==3
         browser.close()
-    print('PASS: averages/ranges, timeline drag, responsive health, milestone PNG download, stale warning and recovery.')
+    print('PASS: averages/ranges, linked timeline drag/arrows, removed cards, concise search and automatic recovery.')
 
 
 if __name__=='__main__':main()

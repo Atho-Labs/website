@@ -138,20 +138,10 @@ function adoption(data) {
 
 async function renderOverview(data) {
   const blockTrack = `<div class="ex-block-track">${data.blocks.map(block=>`<a class="ex-block-tile" style="--block-fill:${Math.min(100,100*block.vsize_bytes/(data.stats.active_block_limit_vbytes||1000000))}%" href="${escape(route("block",block.height))}" title="Mined ${escape(new Date(block.timestamp*1000).toLocaleString())}"><span class="ex-block-age">${age(block.timestamp)}</span><strong>#${number(block.height)}</strong><span>${bytes(block.vsize_bytes)} vsize</span><span>${number(block.transaction_count)} ${block.transaction_count===1?"transaction":"transactions"}</span><small>${atoms(block.fees_total_atoms)} ATHO fees</small></a>`).join("")}</div>`;
-  return `<section class="ex-chain-section"><div class="ex-panel-head"><h2>Latest blocks</h2><div class="ex-timeline-controls"><button type="button" data-timeline-scroll="-1" aria-label="Scroll to newer blocks">Newer</button><button type="button" data-timeline-scroll="1" aria-label="Scroll to older blocks">Older</button><a href="?view=blocks">Block history</a></div></div>${blockTrack}<p class="ex-timeline-hint">Swipe or drag to explore · older blocks to the right</p></section>`+networkHealth(data)+networkMetrics(data)+milestonePanel(data)+
+  return `<section class="ex-chain-section"><div class="ex-panel-head"><h2>Latest blocks</h2><div class="ex-timeline-controls"><button type="button" data-timeline-scroll="-1" aria-label="Scroll to newer blocks" title="Newer blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button type="button" data-timeline-scroll="1" aria-label="Scroll to older blocks" title="Older blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button><a href="?view=blocks">Block history</a></div></div>${blockTrack}<p class="ex-timeline-hint">Swipe or drag to explore</p></section>`+networkMetrics(data)+
     panel("Mempool",mempoolMap(data.mempool,data.stats),'<a href="?view=mempool">Pending transactions</a>')+
     `<div class="ex-overview-flow">${panel("Transaction activity · 7 days",chart(data.activity.points,"transactions","Indexed transactions","tx",undefined,{start:data.activity.start,end:data.activity.end,clickable:true}),'<a href="?view=transactions">Browse history</a>',"Hourly UTC bins · select a point to inspect")}${panel("Signature profiles",adoption(data.analytics),'<a href="/docs#cryptography">About profiles</a>')}</div>`+
     panel("Recent transactions",txRows(data.recent.items),'<a href="?view=transactions">Last 7 days →</a>',"Mining rewards and payments · output values include change");
-}
-
-function networkHealth(data){
-  const s=data.status,a=data.analytics,peers=Number(s.peer_count),lag=Math.max(0,s.height-(a.height??s.height)),attention=!s.chain_synced||!s.safe_to_serve||lag>0||a.error||peers===0||s.pruning?.healthy===false;
-  return `<section class="ex-health${attention?' is-attention':''}" aria-label="Network health summary" title="Observed through this explorer, not a network-wide availability guarantee"><strong>Network health</strong><span>${s.chain_synced&&s.safe_to_serve?'Chain synced':'Chain syncing'}</span><span>${a.error?'Index paused':lag?`Index ${number(lag)} blocks behind`:'Index current'}</span><span>${Number.isFinite(peers)?`${number(peers)} connected peers`:'Peers not reported'}</span><a href="?view=network">Details</a></section>`;
-}
-function milestonePanel(data){
-  const height=Number(data.status.height),threshold=height>=1?10**Math.floor(Math.log10(height)):0;
-  if(!threshold)return '';
-  return `<section class="ex-milestone"><div><span>Network milestone · Testnet</span><strong>Block #${number(threshold)} reached</strong><small>Observed at height ${number(height)} · dated snapshot, not a live status card</small></div><button type="button" class="ex-control" data-share-milestone="${threshold}">Share milestone</button></section>`;
 }
 
 async function renderBlock(id,page,data) {
@@ -437,7 +427,7 @@ function expandChart(button){
     if(event.target.closest('[data-close-chart]'))dialog.close();
     else if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}
   });
-  dialog.addEventListener('close',()=>{document.body.classList.remove('ex-chart-open');dialog.remove();if(button.isConnected)button.focus();else document.getElementById('refresh-button')?.focus();},{once:true});
+  dialog.addEventListener('close',()=>{document.body.classList.remove('ex-chart-open');dialog.remove();if(button.isConnected)button.focus();else document.getElementById('search-input')?.focus();},{once:true});
   document.body.append(dialog);document.body.classList.add('ex-chart-open');dialog.showModal();
 }
 function setupChartExplorer(root){
@@ -502,14 +492,10 @@ function addChartSummary(root,model){
   root.insertAdjacentHTML('afterbegin',`<div class="ex-chart-summary"><span title="Arithmetic mean of observed ${model.kind==='bin'?'bins':'points'} in the displayed range. Missing values excluded; observed zeroes included. Partial bins are not extrapolated.">Avg <strong>${model.average==null?'—':escape(plotNumber(model.average))} ${escape(model.unit)}</strong> / ${model.kind||'observation'}</span><span>${escape(date(model.start))} – ${escape(date(model.end))} · UTC</span></div>`);
 }
 function showFreshness(stale,reason=''){
-  const banner=document.getElementById('data-freshness');if(!banner)return;
-  banner.hidden=!stale;
   if(stale){
-    banner.innerHTML=`<div><strong>${lastSuccessAt?'Stale data — live updates interrupted':'Live data unavailable'}</strong><p>${lastSuccessAt?`Last loaded ${escape(new Date(lastSuccessAt).toLocaleString())}. Figures may be out of date. `:''}${escape(reason)} Automatic retry is enabled.</p></div><button type="button" class="ex-control" data-retry>Retry now</button>`;
     document.getElementById('connection-status').className='ex-live is-offline';document.querySelector('#connection-status span').textContent='Updates interrupted';
+    const notice=document.getElementById('network-notice');notice.textContent=`Updates delayed. ${lastSuccessAt?`Last loaded ${new Date(lastSuccessAt).toLocaleTimeString()}. `:''}${reason} Retrying automatically.`;notice.classList.add('is-warning');
   }
-  document.querySelectorAll('[data-share-milestone]').forEach(button=>button.disabled=stale);
-  document.querySelector('.ex-health')?.classList.toggle('is-stale',stale);
 }
 function setupTimeline(track){
   if(!track||track.dataset.dragReady)return;track.dataset.dragReady='true';track.tabIndex=0;track.setAttribute('role','region');track.setAttribute('aria-label','Latest blocks. Swipe, drag or use left and right keys to scroll.');
@@ -522,44 +508,6 @@ function setupTimeline(track){
   track.addEventListener('click',event=>{if(moved){event.preventDefault();event.stopPropagation();}},{capture:true});
   track.addEventListener('keydown',event=>{if(event.target!==track||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const left=event.key==='Home'?0:event.key==='End'?track.scrollWidth:track.scrollLeft+(event.key==='ArrowRight'?1:-1)*180;track.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 }
-async function shareMilestone(button){
-  if(!dashboard||button.disabled)return;
-  const milestone=Number(button.dataset.shareMilestone),height=Number(dashboard.status.height);
-  if(!Number.isSafeInteger(milestone)||milestone<1||milestone>height)return;
-  const observed=new Date(lastSuccessAt||Date.now()),url=`https://atho.io/explore/?view=block&id=${milestone}`,title=`Atho Testnet · Block #${number(milestone)} reached`;
-  const dialog=document.createElement('dialog');dialog.className='ex-chart-dialog ex-milestone-dialog';dialog.setAttribute('aria-label','Share network milestone');
-  dialog.innerHTML='<div class="ex-dialog-head"><h2>Share network milestone</h2><button type="button" class="ex-control" data-close-milestone>Close</button></div><div class="ex-milestone-body"><canvas width="1200" height="630" role="img" aria-label="Dated Atho testnet block milestone graphic"></canvas><p>This image is a dated snapshot. Test coins have no monetary value.</p><div class="ex-actions"><button type="button" class="ex-control" data-milestone-share>Share</button><button type="button" class="ex-control" data-milestone-download>Download image</button><button type="button" class="ex-control" data-milestone-link>Copy link</button></div></div>';
-  const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
-  const gradient=ctx.createLinearGradient(0,0,1200,630);gradient.addColorStop(0,'#03070e');gradient.addColorStop(1,'#082840');ctx.fillStyle=gradient;ctx.fillRect(0,0,1200,630);
-  ctx.strokeStyle='#15374e';ctx.lineWidth=1;for(let x=750;x<1200;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,630);ctx.stroke();}
-  ctx.fillStyle='#008dff';ctx.fillRect(64,180,56,5);ctx.font='bold 32px Arial';ctx.fillStyle='#edf7ff';ctx.fillText('ATHO / EXPLORER',64,92);
-  ctx.font='22px Arial';ctx.fillStyle='#7abff0';ctx.fillText('NETWORK MILESTONE · TESTNET',64,151);
-  ctx.fillStyle='#fff';ctx.font='bold 76px Arial';ctx.fillText(`Block #${number(milestone)}`,64,290);ctx.font='34px Arial';ctx.fillStyle='#bbddf4';ctx.fillText('reached on Atho Testnet',64,348);
-  ctx.font='24px Arial';ctx.fillStyle='#b2c9dc';ctx.fillText(`Observed at height ${number(height)}`,64,424);ctx.fillText(observed.toISOString().replace('T',' ').slice(0,19)+' UTC',64,466);
-  ctx.font='20px Arial';ctx.fillStyle='#93acc1';ctx.fillText('Dated snapshot · Test coins have no monetary value',64,550);ctx.fillStyle='#70bfff';ctx.fillText('atho.io/explore',64,590);
-  ctx.strokeStyle='#268dd3';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.strokeRect(945+i*30,216-i*28,116,116);}
-  let snapshotBlob=null;
-  for(const action of dialog.querySelectorAll('[data-milestone-share],[data-milestone-download]'))action.disabled=true;
-  canvas.toBlob(blob=>{snapshotBlob=blob;if(blob)for(const action of dialog.querySelectorAll('[data-milestone-share],[data-milestone-download]'))action.disabled=false;},'image/png');
-  dialog.addEventListener('close',()=>{document.body.classList.remove('ex-chart-open');dialog.remove();if(button.isConnected)button.focus();},{once:true});
-  dialog.querySelector('[data-close-milestone]').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',async event=>{
-    const action=event.target.closest('[data-milestone-share],[data-milestone-download],[data-milestone-link]');if(!action)return;
-    action.disabled=true;
-    try{
-      if(action.hasAttribute('data-milestone-link')){await navigator.clipboard.writeText(url);toast('Milestone link copied');return;}
-      const blob=snapshotBlob;if(!blob)throw new Error('Image could not be created.');
-      if(action.hasAttribute('data-milestone-download')){
-        const objectURL=URL.createObjectURL(blob),link=document.createElement('a');link.href=objectURL;link.download=`atho-testnet-block-${milestone}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);return;
-      }
-      const file=new File([blob],`atho-testnet-block-${milestone}.png`,{type:'image/png'});
-      if(navigator.canShare?.({files:[file]}))await navigator.share({title,text:`${title}. Snapshot ${observed.toISOString()}. ${url}`,files:[file]});
-      else if(navigator.share)await navigator.share({title,text:`${title}. Snapshot ${observed.toISOString()}.`,url});
-      else{await navigator.clipboard.writeText(url);toast('Link copied. Use Download image to save the graphic.');}
-    }catch(error){if(error.name!=='AbortError')toast('Sharing unavailable. Try Download image or Copy link.');}finally{action.disabled=false;}
-  });
-  document.body.append(dialog);document.body.classList.add('ex-chart-open');dialog.showModal();
-}
 function toast(message){const node=document.getElementById("explorer-toast");node.textContent=message;node.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.hidden=true,2200);}
 
 if(typeof document!=="undefined") {
@@ -568,12 +516,10 @@ if(typeof document!=="undefined") {
   networkSelect.addEventListener("change",()=>{location.href=`?view=overview&network=${networkSelect.value}`;});
   document.getElementById("explorer-search")?.addEventListener("submit",search);
   document.getElementById('search-input')?.addEventListener('input',updateAddressPreview);
-  document.getElementById("refresh-button")?.addEventListener("click",()=>refresh(true));
   document.addEventListener("click",async event=>{
     const anchor=event.target.closest('a[href^="?view="]');
     if(anchor&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();if(anchor.getAttribute("aria-disabled")!=="true")navigate(anchor.getAttribute("href"));return;}
     const button=event.target.closest("button");if(!button)return;
-    if(button.hasAttribute('data-share-milestone'))return shareMilestone(button);
     if(button.hasAttribute('data-timeline-scroll')){const track=document.querySelector('.ex-block-track');track?.scrollBy({left:Number(button.dataset.timelineScroll)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}
     if(button.hasAttribute('data-map-scale')){
       const mode=button.dataset.mapScale;if(!['fit','block'].includes(mode)||!dashboard)return;
