@@ -25,7 +25,7 @@ def main():
             page.goto('http://127.0.0.1:8082/explore/')
             page.locator('.ex-block-track').wait_for()
             assert not page.locator('.ex-health,.ex-milestone,#refresh-button,#data-freshness,#search-hint').count()
-            assert page.locator('#search-input').get_attribute('placeholder')=='Block, TX or address'
+            assert page.locator('#search-input').get_attribute('placeholder')=='Block, TX or Address'
             assert page.locator('[data-timeline-scroll] svg').count()==2
             assert all(not text.strip() for text in page.locator('[data-timeline-scroll]').all_text_contents())
             assert page.locator('.ex-chart-summary strong').first.inner_text()=='7 tx'

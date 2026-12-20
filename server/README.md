@@ -126,10 +126,18 @@ profile distribution. Expanded views are local snapshots, require no additional
 API request, and pause automatic background refresh until closed. Native modal
 focus handling supports keyboard navigation, Escape and a visible Close control.
 Expand controls are icon-only with accessible labels. Expanded line charts
-support mouse-wheel and pinch zoom (bounded to 32×), explicit drag-to-pan, reset and
-keyboard selection. Tap/hover readouts show the nearest observed value and UTC
+support mouse-wheel and pinch zoom (bounded to 32×, with tighter observation-based
+limits for sparse data), explicit drag-to-pan, reset and keyboard selection.
+Pinch sensitivity is softened, moving two fingers pans the visible range, and
+gesture redraws are coalesced to animation frames. Chart gestures stay within
+the modal without magnifying or clipping the page; pointer cancellation clears
+gesture state. Tap/hover readouts show the nearest observed value and UTC
 time; an explicit link opens transaction buckets. Null observations stay gaps,
 and these interactions reuse the loaded data without extra API requests.
+Restrained semantic accents distinguish transaction IDs (violet), addresses
+(teal), values (pale green) and fees (muted gold). Explicit profile labels remain
+authoritative; address colors do not infer a signature profile. Subtle hover
+transitions honor reduced-motion preferences without continuous animation.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
 shared with the visible legend. Color does not promise mining priority. The
 top-aligned summary distinguishes whole-pool totals from shown-sample statistics.
@@ -172,6 +180,7 @@ python3 runweb.py --port 8082 --no-open
 python3 scripts/check_explorer.py
 python3 scripts/check_explorer_recovery.py
 python3 scripts/check_explorer_refinements.py
+python3 scripts/check_explorer_chart_gestures.py
 python3 scripts/check_live_explorer.py
 python3 scripts/check_public_site.py --base http://127.0.0.1:8082
 bash scripts/build_ionos_bundle.sh

@@ -269,7 +269,9 @@ def main():
         page.keyboard.press('Home')
         assert dialog.locator('[data-zoom-level]').inner_text()=='1×'
         for _ in range(8):dialog.get_by_role('button',name='Zoom in',exact=True).click(force=True)
-        assert dialog.locator('[data-zoom-level]').inner_text()=='32×'
+        assert 1<float(dialog.locator('[data-zoom-level]').inner_text().replace('×',''))<=32
+        assert stage.locator('svg').count()==1,'Sparse data must not zoom into a blank plot'
+        assert stage.evaluate('(e)=>Number(e.dataset.rangeEnd)-Number(e.dataset.rangeStart)>=Number(e.dataset.minSpan)-.01')
         assert dialog.get_by_role('button',name='Zoom in',exact=True).is_disabled()
         dialog.get_by_role('button',name='Reset',exact=True).click()
         page.keyboard.press('Escape');dialog.wait_for(state='detached')

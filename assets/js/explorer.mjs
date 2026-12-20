@@ -5,7 +5,7 @@ const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
 const short = (value, size = 12) => typeof value === "string" && value.length > size * 2 ? `${value.slice(0,size)}…${value.slice(-8)}` : value ?? "—";
 const route = (view, id, extra = {}) => `?${new URLSearchParams({view, ...(config.network!=="testnet"?{network:config.network}:{}), ...(id !== undefined ? {id} : {}), ...extra})}`;
-const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
+const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier ex-id-${escape(view)}"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
 const bytes = value => value == null ? "—" : Number(value) >= 1e6 ? `${number(Number(value)/1e6)} MB` : Number(value) >= 1000 ? `${number(Number(value)/1000)} kB` : `${number(value)} B`;
 export function atoms(value) {
   try {
@@ -16,6 +16,7 @@ export function atoms(value) {
   } catch { return "—"; }
 }
 const badge = (value = "unknown") => `<span class="ex-badge ${escape(["coinbase","lattice","hash","mixed","pending","confirmed"].includes(value) ? value : "")}">${escape({coinbase:"Mining reward",lattice:"Lattice",hash:"Hash",mixed:"Mixed",pending:"Pending",confirmed:"Confirmed"}[value] || value)}</span>`;
+const amount=(value,kind='value')=>`<span class="ex-amount ex-amount-${kind}${String(value).startsWith('-')?' ex-amount-negative':''}">${atoms(value)}</span>`;
 const age = blockAge;
 const time = timestamp => timestamp != null && Number.isFinite(Number(timestamp)) ? `<span title="${escape(new Date(Number(timestamp)*1000).toISOString())}">${escape(new Date(Number(timestamp)*1000).toLocaleString())}</span>` : "—";
 const copy = value => value ? `<button type="button" class="ex-copy" data-copy="${escape(value)}" title="Copy to clipboard" aria-label="Copy ${escape(short(value,8))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : "";
@@ -91,14 +92,14 @@ export function chart(points, field, label, unit = "", color = "#4b9eff", option
 function blockRows(blocks) {
   return table(["Height","Block hash","Transactions","Size","Fees · ATHO","Time"], blocks.map(block=>[
     link("block",block.height,number(block.height)), `<span class="ex-mono">${link("block",block.hash,short(block.hash))}</span>`,
-    number(block.transaction_count),bytes(block.size_bytes),atoms(block.fees_total_atoms),`<span title="${escape(new Date(block.timestamp*1000).toLocaleString())}">${age(block.timestamp)}</span>`
+    number(block.transaction_count),bytes(block.size_bytes),amount(block.fees_total_atoms,'fee'),`<span title="${escape(new Date(block.timestamp*1000).toLocaleString())}">${age(block.timestamp)}</span>`
   ]),"Blocks");
 }
 
 function txRows(transactions,absolute=false) {
   return table(["Transaction","Profile","Output value · ATHO","Fee · ATHO","Size","Time"], transactions.map(tx=>[
     `<span class="ex-mono">${link("tx",tx.txid,short(tx.txid))}</span>`,badge(tx.profile || (tx.is_coinbase ? "coinbase":"pending")),
-    atoms(tx.value_atoms), atoms(tx.fee_atoms), bytes(tx.vsize_bytes),absolute?time(tx.timestamp||tx.received_at):age(tx.timestamp || tx.received_at)
+    amount(tx.value_atoms), amount(tx.fee_atoms,'fee'), bytes(tx.vsize_bytes),absolute?time(tx.timestamp||tx.received_at):age(tx.timestamp || tx.received_at)
   ]),"Transactions",transactions.map(tx=>tx.txid));
 }
 
@@ -162,7 +163,7 @@ async function renderTransaction(id,page,data) {
   const [summary,status,inputs,outputs] = await Promise.all([api(`/tx/${id}/summary`),api(`/tx/${id}/status`),api(`/tx/${id}/inputs?limit=25&offset=${page*25}`),api(`/tx/${id}/outputs?limit=25&offset=${page*25}`)]);
   const tx = summary.transaction;
   const inputRows = inputs.items.map(input=>[number(input.index),input.previous_address?link("address",input.previous_address,short(input.previous_address,14)):"Not yet indexed",atoms(input.previous_value_atoms),`<span class="ex-mono">${link("tx",input.previous_txid,short(input.previous_txid))}</span>`,number(input.output_index)]);
-  const outputRows = outputs.items.map(output=>[number(output.index),output.address_hint?link("address",output.address_hint,short(output.address_hint,18)):"Non-address output", atoms(output.value_atoms),escape(output.address_typo_check || "—")]);
+  const outputRows = outputs.items.map(output=>[number(output.index),output.address_hint?link("address",output.address_hint,short(output.address_hint,18)):"Non-address output", amount(output.value_atoms),escape(output.address_typo_check || "—")]);
   return `<div class="ex-detail-title"><h2>Transaction</h2>${badge(tx.is_coinbase?"coinbase":summary.source==="mempool"?"pending":"confirmed")}</div>`+
     panel("Payment details",details([["Transaction ID",`<span class="ex-hash">${escape(id)}</span>${copy(id)}`,true],["Witness transaction ID",`<span class="ex-hash">${escape(tx.wtxid)}</span>${copy(tx.wtxid)}`,true],
       ["Block",summary.height!=null?link("block",summary.height,`#${number(summary.height)}`):"Not yet confirmed"],["Confirmations",number(status.confirmations || 0)],["Fee",`${atoms(summary.fee_atoms)} ATHO`],["Fee rate",summary.fee_atoms!=null?`${number(Number(summary.fee_atoms)/tx.vsize_bytes)} atoms/vB`:"—"],["Raw size",bytes(tx.size_bytes)],["Virtual size",bytes(tx.vsize_bytes)],["Inputs",number(tx.input_count)],["Outputs",number(tx.output_count)]])+`<div class="ex-actions"><button class="ex-control" data-json="/tx/${escape(id)}/summary">View JSON</button>${summary.height!=null?`<button class="ex-control" data-json="/tx/${escape(id)}/proof">View inclusion proof</button>`:""}</div>`)+
@@ -432,11 +433,12 @@ function expandChart(button){
 }
 function setupChartExplorer(root){
   const model=JSON.parse(root.dataset.chart),full=Math.max(1,model.end-model.start),points=model.points.filter(p=>p.value!=null&&Number.isFinite(p.value));
-  let start=model.start,end=model.end,selected=null,drag=null,pinch=null,panMode=false,frame=0,lastX=0;
+  const gaps=points.slice(1).map((p,i)=>p.timestamp-points[i].timestamp).filter(n=>n>0).sort((a,b)=>a-b),minSpan=Math.min(full,Math.max(full/32,(gaps[Math.floor(gaps.length/2)]||full)*2));
+  let start=model.start,end=model.end,selected=null,drag=null,pinch=null,panMode=false,frame=0,lastX=0,windowFrame=0,pendingWindow=null;
   root.classList.add('ex-interactive-chart');
   root.innerHTML='<div class="ex-chart-tools"><div><button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" data-zoom="reset">Reset</button><span data-zoom-level>1×</span></div><p>Scroll or pinch to zoom · drag to pan · tap a point</p></div><div class="ex-chart-stage" tabindex="0" role="group" aria-label="Interactive chart. Left and right select points. Plus and minus zoom. Home resets."></div><div class="ex-chart-readout" aria-live="polite"><span>Move over the chart or tap to inspect a value.</span></div>';
   const stage=root.querySelector('.ex-chart-stage'),readout=root.querySelector('.ex-chart-readout'),pointers=new Map();
-  root.querySelector('.ex-chart-tools p').textContent='Slide to inspect · scroll or pinch to zoom · choose Pan to move the zoomed view';
+  root.querySelector('.ex-chart-tools p').textContent='Drag to inspect · pinch to zoom and move · Pan moves the zoomed view';
   root.querySelector('.ex-chart-tools>div').insertAdjacentHTML('beforeend','<button type="button" data-pan-chart aria-pressed="false">Pan</button>');
   root.querySelector('[data-pan-chart]').addEventListener('click',event=>{panMode=!panMode;event.currentTarget.setAttribute('aria-pressed',String(panMode));stage.classList.toggle('is-panning',panMode);});
   const fraction=clientX=>{const rect=(stage.querySelector('svg')||stage).getBoundingClientRect();return Math.max(0,Math.min(1,((clientX-rect.left)/Math.max(1,rect.width)*600-12)/576));};
@@ -457,27 +459,30 @@ function setupChartExplorer(root){
     stage.querySelector('.ex-chart')?.removeAttribute('data-chart');
     root.querySelector('[data-zoom-level]').textContent=`${number(full/(end-start))}×`;
     root.querySelector('[data-zoom="out"]').disabled=end-start>=full-.01;
-    root.querySelector('[data-zoom="in"]').disabled=end-start<=full/32+.01;
+    root.querySelector('[data-zoom="in"]').disabled=end-start<=minSpan+.01;
+    stage.dataset.rangeStart=start;stage.dataset.rangeEnd=end;stage.dataset.minSpan=minSpan;
     if(selected)inspect(selected);
   }
-  function setWindow(left,span){span=Math.max(full/32,Math.min(full,span));start=Math.max(model.start,Math.min(model.end-span,left));end=start+span;draw();}
-  function zoom(factor,anchor=.5){const span=end-start,next=Math.max(full/32,Math.min(full,span*factor));setWindow(start+span*anchor-next*anchor,next);}
+  function setWindow(left,span){span=Math.max(minSpan,Math.min(full,span));start=Math.max(model.start,Math.min(model.end-span,left));end=start+span;draw();}
+  function flushWindow(){if(windowFrame){cancelAnimationFrame(windowFrame);windowFrame=0;}if(pendingWindow){const [left,span]=pendingWindow;pendingWindow=null;if(root.isConnected)setWindow(left,span);}}
+  function queueWindow(left,span){pendingWindow=[left,span];if(!windowFrame)windowFrame=requestAnimationFrame(()=>{windowFrame=0;flushWindow();});}
+  function zoom(factor,anchor=.5){const span=end-start,next=Math.max(minSpan,Math.min(full,span*factor));setWindow(start+span*anchor-next*anchor,next);}
   root.querySelector('.ex-chart-tools').addEventListener('click',event=>{const mode=event.target.closest('[data-zoom]')?.dataset.zoom;if(mode==='reset')setWindow(model.start,full);else if(mode)zoom(mode==='in'?.5:2);});
   stage.addEventListener('wheel',event=>{event.preventDefault();const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1);if(event.shiftKey)setWindow(start+delta/500*(end-start),end-start);else zoom(Math.exp(Math.max(-1,Math.min(1,delta*.002))),fraction(event.clientX));selectAt(event.clientX);},{passive:false});
   stage.addEventListener('pointerdown',event=>{
-    if(event.button!==0)return;stage.focus({preventScroll:true});stage.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(event.button!==0||pointers.size>=2)return;stage.focus({preventScroll:true});stage.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     drag={x:event.clientX,start,span:end-start,moved:false};
     if(!panMode)selectAt(event.clientX);
-    if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),start,span:end-start,anchor:fraction((a.x+b.x)/2)};}
+    if(pointers.size===2){if(frame){cancelAnimationFrame(frame);frame=0;}const [a,b]=[...pointers.values()];pinch={distance:Math.max(24,Math.hypot(a.x-b.x,a.y-b.y)),start,span:end-start,anchor:fraction((a.x+b.x)/2)};}
   });
   stage.addEventListener('pointermove',event=>{
     if(!pointers.has(event.pointerId)){if(event.pointerType==='mouse')queueSelect(event.clientX);return;}
     pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    if(pointers.size===2&&pinch){const [a,b]=[...pointers.values()],distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),span=Math.max(full/32,Math.min(full,pinch.span*pinch.distance/distance));setWindow(pinch.start+pinch.span*pinch.anchor-span*pinch.anchor,span);if(drag)drag.moved=true;}
-    else if(drag){if(!panMode)queueSelect(event.clientX);if(Math.abs(event.clientX-drag.x)>6){drag.moved=true;if(panMode&&drag.span<full)setWindow(drag.start-(event.clientX-drag.x)/Math.max(1,(stage.querySelector('svg')||stage).getBoundingClientRect().width)*drag.span,drag.span);}}
+    if(pointers.size===2&&pinch){const [a,b]=[...pointers.values()],distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),ratio=Math.max(.25,Math.min(4,distance/pinch.distance)),span=Math.max(minSpan,Math.min(full,pinch.span/Math.pow(ratio,.75)));queueWindow(pinch.start+pinch.span*pinch.anchor-span*fraction((a.x+b.x)/2),span);if(drag)drag.moved=true;}
+    else if(drag){if(!panMode)queueSelect(event.clientX);if(Math.abs(event.clientX-drag.x)>6){drag.moved=true;if(panMode&&drag.span<full)queueWindow(drag.start-(event.clientX-drag.x)/Math.max(1,(stage.querySelector('svg')||stage).getBoundingClientRect().width)*drag.span,drag.span);}}
   });
-  function finish(event){const tap=event.type==='pointerup'&&pointers.size===1&&drag&&!drag.moved&&!pinch;pointers.delete(event.pointerId);if(tap)selectAt(event.clientX);if(pointers.size===0){drag=null;pinch=null;}else if(pointers.size===1){const point=[...pointers.values()][0];drag={x:point.x,start,span:end-start,moved:true};pinch=null;}}
-  stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);
+  function finish(event){if(!pointers.has(event.pointerId))return;flushWindow();const inspectEnd=event.type==='pointerup'&&pointers.size===1&&!panMode&&!pinch;if(frame){cancelAnimationFrame(frame);frame=0;}pointers.delete(event.pointerId);if(inspectEnd)selectAt(event.clientX);if(pointers.size===0){drag=null;pinch=null;}else if(pointers.size===1){const point=[...pointers.values()][0];drag={x:point.x,start,span:end-start,moved:true};pinch=null;}}
+  stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);stage.addEventListener('lostpointercapture',finish);
   stage.addEventListener('keydown',event=>{
     if(['+','=','-','Home','ArrowLeft','ArrowRight'].includes(event.key))event.preventDefault();
     if(event.key==='+'||event.key==='=')zoom(.5);else if(event.key==='-')zoom(2);else if(event.key==='Home')setWindow(model.start,full);
