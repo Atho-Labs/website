@@ -39,10 +39,12 @@ def main():
                 route.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':data})
             page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),handle)
             page.goto(f'http://127.0.0.1:8082/explore/?view=block&id={block["height"]}'+('&page=1' if scenario=='page' else ''),wait_until='domcontentloaded')
-            page.locator('.ex-reward-summary').wait_for(timeout=20000)
+            page.locator('.ex-block-detail .ex-details').wait_for(timeout=20000)
             assert not page.locator('.ex-error').count()
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,scenario)
-            card=page.locator('.ex-reward-summary')
+            card=page.locator('.ex-block-detail>.ex-panel').first
+            assert card.locator('.ex-panel-head h2').inner_text()=='Block details'
+            assert not page.locator('.ex-reward-summary').count()
             if scenario=='genesis':
                 assert 'Genesis anchor' in card.inner_text()
                 assert not any(path.startswith('/tx/') for path,_ in requests)
@@ -54,9 +56,9 @@ def main():
                     assert card.locator(f'a[href*="id={ADDRESS}"]').count()
                     assert card.locator(f'[data-copy="{ADDRESS}"]').count()
                 if scenario=='split':
-                    assert card.locator('.ex-reward-recipient').count()==25
+                    assert len([label for label in card.locator('dt').all_text_contents() if label.startswith('Reward output #')])==25
                     assert 'Showing 25 of 27 reward outputs' in page.locator('#explorer-view').inner_text()
-                if scenario=='failure':assert 'temporarily unavailable' in page.locator('#explorer-view').inner_text()
+                if scenario=='failure':assert 'temporarily unavailable' in page.locator('#explorer-view').inner_text().lower()
                 if scenario=='page':assert any(query.get('limit')==['1'] and query.get('offset')==['0'] for path,query in requests if path.endswith('/transactions'))
                 output_calls=[query for path,query in requests if path==f'/tx/{REWARD}/outputs']
                 assert len(output_calls)<=2 and all(query.get('limit')==['25'] for query in output_calls)

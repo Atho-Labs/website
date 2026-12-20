@@ -145,9 +145,10 @@ colors. The Network view presents chain identity and chain-derived metrics,
 not the explorer host's uptime, software, peer counts or operational status.
 It no longer requests peer telemetry to render that view. Backend monitoring
 and public API contracts are unchanged; delayed-data warnings remain visible.
-Block details include a mining-reward panel with clickable/copyable on-chain
+Block details include ordinary grid rows with clickable/copyable on-chain
 recipients, the actual coinbase output total, included transaction fees and
-transaction count. This does not identify or authenticate a miner/pool operator.
+transaction count. There is no separate reward card or summary panel. This does
+not identify or authenticate a miner/pool operator.
 Reward output reads are bounded to 25; split rewards link to the paged transaction
 for more. Later block transaction pages fetch just the first transaction to
 locate the reward. Failed optional output reads do not hide the block summary;
