@@ -109,6 +109,19 @@ scrolling available; automatic polling pauses during an active drag. Expanded
 charts default to scrubbing too, with an explicit Pan toggle for moving a zoomed
 window; wheel/pinch zoom and keyboard controls remain available. Pointer updates
 are animation-frame bounded and do not fetch additional data.
+Chart summaries show the displayed UTC date range and the arithmetic mean per
+observed bin/point; zeroes count, missing values do not, and partial bins are not
+extrapolated. Zoom/pan recomputes the summary for the visible observations.
+The overview block strip supports native touch scrolling, mouse dragging,
+keyboard navigation and Newer/Older controls without a visible scrollbar.
+A compact health strip summarizes this explorer's observed sync, index and peer
+state without implying an all-network census. Block milestones use reached
+powers-of-ten heights and offer dated 1200×630 PNG snapshots, native sharing
+when supported, image download and a permanent link to the milestone block.
+Outages show a prominent stale-data banner with the last successful load time
+and retry control. Milestone creation is disabled while data is marked stale;
+only a successful refresh clears the warning. Browser offline/online events
+trigger immediate warnings/recovery; data older than 30 seconds is flagged too.
 Overview transaction activity and signature profiles are stacked at full width.
 Every chart has an Expand control, including the mempool map, balance donut and
 profile distribution. Expanded views are local snapshots, require no additional
@@ -159,6 +172,7 @@ python3 -m unittest discover -s server -v
 python3 runweb.py --port 8082 --no-open
 python3 scripts/check_explorer.py
 python3 scripts/check_explorer_recovery.py
+python3 scripts/check_explorer_refinements.py
 python3 scripts/check_live_explorer.py
 python3 scripts/check_public_site.py --base http://127.0.0.1:8082
 bash scripts/build_ionos_bundle.sh

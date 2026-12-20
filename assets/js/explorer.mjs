@@ -27,7 +27,7 @@ const metrics = values => `<div class="ex-metrics">${values.map(value=>metric(..
 const details = rows => `<dl class="ex-details">${rows.map(([label,value,wide])=>`<div${wide ? ' class="wide"':""}><dt>${escape(label)}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
 const pager = (view, page, more, id) => `<div class="ex-pagination"><a ${page < 1 ? 'class="is-disabled" aria-disabled="true"' : ""} href="${escape(route(view,id,{...(view==='blocks'?{days:selectedDays()}:{}),page:Math.max(0,page-1)}))}">Previous</a><span>Page ${page+1}</span><a ${more ? "" : 'class="is-disabled" aria-disabled="true"'} href="${escape(route(view,id,{...(view==='blocks'?{days:selectedDays()}:{}),page:page+1}))}">Next</a></div>`;
 const cache = new Map();
-let generation = 0, current = null, dashboard = null, toastTimer, loading = false;
+let generation = 0, current = null, dashboard = null, toastTimer, loading = false,lastSuccessAt=0;
 
 export async function api(path, ttl = 3000) {
   if(!config.available) throw new Error("No mainnet explorer backend is configured.");
@@ -78,12 +78,13 @@ export function chart(points, field, label, unit = "", color = "#4b9eff", option
   const valid=timed.filter(p=>Number.isFinite(p.x)&&p.y!=null&&Number.isFinite(p.y));
   if(!valid.length)return `<div class="ex-chart-empty">No observations for ${escape(label.toLowerCase())} in this period.</div>`;
   const start=options.start??Math.min(...timed.map(p=>p.x)),end=options.end??Math.max(...timed.map(p=>p.x)),max=Math.max(...valid.map(p=>p.y)),scale=max||1;
+  const observed=valid.filter(p=>p.x>=start&&p.x<=end),average=observed.length?observed.reduce((sum,p)=>sum+p.y/observed.length,0):null,kind=timed.some(p=>p.end>p.x)?'bin':'observation';
   const x=p=>12+(p.x-start)/Math.max(1,end-start)*576,y=p=>158-p.y/scale*142;
   let pen=false,path='';
   for(const p of timed){if(p.y==null||!Number.isFinite(p.y)){pen=false;continue;}path+=`${pen?'L':'M'}${x(p).toFixed(2)},${y(p).toFixed(2)} `;pen=true;}
   const date=stamp=>new Date(stamp*1000).toLocaleString(undefined,{month:'short',day:'numeric',...(end-start<=86400?{hour:'2-digit',minute:'2-digit'}:{}),timeZone:'UTC'});
   const dots=valid.map(p=>{const dot=`<circle cx="${x(p)}" cy="${y(p)}" r="4" fill="${color}" class="ex-chart-point"><title>${escape(new Date(p.x*1000).toISOString())}: ${escape(plotNumber(p.y))} ${escape(unit)}</title></circle>`;return options.clickable&&p.end>p.timestamp?`<a href="${escape(route('transactions',undefined,{since:p.timestamp,until:p.end}))}" aria-label="View transactions from ${escape(new Date(p.x*1000).toISOString())}">${dot}</a>`:dot;}).join('');
-  const model={points:timed.map(p=>({timestamp:p.x,end:p.end,value:p.y})),start,end,label,unit,color,clickable:!!options.clickable};
+  const model={points:timed.map(p=>({timestamp:p.x,end:p.end,value:p.y})),start,end,label,unit,color,clickable:!!options.clickable,average,kind};
   return `<div class="ex-chart" data-chart="${escape(JSON.stringify(model))}"><div class="ex-plot"><div class="ex-y-axis"><span>${escape(plotNumber(max))}</span><span>${escape(plotNumber(max/2))}</span><span>0</span></div><svg viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="${escape(label)}"><title>${escape(label)} · UTC time scale · ${escape(unit)}</title>${[16,87,158].map(yy=>`<line x1="12" x2="588" y1="${yy}" y2="${yy}" stroke="#263348" stroke-dasharray="3 5"/>`).join('')}<path data-chart-line d="${path}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${dots}</svg></div><div class="ex-time-axis"><span>${escape(date(start))}</span><span>${escape(date((start+end)/2))} · UTC</span><span>${escape(date(end))}</span></div><div class="ex-chart-labels"><span>Peak ${escape(plotNumber(max))} ${escape(unit)}</span><span>${valid.length} observations${options.clickable?' · select a point to inspect':''}</span></div></div>`;
 }
 
@@ -137,10 +138,20 @@ function adoption(data) {
 
 async function renderOverview(data) {
   const blockTrack = `<div class="ex-block-track">${data.blocks.map(block=>`<a class="ex-block-tile" style="--block-fill:${Math.min(100,100*block.vsize_bytes/(data.stats.active_block_limit_vbytes||1000000))}%" href="${escape(route("block",block.height))}" title="Mined ${escape(new Date(block.timestamp*1000).toLocaleString())}"><span class="ex-block-age">${age(block.timestamp)}</span><strong>#${number(block.height)}</strong><span>${bytes(block.vsize_bytes)} vsize</span><span>${number(block.transaction_count)} ${block.transaction_count===1?"transaction":"transactions"}</span><small>${atoms(block.fees_total_atoms)} ATHO fees</small></a>`).join("")}</div>`;
-  return `<section class="ex-chain-section"><div class="ex-panel-head"><h2>Latest blocks</h2><a href="?view=blocks">Block history</a></div>${blockTrack}</section>`+networkMetrics(data)+
+  return `<section class="ex-chain-section"><div class="ex-panel-head"><h2>Latest blocks</h2><div class="ex-timeline-controls"><button type="button" data-timeline-scroll="-1" aria-label="Scroll to newer blocks">Newer</button><button type="button" data-timeline-scroll="1" aria-label="Scroll to older blocks">Older</button><a href="?view=blocks">Block history</a></div></div>${blockTrack}<p class="ex-timeline-hint">Swipe or drag to explore · older blocks to the right</p></section>`+networkHealth(data)+networkMetrics(data)+milestonePanel(data)+
     panel("Mempool",mempoolMap(data.mempool,data.stats),'<a href="?view=mempool">Pending transactions</a>')+
     `<div class="ex-overview-flow">${panel("Transaction activity · 7 days",chart(data.activity.points,"transactions","Indexed transactions","tx",undefined,{start:data.activity.start,end:data.activity.end,clickable:true}),'<a href="?view=transactions">Browse history</a>',"Hourly UTC bins · select a point to inspect")}${panel("Signature profiles",adoption(data.analytics),'<a href="/docs#cryptography">About profiles</a>')}</div>`+
     panel("Recent transactions",txRows(data.recent.items),'<a href="?view=transactions">Last 7 days →</a>',"Mining rewards and payments · output values include change");
+}
+
+function networkHealth(data){
+  const s=data.status,a=data.analytics,peers=Number(s.peer_count),lag=Math.max(0,s.height-(a.height??s.height)),attention=!s.chain_synced||!s.safe_to_serve||lag>0||a.error||peers===0||s.pruning?.healthy===false;
+  return `<section class="ex-health${attention?' is-attention':''}" aria-label="Network health summary" title="Observed through this explorer, not a network-wide availability guarantee"><strong>Network health</strong><span>${s.chain_synced&&s.safe_to_serve?'Chain synced':'Chain syncing'}</span><span>${a.error?'Index paused':lag?`Index ${number(lag)} blocks behind`:'Index current'}</span><span>${Number.isFinite(peers)?`${number(peers)} connected peers`:'Peers not reported'}</span><a href="?view=network">Details</a></section>`;
+}
+function milestonePanel(data){
+  const height=Number(data.status.height),threshold=height>=1?10**Math.floor(Math.log10(height)):0;
+  if(!threshold)return '';
+  return `<section class="ex-milestone"><div><span>Network milestone · Testnet</span><strong>Block #${number(threshold)} reached</strong><small>Observed at height ${number(height)} · dated snapshot, not a live status card</small></div><button type="button" class="ex-control" data-share-milestone="${threshold}">Share milestone</button></section>`;
 }
 
 async function renderBlock(id,page,data) {
@@ -284,6 +295,7 @@ async function refresh(force=false) {
     container.dataset.viewKey=viewKey;
     container.querySelectorAll('.ex-scroll,.ex-block-track').forEach((node,index)=>{if(scrolls[index])node.scrollLeft=scrolls[index];});
     const status=data.status, analytics=data.analytics;
+    lastSuccessAt=Date.now();showFreshness(false);
     const live=status.chain_synced&&status.safe_to_serve;
     document.getElementById("connection-status").className=`ex-live ${live?"is-live":""}`;
     document.querySelector("#connection-status span").textContent=live?`Connected · #${number(status.height)}`:`Syncing · #${number(status.height)}`;
@@ -297,11 +309,13 @@ async function refresh(force=false) {
     if(token!==generation) return;
     const missing=['not_found','history_unavailable','transaction_not_canonical'].includes(error.code);
     if(!missing&&container.dataset.viewKey===`${state.view}:${state.id}:${state.page}`){
+      showFreshness(true,error.message);
       document.getElementById('network-notice').textContent=`Update delayed: ${error.message} Displayed data is from the last successful lookup.`;
       document.getElementById('network-notice').classList.add('is-warning');
       return;
     }
     document.getElementById("connection-status").className="ex-live is-offline";
+    if(!missing)showFreshness(true,error.message);
     document.querySelector("#connection-status span").textContent=missing?'Record unavailable':'Lookup unavailable';
     delete container.dataset.viewKey;
     container.innerHTML=panel("Explorer connection",`<div class="ex-error"><h2>We couldn’t load this view.</h2><p>${escape(error.name==="TypeError"?"The explorer node could not be reached. Check your connection and try again.":error.message)}</p>${location.hostname==="127.0.0.1"||location.hostname==="localhost"?'<p>Local preview needs its private connection. Run <code>bash scripts/preview_explorer.sh</code> in the website folder and keep that terminal open.</p>':""}<button class="ex-control" data-retry>Try again</button></div>`);
@@ -369,6 +383,7 @@ function mountContent(container,html,key){
   requestAnimationFrame(()=>requestAnimationFrame(()=>updates.forEach(update=>update())));
 }
 function addChartControls(container){
+  setupTimeline(container.querySelector('.ex-block-track'));
   for(const chart of container.querySelectorAll('.ex-chart[data-chart]'))setupInlineScrubber(chart);
   for(const section of container.querySelectorAll('.ex-panel')){
     if(!section.querySelector('.ex-chart,.ex-chart-empty,.ex-donut,.ex-segment,.ex-transaction-map'))continue;
@@ -381,6 +396,7 @@ function addChartControls(container){
 function setupInlineScrubber(root){
   const model=JSON.parse(root.dataset.chart),points=model.points.filter(p=>p.value!=null&&Number.isFinite(p.value)),plot=root.querySelector('.ex-plot'),svg=plot?.querySelector('svg');
   if(!svg||!points.length||root.dataset.scrubReady)return;
+  addChartSummary(root,model);
   root.dataset.scrubReady='true';root.classList.add('ex-scrubbable');
   plot.tabIndex=0;plot.setAttribute('role','group');plot.setAttribute('aria-label',`${model.label}. Slide to inspect values. Left and right select points.`);
   const readout=document.createElement('div');readout.className='ex-scrub-readout';readout.textContent='Slide or move over the chart to inspect values.';readout.setAttribute('aria-live','off');root.append(readout);
@@ -447,6 +463,7 @@ function setupChartExplorer(root){
   function draw(){
     const shown=model.points.filter(p=>p.timestamp>=start&&p.timestamp<=end);
     stage.innerHTML=chart(shown,'value',model.label,model.unit,model.color,{start,end});
+    const inner=stage.querySelector('.ex-chart');if(inner?.dataset.chart)addChartSummary(inner,JSON.parse(inner.dataset.chart));
     stage.querySelector('.ex-chart')?.removeAttribute('data-chart');
     root.querySelector('[data-zoom-level]').textContent=`${number(full/(end-start))}×`;
     root.querySelector('[data-zoom="out"]').disabled=end-start>=full-.01;
@@ -479,6 +496,70 @@ function setupChartExplorer(root){
   draw();
 }
 function navigate(href) {document.querySelector('.ex-chart-dialog')?.close();const url=new URL(href,location.href);if(config.network!=="testnet")url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"auto"});}
+function addChartSummary(root,model){
+  if(root.querySelector(':scope>.ex-chart-summary'))return;
+  const date=stamp=>new Date(stamp*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  root.insertAdjacentHTML('afterbegin',`<div class="ex-chart-summary"><span title="Arithmetic mean of observed ${model.kind==='bin'?'bins':'points'} in the displayed range. Missing values excluded; observed zeroes included. Partial bins are not extrapolated.">Avg <strong>${model.average==null?'—':escape(plotNumber(model.average))} ${escape(model.unit)}</strong> / ${model.kind||'observation'}</span><span>${escape(date(model.start))} – ${escape(date(model.end))} · UTC</span></div>`);
+}
+function showFreshness(stale,reason=''){
+  const banner=document.getElementById('data-freshness');if(!banner)return;
+  banner.hidden=!stale;
+  if(stale){
+    banner.innerHTML=`<div><strong>${lastSuccessAt?'Stale data — live updates interrupted':'Live data unavailable'}</strong><p>${lastSuccessAt?`Last loaded ${escape(new Date(lastSuccessAt).toLocaleString())}. Figures may be out of date. `:''}${escape(reason)} Automatic retry is enabled.</p></div><button type="button" class="ex-control" data-retry>Retry now</button>`;
+    document.getElementById('connection-status').className='ex-live is-offline';document.querySelector('#connection-status span').textContent='Updates interrupted';
+  }
+  document.querySelectorAll('[data-share-milestone]').forEach(button=>button.disabled=stale);
+  document.querySelector('.ex-health')?.classList.toggle('is-stale',stale);
+}
+function setupTimeline(track){
+  if(!track||track.dataset.dragReady)return;track.dataset.dragReady='true';track.tabIndex=0;track.setAttribute('role','region');track.setAttribute('aria-label','Latest blocks. Swipe, drag or use left and right keys to scroll.');
+  let drag=null,moved=false;
+  track.addEventListener('pointerdown',event=>{if(event.pointerType!=='mouse'||event.button!==0)return;drag={id:event.pointerId,x:event.clientX,left:track.scrollLeft};moved=false;});
+  track.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;const dx=event.clientX-drag.x;if(Math.abs(dx)>5){moved=true;if(!track.hasPointerCapture(event.pointerId))track.setPointerCapture(event.pointerId);track.classList.add('is-dragging');track.dataset.chartActive='true';track.scrollLeft=drag.left-dx;}});
+  function finish(event){if(!drag||event.pointerId!==drag.id)return;drag=null;track.classList.remove('is-dragging');delete track.dataset.chartActive;if(track.hasPointerCapture(event.pointerId))track.releasePointerCapture(event.pointerId);}
+  track.addEventListener('pointerup',finish);track.addEventListener('pointercancel',finish);track.addEventListener('lostpointercapture',finish);
+  track.addEventListener('dragstart',event=>event.preventDefault());
+  track.addEventListener('click',event=>{if(moved){event.preventDefault();event.stopPropagation();}},{capture:true});
+  track.addEventListener('keydown',event=>{if(event.target!==track||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const left=event.key==='Home'?0:event.key==='End'?track.scrollWidth:track.scrollLeft+(event.key==='ArrowRight'?1:-1)*180;track.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
+}
+async function shareMilestone(button){
+  if(!dashboard||button.disabled)return;
+  const milestone=Number(button.dataset.shareMilestone),height=Number(dashboard.status.height);
+  if(!Number.isSafeInteger(milestone)||milestone<1||milestone>height)return;
+  const observed=new Date(lastSuccessAt||Date.now()),url=`https://atho.io/explore/?view=block&id=${milestone}`,title=`Atho Testnet · Block #${number(milestone)} reached`;
+  const dialog=document.createElement('dialog');dialog.className='ex-chart-dialog ex-milestone-dialog';dialog.setAttribute('aria-label','Share network milestone');
+  dialog.innerHTML='<div class="ex-dialog-head"><h2>Share network milestone</h2><button type="button" class="ex-control" data-close-milestone>Close</button></div><div class="ex-milestone-body"><canvas width="1200" height="630" role="img" aria-label="Dated Atho testnet block milestone graphic"></canvas><p>This image is a dated snapshot. Test coins have no monetary value.</p><div class="ex-actions"><button type="button" class="ex-control" data-milestone-share>Share</button><button type="button" class="ex-control" data-milestone-download>Download image</button><button type="button" class="ex-control" data-milestone-link>Copy link</button></div></div>';
+  const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,1200,630);gradient.addColorStop(0,'#03070e');gradient.addColorStop(1,'#082840');ctx.fillStyle=gradient;ctx.fillRect(0,0,1200,630);
+  ctx.strokeStyle='#15374e';ctx.lineWidth=1;for(let x=750;x<1200;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,630);ctx.stroke();}
+  ctx.fillStyle='#008dff';ctx.fillRect(64,180,56,5);ctx.font='bold 32px Arial';ctx.fillStyle='#edf7ff';ctx.fillText('ATHO / EXPLORER',64,92);
+  ctx.font='22px Arial';ctx.fillStyle='#7abff0';ctx.fillText('NETWORK MILESTONE · TESTNET',64,151);
+  ctx.fillStyle='#fff';ctx.font='bold 76px Arial';ctx.fillText(`Block #${number(milestone)}`,64,290);ctx.font='34px Arial';ctx.fillStyle='#bbddf4';ctx.fillText('reached on Atho Testnet',64,348);
+  ctx.font='24px Arial';ctx.fillStyle='#b2c9dc';ctx.fillText(`Observed at height ${number(height)}`,64,424);ctx.fillText(observed.toISOString().replace('T',' ').slice(0,19)+' UTC',64,466);
+  ctx.font='20px Arial';ctx.fillStyle='#93acc1';ctx.fillText('Dated snapshot · Test coins have no monetary value',64,550);ctx.fillStyle='#70bfff';ctx.fillText('atho.io/explore',64,590);
+  ctx.strokeStyle='#268dd3';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.strokeRect(945+i*30,216-i*28,116,116);}
+  let snapshotBlob=null;
+  for(const action of dialog.querySelectorAll('[data-milestone-share],[data-milestone-download]'))action.disabled=true;
+  canvas.toBlob(blob=>{snapshotBlob=blob;if(blob)for(const action of dialog.querySelectorAll('[data-milestone-share],[data-milestone-download]'))action.disabled=false;},'image/png');
+  dialog.addEventListener('close',()=>{document.body.classList.remove('ex-chart-open');dialog.remove();if(button.isConnected)button.focus();},{once:true});
+  dialog.querySelector('[data-close-milestone]').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',async event=>{
+    const action=event.target.closest('[data-milestone-share],[data-milestone-download],[data-milestone-link]');if(!action)return;
+    action.disabled=true;
+    try{
+      if(action.hasAttribute('data-milestone-link')){await navigator.clipboard.writeText(url);toast('Milestone link copied');return;}
+      const blob=snapshotBlob;if(!blob)throw new Error('Image could not be created.');
+      if(action.hasAttribute('data-milestone-download')){
+        const objectURL=URL.createObjectURL(blob),link=document.createElement('a');link.href=objectURL;link.download=`atho-testnet-block-${milestone}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(objectURL),1000);return;
+      }
+      const file=new File([blob],`atho-testnet-block-${milestone}.png`,{type:'image/png'});
+      if(navigator.canShare?.({files:[file]}))await navigator.share({title,text:`${title}. Snapshot ${observed.toISOString()}. ${url}`,files:[file]});
+      else if(navigator.share)await navigator.share({title,text:`${title}. Snapshot ${observed.toISOString()}.`,url});
+      else{await navigator.clipboard.writeText(url);toast('Link copied. Use Download image to save the graphic.');}
+    }catch(error){if(error.name!=='AbortError')toast('Sharing unavailable. Try Download image or Copy link.');}finally{action.disabled=false;}
+  });
+  document.body.append(dialog);document.body.classList.add('ex-chart-open');dialog.showModal();
+}
 function toast(message){const node=document.getElementById("explorer-toast");node.textContent=message;node.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.hidden=true,2200);}
 
 if(typeof document!=="undefined") {
@@ -492,6 +573,8 @@ if(typeof document!=="undefined") {
     const anchor=event.target.closest('a[href^="?view="]');
     if(anchor&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();if(anchor.getAttribute("aria-disabled")!=="true")navigate(anchor.getAttribute("href"));return;}
     const button=event.target.closest("button");if(!button)return;
+    if(button.hasAttribute('data-share-milestone'))return shareMilestone(button);
+    if(button.hasAttribute('data-timeline-scroll')){const track=document.querySelector('.ex-block-track');track?.scrollBy({left:Number(button.dataset.timelineScroll)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}
     if(button.hasAttribute('data-map-scale')){
       const mode=button.dataset.mapScale;if(!['fit','block'].includes(mode)||!dashboard)return;
       mempoolScale=mode;
@@ -505,7 +588,9 @@ if(typeof document!=="undefined") {
     if(button.hasAttribute("data-json")){button.disabled=true;try{const value=await api(button.dataset.json);const pre=document.createElement("pre");pre.className="ex-code";pre.textContent=JSON.stringify(value,null,2);button.closest(".ex-panel").append(pre);button.remove();}catch(error){toast(error.message);button.disabled=false;}}
   });
   window.addEventListener("popstate",()=>refresh(true));
+  window.addEventListener('offline',()=>showFreshness(true,'Your internet connection is offline.'));
+  window.addEventListener('online',()=>refresh(true));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
-  setInterval(()=>refresh(),config.refreshMs);
+  setInterval(()=>{if(config.available&&current?.view!=='api'&&lastSuccessAt&&Date.now()-lastSuccessAt>30000&&!document.hidden&&!document.querySelector('.ex-chart-dialog[open]'))showFreshness(true,'No successful update in the last 30 seconds.');refresh();},config.refreshMs);
   refresh();
 }
