@@ -74,7 +74,7 @@ def main():
         assert 'Connected' in page.locator('#connection-status').inner_text()
         # Missing observations do not become zeroes; explicit zeroes count.
         summary=page.evaluate("""async()=>{
-          const {chart}=await import('/assets/js/explorer.mjs?v=20261219');
+          const {chart}=await import(document.querySelector('script[type=module]').src);
           const e=document.createElement('div');e.innerHTML=chart([{timestamp:1,value:0},{timestamp:2,value:null},{timestamp:3,value:6},{timestamp:4,value:100}],'value','Test','u',undefined,{start:1,end:3});
           return JSON.parse(e.querySelector('[data-chart]').dataset.chart).average;
         }""")

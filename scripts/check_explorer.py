@@ -207,7 +207,7 @@ def main():
         }""")
         assert math
         chart_checks=page.evaluate("""async()=>{
-          const {chart}=await import('/assets/js/explorer.mjs?v=20261219');
+          const {chart}=await import(document.querySelector('script[type=module]').src);
           const holder=document.createElement('div');holder.innerHTML=chart([{timestamp:100,transactions:1},{timestamp:101,transactions:2},{timestamp:110,transactions:3}],'transactions','Test','tx');
           const xs=[...holder.querySelectorAll('circle')].map(c=>Number(c.getAttribute('cx')));
           if(Math.abs((xs[2]-xs[1])/(xs[1]-xs[0])-9)>1e-8)throw Error('time scaling');

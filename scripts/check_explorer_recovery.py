@@ -34,18 +34,18 @@ def main():
         # One bounded retry for a temporary failure; no retry for a genuine 404.
         faults['/status']=[503]
         before=calls['/status']
-        assert page.evaluate("async()=>{const m=await import('/assets/js/explorer.mjs?v=20261219');return (await m.api('/status?retry=1',0)).height;}")==120
+        assert page.evaluate("async()=>{const m=await import(document.querySelector('script[type=module]').src);return (await m.api('/status?retry=1',0)).height;}")==120
         assert calls['/status']==before+2
         faults['/status']=[404]
         before=calls['/status']
-        code=page.evaluate("async()=>{const m=await import('/assets/js/explorer.mjs?v=20261219');try{await m.api('/status?missing=1',0)}catch(e){return e.code}}")
+        code=page.evaluate("async()=>{const m=await import(document.querySelector('script[type=module]').src);try{await m.api('/status?missing=1',0)}catch(e){return e.code}}")
         assert code=='not_found' and calls['/status']==before+1
         oversized=[]
         def huge(route):
             oversized.append(1)
             route.fulfill(content_type='application/json',body=' '*(4*1024*1024)+'x')
         page.route('**/api/v1/status?oversize=1',huge)
-        code=page.evaluate("async()=>{const m=await import('/assets/js/explorer.mjs?v=20261219');try{await m.api('/status?oversize=1',0)}catch(e){return e.code}}")
+        code=page.evaluate("async()=>{const m=await import(document.querySelector('script[type=module]').src);try{await m.api('/status?oversize=1',0)}catch(e){return e.code}}")
         assert code=='response_too_large' and len(oversized)==1
         # A failed background refresh keeps its last successful data, marked stale.
         faults['/block/height/120/summary']=[503,503]
