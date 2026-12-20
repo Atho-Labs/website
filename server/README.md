@@ -145,6 +145,16 @@ colors. The Network view presents chain identity and chain-derived metrics,
 not the explorer host's uptime, software, peer counts or operational status.
 It no longer requests peer telemetry to render that view. Backend monitoring
 and public API contracts are unchanged; delayed-data warnings remain visible.
+Block details include a mining-reward panel with clickable/copyable on-chain
+recipients, the actual coinbase output total, included transaction fees and
+transaction count. This does not identify or authenticate a miner/pool operator.
+Reward output reads are bounded to 25; split rewards link to the paged transaction
+for more. Later block transaction pages fetch just the first transaction to
+locate the reward. Failed optional output reads do not hide the block summary;
+genesis and non-address outputs are labeled without inventing an address.
+Before analytics enrichment, a complete bounded reward-output page can supply
+the payout total through exact integer-atom addition; partial output pages are
+never presented as the total, and unsafe numeric amounts are not rounded.
 Mempool fee colors use fixed bands (≤1, >1–2, >2–5, >5–10, >10 atoms/vB),
 shared with the visible legend. Color does not promise mining priority. The
 top-aligned summary distinguishes whole-pool totals from shown-sample statistics.
@@ -188,6 +198,7 @@ python3 scripts/check_explorer.py
 python3 scripts/check_explorer_recovery.py
 python3 scripts/check_explorer_refinements.py
 python3 scripts/check_explorer_chart_gestures.py
+python3 scripts/check_explorer_block_rewards.py
 python3 scripts/check_live_explorer.py
 python3 scripts/check_public_site.py --base http://127.0.0.1:8082
 bash scripts/build_ionos_bundle.sh

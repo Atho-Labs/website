@@ -146,15 +146,39 @@ async function renderOverview(data) {
     panel("Recent transactions",txRows(data.recent.items),'<a href="?view=transactions">Last 7 days →</a>',"Mining rewards and payments · output values include change");
 }
 
+async function blockRewardSummary(block,txs,page,base) {
+  let rewardTx=null,outputs=null,unavailable=false;
+  try {
+    const first=page===0?txs:await api(base+'/transactions?limit=1&offset=0');
+    if(first.block_hash&&first.block_hash!==block.hash)throw new Error('Block changed');
+    rewardTx=first.transactions.find(tx=>tx.is_coinbase)||null;
+    if(rewardTx){
+      outputs=await api(`/tx/${rewardTx.txid}/outputs?limit=25&offset=0`);
+      if(outputs.txid&&outputs.txid!==rewardTx.txid)throw new Error('Reward transaction changed');
+    }
+  } catch {outputs=null;unavailable=true;}
+  const recipients=outputs?.items||[],total=outputs?.total??rewardTx?.output_count;
+  // A newly mined block may precede analytics enrichment. Sum only a complete
+  // bounded output page, in integer atoms, rather than waiting for the index.
+  if(rewardTx&&rewardTx.value_atoms==null&&outputs&&!outputs.has_more&&Number(total)===recipients.length){
+    try {rewardTx={...rewardTx,value_atoms:recipients.reduce((sum,output)=>{if(output.value_atoms==null||(typeof output.value_atoms==='number'&&!Number.isSafeInteger(output.value_atoms)))throw new Error('Unknown amount');return sum+BigInt(output.value_atoms);},0n).toString()};}catch{}
+  }
+  const fallback=rewardTx?.first_address?`<div class="ex-reward-recipient"><span>${rewardTx.output_count===1?'Mining reward address':'First mining reward address'}</span><div class="ex-hash">${link('address',rewardTx.first_address,rewardTx.first_address)}</div></div>`:'';
+  const addresses=recipients.length?recipients.map(output=>`<div class="ex-reward-recipient"><span>${total===1?'Mining reward address':`Reward output #${number(output.index)}`}</span><div class="ex-hash">${output.address_hint?link('address',output.address_hint,output.address_hint):'<span class="ex-muted">Non-address reward output</span>'}</div>${total!==1?`<strong>${amount(output.value_atoms)} ATHO</strong>`:''}</div>`).join(''):fallback||`<p class="ex-reward-unavailable">${block.height===0&&!unavailable?'Genesis anchor · no ordinary mining reward.':'Reward recipient details are temporarily unavailable.'}</p>`;
+  return panel('Mining reward',`<div class="ex-reward-summary"><div class="ex-reward-recipients">${addresses}</div><div class="ex-reward-facts"><div><span>Reward paid</span><strong>${amount(rewardTx?.value_atoms)} ATHO</strong><small>Total reward outputs, including any collected fees</small></div><div><span>Transaction fees</span><strong>${amount(block.fees_total_atoms,'fee')} ATHO</strong><small>Fees from payments included in this block</small></div><div><span>Transactions</span><strong>${number(block.transaction_count)}</strong><small>Includes the mining reward transaction</small></div></div></div>${unavailable&&rewardTx?'<p class="ex-note">Reward output details are temporarily unavailable; the block summary remains available.</p>':''}${outputs?.has_more?`<p class="ex-note">Showing ${number(recipients.length)} of ${number(total)} reward outputs. Open the reward transaction for the remaining outputs.</p>`:''}`,rewardTx?link('tx',rewardTx.txid,'Reward transaction'):'','On-chain reward recipients, not a verified miner or pool identity.');
+}
+
 async function renderBlock(id,page,data) {
   if (!/^(?:[0-9]{1,12}|[0-9a-fA-F]{96})$/.test(id || "")) throw new Error("Enter a valid block height or 96-character block hash.");
   const type = /^[0-9]+$/.test(id) ? "height":"hash";
   const base = `/block/${type}/${id}`;
   const [block,txs] = await Promise.all([api(base+"/summary"),api(base+`/transactions?limit=25&offset=${page*25}`)]);
+  const reward=await blockRewardSummary(block,txs,page,base);
   const h = block.header || {}, confirmations = Math.max(0,data.status.height-block.height+1);
   return `<div class="ex-block-detail"><div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
+    reward+
     panel("Block details",details([["Block hash",identifier('block',block.hash),true],["Confirmations",number(confirmations)], ["Time on your device",time(block.timestamp)],
-      ["Transactions",number(block.transaction_count)],["Fees",`${amount(block.fees_total_atoms,'fee')} ATHO`],["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
+      ["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
       ["Previous block",link("block",block.previous_block_hash,short(block.previous_block_hash)),true],["Merkle root",`<span class="ex-hash">${escape(h.merkle_root)}</span>`,true],["Witness root",`<span class="ex-hash">${escape(h.witness_root)}</span>`,true],["Difficulty target",`<span class="ex-hash">${escape(h.difficulty_target)}</span>`,true],["Nonce",escape(h.nonce)]])+`<div class="ex-actions">${block.height>0?`<a class="ex-control" href="${route("block",block.height-1)}">Previous block</a>`:""}${block.height<data.status.height?`<a class="ex-control" href="${route("block",block.height+1)}">Next block</a>`:""}<button class="ex-control" data-json="${escape(base+'/summary')}">View JSON</button></div>`)+
     panel("Transactions in this block",txRows(txs.transactions.map(tx=>({...tx,timestamp:block.timestamp})))+pager("block",page,txs.has_more,id))+`</div>`;
 }
