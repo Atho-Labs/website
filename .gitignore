@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 ionos-upload/
 assets/docs/
+webwallet/engine/target/

@@ -6,6 +6,15 @@
         -Server
     }
     @api path /api/v1/*
+    handle /wallet-api/* {
+        reverse_proxy 127.0.0.1:8091 {
+            header_up Host 127.0.0.1:8091
+            transport http {
+                dial_timeout 3s
+                response_header_timeout 100s
+            }
+        }
+    }
     handle @api {
         reverse_proxy 127.0.0.1:8090 {
             transport http {

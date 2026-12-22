@@ -1,0 +1,238 @@
+# Atho web wallet — Beta v0.01
+
+Browser UI release: **Beta v0.01**. This is separate from the node/protocol
+version. Diagnostic exports include this public UI version, but no wallet
+identifiers or secrets. Wallet-picker regressions include switching between two
+wallets and confirming that optional status elements never render as `null`.
+
+Open `http://127.0.0.1:8083/webwallet/` after running:
+
+```sh
+python3 server/web_wallet_preview.py
+```
+
+This preview uses the mobile wallet's fixed testnet bootstrap API at
+`http://3.148.250.86`, its two HTTPS DNS endpoints, and the local loopback node
+as a last fallback. Healthy upstream HTTP connections are reused exclusively;
+failed endpoints cool down before retry. No arbitrary browser-selected proxy
+hosts are accepted. Force local-only operation with
+`python3 server/web_wallet_preview.py --testnet http://127.0.0.1:8080`.
+The explicit AWS testnet bootstrap currently uses HTTP on the gateway-to-server
+leg, like the mobile app: public address queries have no transport confidentiality
+on that leg. TLS checks are never disabled for HTTPS endpoints. Wallet secrets
+stay in the browser. Mainnet deployment needs working authenticated HTTPS
+upstreams. The separate Explorer gateway is not modified to permit wallet writes.
+Mainnet remains a separate, unconfigured connection: it never falls back to
+testnet. No deployment or Git push is performed by these scripts.
+
+## Included
+
+### Hosted testnet gateway
+
+On `atho.io` and `www.atho.io`, transport uses the fixed HTTPS origin
+`https://74-208-219-116.sslip.io/wallet-api`. Other local preview origins retain
+the same-origin preview route. The production API-only service binds loopback
+8091 behind Caddy and forwards only allowlisted requests to the VPS's loopback
+testnet node on 8080. No public cleartext upstream is used by this service.
+Explicit CORS allows the two Atho website origins; other origins cannot submit
+POST requests. There is no server key storage, signing or administrative API.
+Admission is conservatively bounded to four concurrent upstream calls and
+40 requests/second shared across this gateway; this is not an unlimited-load SLA.
+The public node RPC and raw HTTP listener remain loopback-only. Mainnet has no
+configured upstream and fails closed. `scripts/check_public_wallet_api.py`
+checks HTTPS, network identity, capability and rejection boundaries without
+broadcasting any transaction. A funded end-to-end send remains a release check.
+
+The social card is `assets/media/webwallet-share-card-v001.png`, linked in the
+page's Open Graph and X/Twitter tags. It is not used inside the wallet UI.
+
+- Create canonical 12-word Atho wallets; import 12-, 24- or 48-word recovery
+  phrases. An optional original seed passphrase is distinct from the vault password.
+- Both Lattice/Falcon-512 and Hash/SLH-DSA-SHAKE-128s ownership profiles, using
+  the canonical Rust wallet compiled to WASM, not a JavaScript crypto port.
+- A recovery-word confirmation quiz before a newly created wallet is saved.
+- Encrypted IndexedDB storage and downloadable encrypted backups. Argon2id
+  v19 uses 64 MiB, three passes and one lane; AES-256-GCM uses a fresh OS-backed
+  nonce and authenticates wallet/network/KDF metadata. Minimum password length
+  is eight characters; recommend a substantially longer unique password.
+- Receive addresses, address checks, payment URIs, logo-free high-error-
+  correction QR codes, 1200px PNG saving, native sharing where supported,
+  clipboard fallback and on-demand camera scanning where BarcodeDetector is
+  available. Unsupported browsers can paste an address instead.
+- Amount-first Send, exact eight-decimal integer arithmetic, Max with fees
+  included, explicit recipient/fee/debit review, and automatic profile-aware
+  partitioning. Each individual transaction remains single-profile.
+- Signed parts stay below 60,000 raw bytes to fit the public API's 128 KiB JSON
+  request cap, without changing consensus transaction/block limits. At most
+  32 independent parts are allowed per payment. Multi-part sends are not atomic.
+- A signed encrypted outbox and updated change counters are committed in one
+  IndexedDB transaction **before** any broadcast. Retry checks transaction IDs
+  and reuses the same signed bytes rather than creating a replacement payment.
+- Exclusive cross-tab signing locks, inactivity locking, one-minute background
+  locking, reauthentication for secret reveal/password changes and separate
+  network-scoped vaults. Public header/proof caches contain no keys.
+
+## Address limits and balance coverage
+
+New receive and change addresses are capped at index 99 **per profile and
+branch**. Recovery lookup/scans may inspect indexes 0–4999 without raising that
+generation cap. New wallets begin with just index 0 per profile; imported wallets
+start with a five-address gap on receive and change branches for their selected
+profiles. Activity expands discovery as needed. Settings offers bounded recovery
+scans. Displayed balances cover discovered/scanned addresses, not an impossible
+guarantee of all undiscovered higher indexes in an arbitrary native wallet.
+Recovered high-index outputs can be spent if the wallet can construct a valid
+payment within its browser inventory, part and change-generation limits.
+
+Browser bounds: 250,000 headers, 4096 unspent outputs/history candidates,
+32 MiB in-memory transaction proofs and an 8 MiB/128-entry persisted public
+proof cache. Use a native wallet for inventories beyond these bounds.
+The current preview header ceiling is roughly 101 days at the 35-second target.
+Long-chain storage/checkpoint design needs further work before this preview
+can serve as a permanent, unrestricted browser-wallet release.
+
+## What the light client verifies
+
+The engine anchors each network to the core's hard-coded genesis. It verifies
+canonical headers, parent links, height, network identity, versions, founder
+commitments, timestamps, target transitions, proof of work and cumulative work.
+Confirmed outputs require transaction **and witness** Merkle inclusion proofs
+against those headers. Owner scripts and exact amounts must match the proved
+transaction. Core maturity rules and a six-confirmation wallet spending policy
+are applied locally. Pending history is indexed endpoint information and is
+not presented as verified spendable balance.
+
+An inclusion proof does **not** prove an output remains unspent. Current UTXO
+state, complete history, mempool state and availability still depend on the
+configured endpoint. Failover improves availability; it is not independent
+quorum verification of unspent state or history completeness. The UI
+discloses these trust limits. Stale/unavailable/wrong-network responses pause
+sending; they do not fall back to unverified balances.
+
+## Browser security boundaries
+
+Secrets remain in the browser, with signing/KDF work isolated in a worker.
+Public network requests contain addresses, snapshot tokens, outpoints or signed
+transactions, never recovery words/passwords/private keys. No third-party
+scripts, fonts, analytics or remote cryptographic services are used.
+
+The preview server applies a restrictive CSP, no framing, no-referrer,
+no-store, same-origin resource/opener policies and an explicit allowlist of
+public-data and signed-relay routes. Its loopback upstream is fixed by the
+operator. Administrative, mining and arbitrary RPC routes are not proxied.
+Requests/responses, concurrency, batches and timeouts are bounded; address and
+payment request logs are disabled.
+
+These controls do not protect an unlocked wallet from a compromised website,
+same-origin application, malicious extension, OS malware or hostile device.
+JavaScript/WASM memory cannot be guaranteed securely erased. Browser storage
+can be evicted. Keep an offline recovery phrase; use a verified native/offline
+or hardware-backed workflow for substantial holdings. Locking/closing a tab
+cannot retract a transaction already broadcast. A saved outbox can be resumed
+after unlocking; unsaved work is canceled rather than silently continued.
+
+## Rebuild and test
+
+The website and `Atho-Alpha-main` checkouts must be sibling directories.
+The core's `atho-wallet` native feature remains enabled by default; the browser
+build excludes native RPC, filesystem persistence and PSAT modules. Signing
+remains canonical and runs sequentially inside the browser worker, without
+requiring SharedArrayBuffer or weakening any algorithm/security parameters.
+
+```sh
+rustup target add wasm32-unknown-unknown
+# Install the CLI matching engine/Cargo.lock, currently 0.2.118.
+cargo install wasm-bindgen-cli --version 0.2.118 --locked
+nice -n 15 python3 scripts/build_web_wallet.py
+nice -n 15 cargo test --manifest-path webwallet/engine/Cargo.toml --locked -j1 --lib -- --test-threads=1
+python3 scripts/test_web_wallet_gateway.py
+# With a local preview already running, Playwright and Chrome installed:
+python3 scripts/check_web_wallet.py
+```
+
+The build records the core commit, dirty-worktree flag, toolchain version and
+SHA-256 hashes in `build-manifest.json`. These hashes identify artifacts; they
+are not a substitute for authenticated releases or an independent review.
+Keep build artifacts/current source together. Do not publish native sources,
+targets, development scripts or local server configuration as static assets.
+
+Local checks completed: 17 engine tests (including both-profile Max, an
+800-input Hash sweep, self-send/change accounting, at-rest round trips and
+generation/recovery boundaries), four gateway test groups, and four native
+wallet regression cases covering the transport cap, dust-boundary fees,
+both-profile sweeps and consensus validation of grouped signatures. Browser
+checks cover creation/confirmation, encrypted persistence, bad-password
+rejection, reopening, cross-tab exclusion, QR rendering and layouts at
+320/390/768/1440 pixels. The send-screen browser fixture tests UI behavior
+only; it is explicitly not a funded network-send test.
+
+## Remaining release checks
+
+Before exposing a live mainnet wallet:
+configure the separate mainnet gateway and repeat HTTPS/header checks,
+replace the preview's finite header-history ceiling with a reviewed long-chain
+storage design,
+review the full same-origin website boundary, authenticate the WASM/source
+release, independently review the implementation and exercise funded end-to-
+end sends on disposable testnet wallets across target browsers/devices. Test
+partial multi-part acceptance, offline/reconnect, quota failure and reorg
+recovery. Local unit/browser smoke tests do not certify production security.
+
+## Onboarding and interface
+
+The first visit offers Create or Import before any form. Creation is fixed to
+12 words and both profiles, with one initial receive address per profile and no
+pre-generated change addresses. Empty new wallets scan just those two public
+addresses; activity expands discovery as needed. Password protection is a separate
+step, followed by an enforced offline-backup quiz. Imports retain support for
+12/24/48 words and an optional original seed passphrase. Import scope can be both
+profiles, Lattice only, or Hash only, and is authenticated inside the encrypted
+payload. Older vaults without scope metadata remain dual-profile.
+
+Wallet avatars are deterministic SVG identicons derived only from the public
+local wallet ID. They require no image downloads or persistent bitmap cache.
+Diagnostics keeps at most five fixed event categories, selected network and UTC
+timestamps in tab memory. Copy/download is explicit; logs never include raw
+errors, wallet names/IDs, addresses, amounts, transaction IDs or secrets.
+
+Browser-selected native TCP peers are not supported: browser APIs cannot speak
+native Atho P2P. Keep node/bootstrap peers in the gateway's full-node configuration.
+The preview intentionally exposes neither arbitrary-host proxying nor node RPC
+password fields. A custom HTTPS/WSS gateway feature requires a separate transport,
+CORS/CSP, identity and credential design; it is not claimed to be implemented.
+
+## Connection resilience
+
+The gateway keeps a healthy upstream preferred, reuses bounded idle HTTP
+connections exclusively, and cools down failed, wrong-network or unsynchronized
+endpoints. An ambiguous broadcast is not automatically sent to another endpoint;
+the encrypted outbox must be reconciled by transaction ID. Read-only requests use
+bounded retries with jitter. Signed preflight/broadcast deadlines scale with raw
+transaction size, matching the mobile wallet's approach within the web size cap.
+
+Interrupted header downloads replay their verified, uncommitted prefix before
+resuming. Normal updates reuse the committed chain rather than starting over.
+Public QR formatting remains available while synchronization awaits network I/O.
+Background reads do not disable the whole interface. Foreground polling is eight
+seconds; outages back off to thirty seconds and hidden/offline tabs avoid polls.
+
+Green **Synced** means a complete fresh verified snapshot. **Reconnecting** retains
+the last verified balance and blocks sending. **Waiting for blocks** means the
+endpoint responded but its chain tip is older than the ten-minute safety window;
+it is not fixed by disabling certificate checks or weakening validation.
+
+Additional local regressions (no funded payments):
+
+```sh
+python3 scripts/test_wallet_network.py
+python3 scripts/check_wallet_transport.py
+python3 scripts/check_wallet_resume.py
+```
+
+The seven gateway resilience tests exercise failover, wrong-network rejection,
+unsynchronized endpoints, connection reuse, circuit cooldown, ambiguous broadcasts
+and fixed-host configuration. Browser transport fixtures cover bounded retry,
+abort normalization, invalid identities/JSON and response limits. The synthetic
+worker regression covers an interrupted header prefix and concurrent public QR;
+it is a control-flow fixture, not a substitute for native cryptographic tests.
+

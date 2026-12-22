@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030407">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Atho Web Wallet. Local keys, verified headers, and simple payments with both signature profiles.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="application-version" content="0.01">
+  <title>Atho Web Wallet · Beta v0.01</title>
+  <link rel="canonical" href="https://atho.io/webwallet/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Atho">
+  <meta property="og:url" content="https://atho.io/webwallet/">
+  <meta property="og:title" content="Atho Web Wallet · Beta v0.01">
+  <meta property="og:description" content="Your keys. Your Atho. A browser wallet with local signing and Lattice + Hash profiles.">
+  <meta property="og:image" content="https://atho.io/assets/media/webwallet-share-card-v001.png">
+  <meta property="og:image:secure_url" content="https://atho.io/assets/media/webwallet-share-card-v001.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1731">
+  <meta property="og:image:height" content="909">
+  <meta property="og:image:alt" content="Atho Web Wallet Beta v0.01. Your keys. Your Atho. Blue browser-wallet artwork on black.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Atho Web Wallet · Beta v0.01">
+  <meta name="twitter:description" content="Your keys. Your Atho. Local signing. Lattice + Hash profiles.">
+  <meta name="twitter:image" content="https://atho.io/assets/media/webwallet-share-card-v001.png">
+  <meta name="twitter:image:alt" content="Atho Web Wallet Beta v0.01. Your keys. Your Atho.">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="stylesheet" href="/webwallet/assets/wallet.css">
+  <link rel="stylesheet" href="/webwallet/assets/refinements.css">
+  <script type="module" src="/webwallet/assets/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to wallet</a>
+  <header class="app-header">
+    <a class="brand" href="/webwallet/" aria-label="Atho Web Wallet home"><img src="/assets/media/logo-mark-transparent.png" width="38" height="33" alt=""><strong>ATHO</strong><span class="brand-wallet">Web Wallet <small class="beta-chip">Beta <span class="wallet-version">v0.01</span></small></span></a>
+    <div class="header-actions"><label class="network-label"><span class="sr-only">Network</span><select id="network"><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select></label><a href="/explore/" id="explorer-link" class="text-link">Explorer</a><button id="lock" class="icon-button" aria-label="Lock wallet" title="Lock wallet" hidden></button></div>
+  </header>
+  <div id="network-banner" class="network-banner">Testnet · Test coins have no monetary value.</div>
+  <main id="app" tabindex="-1" class="shell"><section class="panel loading-state"><div class="spinner" aria-hidden="true"></div><h1>Opening your wallet</h1><p>Checking browser security and loading the local engine.</p></section></main>
+  <footer class="app-footer"><span>Atho · Your keys stay on this device</span><a href="/docs#web-wallet" target="_blank" rel="noopener noreferrer">Documentation</a><button id="security-link" class="link-button">Security &amp; privacy</button><button id="diagnostics-link" class="link-button">Diagnostics</button></footer>
+  <div id="notice" class="toast" role="status" hidden></div>
+  <div id="progress" class="work-status" role="status" hidden><div class="spinner" aria-hidden="true"></div><div><strong id="progress-title">Working locally</strong><span id="progress-detail">Please keep this tab open.</span><progress id="progress-meter"></progress></div></div>
+  <div id="idle-warning" class="idle-warning" role="status" hidden></div>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-heading"><h2 id="modal-title"></h2><button id="modal-close" class="icon-button" aria-label="Close dialog"></button></div><div id="modal-body"></div></dialog>
+  <noscript><p class="fatal">JavaScript and WebAssembly are required for local wallet signing. No wallet secrets are handled by the server.</p></noscript>
+</body>
+</html>

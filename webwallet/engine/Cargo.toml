@@ -1,0 +1,59 @@
+[package]
+name = "atho-web-wallet"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+atho-core = { path = "../../../Atho-Alpha-main/crates/atho-core" }
+atho-wallet = { path = "../../../Atho-Alpha-main/crates/atho-wallet", default-features = false }
+atho-crypto = { path = "../../../Atho-Alpha-main/crates/atho-crypto" }
+wasm-bindgen = "=0.2.118"
+getrandom = { version = "0.2", features = ["js"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "=1.0.157"
+hex = "0.4"
+num-bigint = "0.4"
+argon2 = { version = "=0.5.3", features = ["zeroize"] }
+aes-gcm = { version = "=0.10.3", features = ["zeroize"] }
+zeroize = { version = "1", features = ["zeroize_derive"] }
+qrcodegen = "=1.8.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.sha3]
+opt-level = 3
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.fips205]
+opt-level = 3
+[profile.dev.package.pbkdf2]
+opt-level = 3
+[profile.dev.package.hmac]
+opt-level = 3
+[profile.dev.package.digest]
+opt-level = 3
+[profile.dev.package.fn-dsa-sign]
+opt-level = 3
+[profile.dev.package.fn-dsa-comm]
+opt-level = 3
+[profile.dev.package.fn-dsa-kgen]
+opt-level = 3
+[profile.dev.package.atho-wallet]
+opt-level = 3
+[profile.dev.package.atho-crypto]
+opt-level = 3
+[profile.dev.package.keccak]
+opt-level = 3
+

@@ -220,6 +220,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid #
 /* Final shared polish: restrained surfaces, readable links and touch targets. */
 .home-explorer-link{gap:10px}
 .home-explorer-link>span{padding:3px 7px;border:1px solid #315778;border-radius:5px;color:#acd8ff;font-size:.72rem;line-height:1.5}
+.simple-hero .simple-actions .button{gap:10px;align-items:center;justify-content:center}
+.simple-hero .simple-actions .button>small{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:3px 7px;border:1px solid #315778;border-radius:5px;background:#07111a;color:#acd8ff;font-size:.72rem;font-weight:600;line-height:1.5;letter-spacing:normal;white-space:nowrap}
 .project-facts dd a{color:#a6d3ff;text-decoration:none;text-underline-offset:4px}
 .project-facts dd a:hover{text-decoration:underline;color:#e0f0ff}
 .simple-link-list a,.page-card,.network-card,.status-summary-grid article{transition:border-color .18s ease,background-color .18s ease}

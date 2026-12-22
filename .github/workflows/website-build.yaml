@@ -30,6 +30,12 @@ jobs:
       - name: Test read-only explorer gateway
         run: python3 -m unittest discover -s server -v
 
+      - name: Test wallet gateway boundaries and failover
+        run: |
+          python3 scripts/test_web_wallet_gateway.py
+          python3 scripts/test_wallet_network.py
+          python3 scripts/test_public_wallet_gateway.py
+
       - name: Build deploy bundle
         run: |
           bash scripts/build_ionos_bundle.sh
@@ -45,6 +51,15 @@ jobs:
           # Keep a safety margin below the IONOS quota shown in workflow failures (~50,003,968 bytes).
           if size > 49_000_000:
               raise SystemExit("Deployment folder is too large for IONOS quota.")
+          if (root / 'webwallet/engine').exists() or (root / 'server').exists():
+              raise SystemExit('Private/development source entered the public bundle')
+          import hashlib, json
+          manifest = json.loads((root / 'webwallet/build-manifest.json').read_text())
+          for name, digest in manifest['sha256'].items():
+              if name.startswith('webwallet/engine/'):
+                  continue
+              if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+                  raise SystemExit('Wallet release asset differs from its build manifest: ' + name)
           PY
 
 # Please do not touch the following action

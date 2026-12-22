@@ -6,8 +6,8 @@ SITE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 OUT_DIR="${1:-${SITE_ROOT}/ionos-upload}"
 ZIP_PATH="${SITE_ROOT}/ionos-upload.zip"
 
-if [[ "${OUT_DIR}" == "${SITE_ROOT}" ]]; then
-  echo "[ionos] Refusing to write bundle into the site root." >&2
+if [[ "${OUT_DIR}" != "${SITE_ROOT}/ionos-upload" || -L "${OUT_DIR}" ]]; then
+  echo "[ionos] Only the dedicated, non-symlink ionos-upload directory is permitted." >&2
   exit 1
 fi
 
@@ -24,12 +24,15 @@ rsync -a \
   --exclude=".mailmap" \
   --exclude="__pycache__/" \
   --exclude="*.pyc" \
+  --exclude="*.md" \
   --exclude=".gitignore" \
   --exclude="README.md" \
   --exclude="TODO.md" \
   --exclude="runweb.py" \
   --exclude="scripts/" \
   --exclude="server/" \
+  --exclude="/webwallet/engine/" \
+  --exclude=".deploy-now/" \
   --exclude="ionos-upload/" \
   --exclude="assets/docs/" \
   --exclude="assets/media/docs/" \

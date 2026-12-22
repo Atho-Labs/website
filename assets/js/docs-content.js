@@ -5,6 +5,7 @@ export const docsSectionOrder = [
   "monetary-policy",
   "transactions-fees",
   "wallets",
+  "web-wallet",
   "headless-binaries",
   "nodes-mining",
   "encrypted-p2p",
@@ -24,7 +25,7 @@ export const docsNavGroups = [
   },
   {
     title: "Wallets and Tools",
-    ids: ["wallets", "headless-binaries"]
+    ids: ["wallets", "web-wallet", "headless-binaries"]
   },
   {
     title: "Nodes and Network",
@@ -37,6 +38,27 @@ export const docsNavGroups = [
 ];
 
 export const docsSections = {
+  "web-wallet": {
+    title: "Web Wallet Beta",
+    eyebrow: "Wallets and Tools",
+    summary: "Browser-local keys, simple payments, and verified light-wallet synchronization.",
+    keywords: ["browser", "web wallet", "beta", "recovery", "password", "profiles"],
+    topics: [{id:"web-wallet-start",title:"Getting started"},{id:"web-wallet-security",title:"Security and connections"}],
+    related: [{label:"Wallets",href:"#wallets"},{label:"Security",href:"#security"}],
+    content: `
+      <section class="docs-section" id="web-wallet-start"><h2>A wallet in your browser</h2>
+      <p>The <a href="./webwallet/">Web Wallet Beta</a> creates and signs locally. Choose Create or Import. New wallets use 12 recovery words, both Lattice and Hash profiles, and one initial receive address per profile. Choose a unique password of at least eight characters, save the recovery phrase offline, and complete the backup check.</p>
+      <p>Import supports 12, 24 or 48 recovery words, a choice of both profiles or either profile, and an optional original seed passphrase. The seed passphrase and the browser-vault password are different. An incorrect seed passphrase opens a different wallet.</p>
+      <p>Receive lets you copy an address, save its QR, share a payment request, or add a fresh address. New receive and change addresses are limited to indexes 0–99 per profile and branch. Bounded recovery can inspect older addresses through index 4999; balances cover the scanned ranges, not undiscovered higher-index funds.</p>
+      <p>Send displays the recipient, total fees and wallet debit before approval. A payment may require several profile-specific transactions. Signed payment bytes are encrypted and saved before broadcast so interrupted payments can be reconciled without blindly creating replacements. Mainnet and testnet have separate wallet scopes and addresses.</p></section>
+      <section class="docs-section" id="web-wallet-security"><h2>Security and connections</h2>
+      <p>The local vault uses Argon2id (64 MiB, three passes) and AES-256-GCM. Passwords and recovery words are not sent to the gateway. Keep an offline recovery phrase and an encrypted backup: clearing browser data can remove the vault. Browser malware, extensions or a compromised site can still steal secrets while unlocked.</p>
+      <p>The wallet validates headers from a pinned genesis, proof of work, target changes, and transaction/witness inclusion proofs. It is a verified light wallet, not a full node: unspent-state and history completeness depend on the indexed service. Sending is disabled for unavailable, wrong-network or stale data.</p>
+      <p>Browsers cannot open Atho’s native TCP P2P connections. This preview uses a restricted same-origin HTTPS gateway with fixed, operator-configured upstreams; it never falls back from mainnet to testnet. Native bootstrap DNS/IP peers belong in the full-node gateway configuration, not a browser password field. Arbitrary browser-selected proxy hosts and node administration passwords are intentionally not exposed.</p>
+      <p>Settings provides a copyable or downloadable diagnostic log containing only the last five major event categories, timestamps and selected network. It stays in tab memory and excludes wallet names, identifiers, addresses, amounts, secrets and raw errors.</p>
+      <p>Testnet uses the same fixed bootstrap API and DNS endpoints as the mobile app, with connection reuse, endpoint cooldowns and bounded failover. The direct testnet bootstrap currently uses HTTP between the gateway and bootstrap: public address queries are not transport-private on that leg, while wallet secrets stay in the browser. Working authenticated HTTPS upstreams are required for mainnet deployment. No HTTPS certificate checks are disabled.</p>
+      <p>This is experimental beta software. The current header verifier has a 250,000-header bound; larger-chain storage and independent unspent-state cross-checking remain release work. Use a trusted device and a verified native or offline wallet for substantial holdings.</p></section>`
+  },
   overview: {
     title: "Overview",
     eyebrow: "Atho Docs",
