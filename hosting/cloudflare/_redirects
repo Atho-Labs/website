@@ -1,0 +1,8 @@
+# Preserve public directory URLs. Pages natively redirects .html to clean URLs.
+/webwallet /webwallet/ 301
+/webwallet/education /webwallet/education/ 301
+/explore /explore/ 301
+/index.html / 301
+/webwallet/index.html /webwallet/ 301
+/webwallet/education/index.html /webwallet/education/ 301
+/explore/index.html /explore/ 301

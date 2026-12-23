@@ -5,3 +5,5 @@ __pycache__/
 ionos-upload/
 assets/docs/
 webwallet/engine/target/
+cloudflare-dist/
+.wrangler/
