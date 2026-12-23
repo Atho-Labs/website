@@ -12,7 +12,7 @@
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self' https://74-208-219-116.sslip.io; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
   ! Permissions-Policy
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), usb=(), payment=()
-  Cache-Control: no-store
+  Cache-Control: no-store, no-transform
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 

@@ -1,16 +1,23 @@
 """Real browser restarts/cache clearing/recovery. Disposable unfunded wallet only."""
 import json
+import argparse
 import re
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright,expect
 
-URL='http://127.0.0.1:8081/webwallet/'
-ORIGIN='http://127.0.0.1:8081'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--url',default='http://127.0.0.1:8081/webwallet/')
+parser.add_argument('--resolve',help='Test-only IP override; never disables TLS verification')
+args=parser.parse_args()
+URL=args.url
+parts=urlsplit(URL);ORIGIN=parts.scheme+'://'+parts.netloc
 PASSWORD='Disposable-persistence-test-8271'
 
 def open_profile(p,folder):
-    context=p.chromium.launch_persistent_context(folder,executable_path='/opt/google/chrome/chrome',headless=True,viewport={'width':390,'height':844},accept_downloads=True)
+    options=['--host-resolver-rules=MAP '+parts.hostname+' '+args.resolve] if args.resolve else []
+    context=p.chromium.launch_persistent_context(folder,executable_path='/opt/google/chrome/chrome',headless=True,viewport={'width':390,'height':844},accept_downloads=True,args=options)
     context.route('**/wallet-api/**',lambda route:route.abort()) # Node outage, not an air-gap claim.
     page=context.pages[0] if context.pages else context.new_page();page.goto(URL)
     return context,page

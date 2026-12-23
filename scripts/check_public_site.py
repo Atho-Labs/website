@@ -24,6 +24,10 @@ def main():
     # Validate local static assets/links without following external sites.
     for path in [*ROOT.glob("*.html"), ROOT / "explore/index.html"]:
         soup = BeautifulSoup(path.read_text(), "html.parser")
+        if path.name == '404.html':
+            assert soup.select_one('meta[name="robots"]')['content'] == 'noindex'
+            assert soup.select_one('a[href="/"]')
+            continue  # A non-indexable error document has no canonical page.
         assert ".html" not in soup.select_one('link[rel="canonical"]')["href"], path.name
         assert urlsplit(soup.select_one('link[rel="icon"][sizes="96x96"]')["href"]).path == "/assets/media/favicon-96.png", path.name
         for link in soup.select("a[href]"):
