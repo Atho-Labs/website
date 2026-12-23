@@ -2,9 +2,11 @@
 // No telemetry, remote scripts, server key derivation, or automatic approvals.
 import init, { Engine } from './engine/atho_web_wallet.js';
 import {createWalletTransport} from './network.mjs';
+import {WalletStorage,storageError} from './storage.mjs';
 
 let engine, config, selected, active = false, pub, prepared, snapshot, busy = false;
-let headers = [], knownAddresses = new Map(), derivedTo=[[0,0],[0,0]], pendingActivation, database;
+let headers = [], knownAddresses = new Map(), derivedTo=[[0,0],[0,0]], pendingActivation;
+const storage=new WalletStorage();
 let releaseSession, sessionLock, sessionStarted=false;
 let transport;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -24,37 +26,20 @@ async function acquireSession() {
   });
 }
 
-async function db() {
-  if (database) return database;
-  database = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('atho-web-wallet-v1', 1);
-    request.onupgradeneeded = () => { for (const name of ['vaults','outbox','headers','proofs']) request.result.createObjectStore(name); };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error('Browser storage is unavailable. Do not use private browsing.'));
-    request.onblocked = () => reject(new Error('Close other Atho tabs to update local storage.'));
-  });
-  return database;
-}
-async function read(store, key) {
-  const handle = await db();
-  return new Promise((resolve, reject) => { const request = handle.transaction(store).objectStore(store).get(key); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(new Error('Could not read local browser storage.')); });
-}
+const db=()=>storage.open();
+const read=(store,key)=>storage.read(store,key);
 async function allVaults() {
   const handle = await db();
   return new Promise((resolve, reject) => { const request = handle.transaction('vaults').objectStore('vaults').getAll(); request.onsuccess = () => resolve(request.result.map(e => e.metadata)); request.onerror = () => reject(new Error('Could not read saved wallets.')); });
 }
-async function write(store, key, value) {
-  const handle = await db();
-  return new Promise((resolve, reject) => { const tx = handle.transaction(store, 'readwrite'); tx.objectStore(store).put(value,key); tx.oncomplete = resolve; tx.onabort = tx.onerror = () => reject(new Error('Could not save the encrypted wallet. Check free browser storage.')); });
-}
+const write=(store,key,value,mustExist=false)=>storage.write(store,key,value,mustExist);
 async function saveSigned(result) {
-  const handle = await db();
-  await new Promise((resolve,reject) => { const tx = handle.transaction(['vaults','outbox'],'readwrite'); tx.objectStore('vaults').put(result.envelope,pub.id); tx.objectStore('outbox').put(result.outbox,pub.id); tx.oncomplete = resolve; tx.onabort = tx.onerror = () => reject(new Error('Encrypted pending payment could not be saved. Nothing was broadcast.')); });
+  await storage.savePayment(pub.id,result.envelope,result.outbox);
 }
 async function remove(store,key) {
   const handle=await db(); await new Promise((resolve,reject)=>{const tx=handle.transaction(store,'readwrite');tx.objectStore(store).delete(key);tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(new Error('Could not update browser storage.'));});
 }
-async function persist() { const e=core('seal').envelope; await write('vaults',e.metadata.id,e); return e; }
+async function persist() { const e=core('seal').envelope; await write('vaults',e.metadata.id,e,true); return e; }
 async function cacheProof(key,proof){
   const handle=await db();const size=new TextEncoder().encode(JSON.stringify(proof)).length;
   if(size>2*1024*1024)return;
@@ -257,6 +242,8 @@ async function operate(op,data) {
     await write('vaults',pub.id,e);active=true;sessionStarted=true;return pub;
   }
   if(!active)fail('Wallet is locked.');
+  // Never resurrect a wallet after its site data was deliberately removed.
+  if(!await read('vaults',pub.id))throw storageError(true);
   if(op==='sync'||op==='recover'){
     if(prepared)fail('Finish or cancel the payment review before syncing.');
     for(let attempt=0;attempt<2;attempt++){try{return await sync(op==='recover'?data.limit:null);}catch(error){if(attempt||error.code!=='stale_wallet_snapshot')throw error;await sleep(500);}}
@@ -280,13 +267,13 @@ async function operate(op,data) {
   }
   if(op==='cancel_draft'){prepared=null;return core(op);}
   if(op==='pending_status')return {pending:!!await read('outbox',pub.id)};
-  if(op==='generate'){const result=core(op,data);await write('vaults',pub.id,result.envelope);pub=core('public');return result.address;}
+  if(op==='generate'){const result=core(op,data);await write('vaults',pub.id,result.envelope,true);pub=core('public');return result.address;}
   if(op==='backup')return read('vaults',pub.id);
   if(op==='reveal')return core('reveal',data);
   if(op==='change_password'){
     if(await read('outbox',pub.id))fail('Reconcile the saved payment before changing the vault password.');
     const old=await read('vaults',pub.id);const result=core(op,data);
-    try{await write('vaults',pub.id,result.envelope);}catch(error){pub=core('unlock',{password:data.old,envelope:old});prepared=null;snapshot=null;throw error;}
+    try{await write('vaults',pub.id,result.envelope,true);}catch(error){pub=core('unlock',{password:data.old,envelope:old});prepared=null;snapshot=null;throw error;}
     return {ok:true};
   }
   if(op==='forget'){
@@ -314,6 +301,7 @@ onmessage = async ({data:message}) => {
   busy=true;
   try{const result=await operate(op,data);postMessage({id,result});}
   catch(error){
+    if(['wallet_storage_lost','wallet_storage_unavailable'].includes(error.code)&&active){active=false;sessionStarted=false;engine?.free();engine=null;pub=null;prepared=null;snapshot=null;knownAddresses.clear();derivedTo=[[0,0],[0,0]];}
     // A failed import/persist must not leave a half-open signer that prevents a
     // safe retry. No signed payment exists in these onboarding operations.
     if(!active&&['create','restore','unlock','import_backup'].includes(op)){

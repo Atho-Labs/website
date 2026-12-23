@@ -50,6 +50,9 @@ def main():
             question.get_by_role('button', name=words[number-1], exact=True).click()
         page.get_by_role('button', name='Secure my wallet').click()
         expect(page.get_by_text('Available balance', exact=True)).to_be_visible(timeout=120000)
+        assert page.locator('#app').evaluate("node=>getComputedStyle(node).outlineStyle")=='none'
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement.tagName==='BUTTON' && getComputedStyle(document.activeElement).outlineStyle!=='none'")
         expect(page.locator('#progress')).to_be_hidden(timeout=180000)
         snapshot_status = page.locator('.status-line').inner_text()
         print('Wallet connection:',page.locator('.connection-chip').inner_text(),flush=True)
@@ -69,7 +72,7 @@ def main():
         page.get_by_role('button', name='Hash', exact=True).click()
         expect(page.locator('.address-display')).not_to_have_text(address)
         assert page.locator('.address-display').inner_text().startswith('T')
-        for width in (320, 390, 768, 1440):
+        for width in (320, 360, 390, 430, 768, 1440):
             page.set_viewport_size({'width': width, 'height': 900})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'receive overflow at {width}'
         page.screenshot(path='/tmp/atho-web-wallet-receive.png', full_page=True)
@@ -196,6 +199,12 @@ def main():
         screen.get_by_role('button', name='Review payment').click()
         expect(screen.get_by_role('heading', name='Review payment')).to_be_visible(timeout=30000)
         expect(screen.locator('.data-list')).to_contain_text('100,000.00000000 ATHO')
+        for width in (320,360,390,430,768,1440):
+            screen.set_viewport_size({'width':width,'height':844})
+            assert screen.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'review overflow at {width}'
+        screen.set_viewport_size({'width':390,'height':844})
+        expect(screen.locator('.wallet-nav')).to_be_hidden()
+        screen.screenshot(path='/tmp/atho-web-wallet-review-mobile.png',full_page=True)
         screen.get_by_role('button', name='Approve & send').click()
         expect(screen.get_by_role('dialog')).to_contain_text('Payment sent', timeout=30000)
         screen.get_by_role('button', name='Done', exact=True).click()

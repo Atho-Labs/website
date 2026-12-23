@@ -129,6 +129,33 @@ sending; they do not fall back to unverified balances.
 
 ## Browser security boundaries
 
+### Browser storage and recovery
+
+Your wallet. Your keys. Your recovery phrase. The encrypted vault belongs to
+this website origin and browser profile, not an Atho account or IP address.
+Normal locking, reloading, cache-only clearing and browser restarts retain the
+saved vault; reopening always requires unlocking. The wallet requests persistent
+storage where supported to reduce automatic eviction. Browsers may decline it,
+and it never prevents deliberate deletion of site data. Private browsing, profile
+removal, and history-cleaning options that also clear site data can remove the
+wallet. Keep the recovery phrase offline and an encrypted backup separately.
+Atho cannot recover either your phrase or your password.
+
+Critical vault/outbox writes request strict IndexedDB durability where supported,
+wait for transaction completion and verify readback before permitting relay.
+The signed outbox and wallet counters commit atomically. Quota failures stop the
+operation; deleting an active vault locks the wallet rather than silently
+recreating it. Cache-only deletion and site-data deletion are intentionally
+different cases. No browser storage API guarantees survival of disk failure,
+process crashes during an uncommitted operation or explicit data removal.
+
+An online wallet is **not air-gapped**. Local signing keeps secrets out of API
+requests, but the website, browser and device remain part of its trust boundary.
+The crypto library obtains browser cryptographic randomness and fails closed if
+that facility is unavailable; there is no weak-randomness key-generation fallback.
+Inactivity is checked before processing user input as well as on timers, so a
+delayed timer after computer sleep cannot extend an expired unlocked session.
+
 Secrets remain in the browser, with signing/KDF work isolated in a worker.
 Public network requests contain addresses, snapshot tokens, outpoints or signed
 transactions, never recovery words/passwords/private keys. No third-party
@@ -166,6 +193,10 @@ nice -n 15 cargo test --manifest-path webwallet/engine/Cargo.toml --locked -j1 -
 python3 scripts/test_web_wallet_gateway.py
 # With a local preview already running, Playwright and Chrome installed:
 python3 scripts/check_web_wallet.py
+python3 scripts/check_wallet_storage.py
+python3 scripts/check_wallet_persistence.py
+python3 scripts/check_wallet_send_state.py
+python3 scripts/check_wallet_rng.py
 ```
 
 The build records the core commit, dirty-worktree flag, toolchain version and
@@ -282,4 +313,20 @@ and fixed-host configuration. Browser transport fixtures cover bounded retry,
 abort normalization, invalid identities/JSON and response limits. The synthetic
 worker regression covers an interrupted header prefix and concurrent public QR;
 it is a control-flow fixture, not a substitute for native cryptographic tests.
+
+Storage regressions use a disposable unfunded wallet in a real Chrome disk
+profile: lock/reload, cache-only deletion, browser-process restart, deliberate
+site-data deletion while unlocked, and same-address recovery from both the
+encrypted backup and mnemonic. Isolated IndexedDB fixtures cover atomic rollback
+on quota failure, readback, deletion guards, database-handle reopening and denied
+or unsupported persistence. A worker fixture disables the browser crypto RNG
+and confirms initialization fails instead of selecting a weak fallback.
+
+Send UI fixtures exercise six readiness blockers, double-tap deduplication,
+locking during queued preparation and expiry before the first post-sleep click.
+Mobile checks cover 320–430 px phone widths, plus tablet and desktop layouts,
+including receive/import/review overflow and retained keyboard focus indicators.
+These are Chromium viewport checks, not certification of Safari/iOS, actual OS
+lock events, arbitrary VPNs or every browser/storage failure. Funded live relay
+and physical-device/browser compatibility remain separate release checks.
 

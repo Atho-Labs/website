@@ -81,6 +81,14 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='Unlock wallet',exact=True)).to_be_visible()
     assert page.evaluate('ops.filter(op=>op==="prepare").length')==1
     assert page.evaluate('ops.filter(op=>op==="approve").length')==0
+    page.get_by_label('Password',exact=True).fill('fixture-password')
+    page.get_by_role('button',name='Unlock wallet',exact=True).click()
+    expect(page.locator('.balance-card')).to_be_visible()
+    box=page.get_by_role('button',name='Send',exact=True).bounding_box()
+    page.clock.install();page.clock.set_system_time('2030-01-01T00:00:00Z')
+    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+    expect(page.get_by_role('button',name='Unlock wallet',exact=True)).to_be_visible()
+    assert page.evaluate('ops.filter(op=>op==="approve").length')==0
     assert not errors,errors
     browser.close()
-print('PASS (synthetic UI): six readiness blockers stop before preparation; double-tapped Review queues once behind sync; lock cancels queued preparation; top-right sync and mobile navigation fit 320/390/768/1440. No sends.')
+print('PASS (synthetic UI): six readiness blockers stop before preparation; double-tapped Review queues once behind sync; lock cancels queued preparation; sleeping-browser expiry blocks the next click; top-right sync and mobile navigation fit 320/390/768/1440. No sends.')
