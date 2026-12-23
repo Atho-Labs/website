@@ -10,6 +10,7 @@ export function createWalletTransport({network,genesis,fetcher=fetch,sleep=ms=>n
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),seconds*1000);
       try{
         const response=await fetcher(`${gateway}/${network}/v1${path}`,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+        if(response.headers.get('Content-Type')?.includes('text/html'))throw Object.assign(new Error('Wallet gateway did not return API data.'),{code:response.status>=500?(broadcast?'broadcast_outcome_unknown':`http_${response.status}`):'gateway_not_configured'});
         if(!response.body)throw Object.assign(new Error('Empty network response.'),{code:'invalid_response'});
         const reader=response.body.getReader(),parts=[];let total=0;
         for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>2*1024*1024){await reader.cancel();throw Object.assign(new Error('Network response exceeds safe limits.'),{code:'response_too_large'});}parts.push(value);}

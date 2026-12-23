@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import threading
 import unittest
+import time
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('wallet_gateway',ROOT/'server/web_wallet_preview.py')
@@ -77,6 +78,28 @@ class Tests(unittest.TestCase):
         good,g=self.upstream('healthy');server=self.preview([good])
         for _ in range(3):self.assertEqual(self.request(server)[0],200)
         self.assertEqual(g.sockets,1)
+    def test_stale_idle_read_recovers_on_fresh_connection(self):
+        good,g=self.upstream('healthy');pool=gateway.UpstreamPool()
+        class DeadIdle:
+            sock=None
+            def request(self,*args,**kwargs):raise http.client.RemoteDisconnected('fixture idle socket closed')
+            def close(self):pass
+        pool.idle[good]=[(time.monotonic(),DeadIdle())]
+        try:
+            status,_=pool.request(good,'/status',None,2,4096)
+            self.assertEqual(status,200);self.assertEqual(g.calls,1)
+        finally:pool.close()
+    def test_stale_idle_broadcast_is_never_replayed(self):
+        good,g=self.upstream('healthy');pool=gateway.UpstreamPool()
+        class DeadIdle:
+            sock=None
+            def request(self,*args,**kwargs):raise http.client.RemoteDisconnected('fixture ambiguous write')
+            def close(self):pass
+        pool.idle[good]=[(time.monotonic(),DeadIdle())]
+        try:
+            with self.assertRaises(http.client.RemoteDisconnected):pool.request(good,'/tx/broadcast',b'{}',2,4096)
+            self.assertEqual(g.calls,0)
+        finally:pool.close()
     def test_ambiguous_broadcast_is_not_automatically_repeated(self):
         bad,b=self.upstream('drop');good,g=self.upstream('healthy');server=self.preview([bad,good])
         status,value=self.request(server,'/tx/broadcast',True)

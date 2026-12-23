@@ -56,7 +56,8 @@ class UpstreamPool:
             self.health[endpoint] = (0, 0)
             self.preferred[network] = endpoint
 
-    def request(self, endpoint, route, payload, timeout, max_reply):
+    def request(self, endpoint, route, payload, timeout, max_reply, allow_idle_retry=True):
+        started = time.monotonic()
         parsed = urlsplit(endpoint)
         connection = None
         with self.lock:
@@ -66,6 +67,7 @@ class UpstreamPool:
                     connection = candidate
                 else:
                     candidate.close()
+        reused = connection is not None
         if connection is None:
             cls = http.client.HTTPSConnection if parsed.scheme == 'https' else http.client.HTTPConnection
             connection = cls(parsed.hostname, parsed.port, timeout=timeout)
@@ -83,6 +85,15 @@ class UpstreamPool:
             status = response.status
             reusable = not response.will_close and connection.sock is not None
             return status, raw
+        except (OSError, http.client.HTTPException):
+            # An upstream may close a previously healthy idle socket. Recover a
+            # safe read on a new socket once instead of cooling down the whole
+            # endpoint. Never replay a possibly accepted broadcast.
+            remaining = timeout - (time.monotonic() - started)
+            if reused and allow_idle_retry and route != '/tx/broadcast' and remaining > 0:
+                connection.close()
+                return self.request(endpoint, route, payload, remaining, max_reply, False)
+            raise
         finally:
             if reusable:
                 with self.lock:

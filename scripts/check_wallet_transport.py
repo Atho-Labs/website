@@ -11,6 +11,9 @@ with sync_playwright() as p:
       const genesis='ab'.repeat(48),ok=()=>new Response(JSON.stringify({success:true,network_id:'atho-testnet',genesis_hash:genesis,data:{ok:true}}));
       const passed=[];
       const assert=(v,name)=>{if(!v)throw new Error(name);passed.push(name);};
+      let misconfiguredCalls=0;
+      const missing=createWalletTransport({network:'testnet',genesis,fetcher:async()=>{misconfiguredCalls++;return new Response('<html>Not found</html>',{status:404,headers:{'Content-Type':'text/html'}});}});
+      try{await missing('/status');throw new Error('Accepted a static HTML error page');}catch(e){assert(e.code==='gateway_not_configured'&&misconfiguredCalls===1,'missing gateway is identified without futile retries');}
       let calls=0,waits=[];
       let api=createWalletTransport({network:'testnet',genesis,sleep:async ms=>waits.push(ms),random:()=>0,fetcher:async(url,options)=>{
         calls++;assert(url.startsWith('/wallet-api/testnet/v1/'),'same-origin network scope');

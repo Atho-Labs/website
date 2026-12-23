@@ -11,6 +11,12 @@ Open `http://127.0.0.1:8083/webwallet/` after running:
 python3 server/web_wallet_preview.py
 ```
 
+The ordinary `python3 runweb.py` launcher also includes the same restricted
+wallet gateway on its selected loopback port (normally 8081). Restart older
+running preview processes after updating. A generic static HTTP server cannot
+serve wallet API requests: its HTML 404 must not be treated as a network outage.
+This condition is now reported separately as a missing preview gateway.
+
 This preview uses the mobile wallet's fixed testnet bootstrap API at
 `http://3.148.250.86`, its two HTTPS DNS endpoints, and the local loopback node
 as a last fallback. Healthy upstream HTTP connections are reused exclusively;
@@ -42,6 +48,14 @@ The public node RPC and raw HTTP listener remain loopback-only. Mainnet has no
 configured upstream and fails closed. `scripts/check_public_wallet_api.py`
 checks HTTPS, network identity, capability and rejection boundaries without
 broadcasting any transaction. A funded end-to-end send remains a release check.
+
+Network recovery distinguishes missing API routing, idle TCP disconnects,
+temporary outages, stale chain data and unavailable networks. An expired idle
+connection is retried once on a fresh socket for idempotent reads, within the
+original timeout; broadcasts are never automatically replayed. Initial identity
+reads run concurrently and header batches use the existing 512-header verified
+engine limit, roughly halving round trips versus the previous 256-header batches.
+No signature, proof, freshness or network-isolation checks were removed.
 
 The social card is `assets/media/webwallet-share-card-v001.png`, linked in the
 page's Open Graph and X/Twitter tags. It is not used inside the wallet UI.

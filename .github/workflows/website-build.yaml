@@ -35,6 +35,7 @@ jobs:
           python3 scripts/test_web_wallet_gateway.py
           python3 scripts/test_wallet_network.py
           python3 scripts/test_public_wallet_gateway.py
+          python3 scripts/test_wallet_preview_launcher.py
 
       - name: Build deploy bundle
         run: |

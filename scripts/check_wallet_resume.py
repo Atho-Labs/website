@@ -46,7 +46,7 @@ with sync_playwright() as p:
         elif path=='/tip':data={'height':600,'hash':TIP}
         elif path=='/headers':
             query=parse_qs(parts.query);start=int(query['from'][0]);count=int(query['count'][0])
-            if start==257 and failures[0]:
+            if start==513 and failures[0]:
                 failures[0]-=1
                 return route.fulfill(status=503,content_type='application/json',body=json.dumps({'success':False,'error':{'code':'network_unavailable'}}))
             data={'headers':[{'height':n,'raw_header_hex':format(n,'x').zfill(662)} for n in range(start,start+count)]}

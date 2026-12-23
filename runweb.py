@@ -125,16 +125,33 @@ def main() -> int:
     root = Path(__file__).resolve().parent
 
     handler_cls = NoCacheHandler if args.no_cache else CleanURLHandler
+    # The browser wallet is not a static-only page: its same-origin API must
+    # exist on whichever preview port was selected. Keep LAN mode static-only;
+    # raw HTTP LAN origins are not suitable for handling wallet secrets.
+    server_cls = ThreadedHTTPServer
+    if args.host in {'127.0.0.1', 'localhost'}:
+        from server.web_wallet_preview import Handler, Server
+        from server.wallet_upstreams import TESTNET_BOOTSTRAPS
+        class WalletPreviewHandler(Handler):
+            def end_headers(self):
+                if urlsplit(self.path).path.startswith(('/webwallet/', '/wallet-api/')):
+                    return Handler.end_headers(self)
+                if args.no_cache:
+                    self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                return http.server.SimpleHTTPRequestHandler.end_headers(self)
+        handler_cls = WalletPreviewHandler
+        def server_cls(address, request_handler):
+            return Server(address, request_handler, {'testnet':list(TESTNET_BOOTSTRAPS), 'mainnet':[]})
     handler = functools.partial(handler_cls, directory=str(root))
 
     try:
-        server = ThreadedHTTPServer((args.host, args.port), handler)
+        server = server_cls((args.host, args.port), handler)
     except OSError as exc:
         if not args.auto_port:
             print(f"[runweb] Failed to bind {args.host}:{args.port} -> {exc}", file=sys.stderr)
             return 2
         print(f"[runweb] Port {args.port} unavailable ({exc}). Falling back to random free port.")
-        server = ThreadedHTTPServer((args.host, 0), handler)
+        server = server_cls((args.host, 0), handler)
 
     actual_port = int(server.server_address[1])
     url = f"http://{_display_host(args.host)}:{actual_port}/"

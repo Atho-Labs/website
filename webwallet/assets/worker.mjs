@@ -62,13 +62,11 @@ async function cacheProof(key,proof){
 }
 
 async function api(path,body){try{return await transport(path,body);}catch(error){fail(friendly(error.code),error.code);}}
-function friendly(code) {return ({network_not_configured:'This network is not connected yet. You can manage a local wallet, but sending is unavailable.',wallet_api_disabled:'Transaction relay is disabled on this endpoint.',node_not_synced:'The endpoint is still synchronizing. Please wait.',stale_wallet_snapshot:'The network changed during the scan. Retrying a fresh snapshot.',rate_limited:'The endpoint is busy. Please wait a moment.',network_unavailable:'The network endpoint is unavailable.',not_found:'The requested transaction was not found.'})[code]||`Network request could not complete (${code}).`;}
+function friendly(code) {return ({gateway_not_configured:'This preview server has no wallet gateway. Restart runweb.py, or open the wallet preview on port 8083.',invalid_response:'The wallet gateway returned invalid data. Your keys and saved balance are unchanged.',network_not_configured:'This network is not connected yet. You can manage a local wallet, but sending is unavailable.',wallet_api_disabled:'Transaction relay is disabled on this endpoint.',node_not_synced:'The endpoint is still synchronizing. Please wait.',stale_wallet_snapshot:'The network changed during the scan. Retrying a fresh snapshot.',rate_limited:'The endpoint is busy. Please wait a moment.',network_unavailable:'The network endpoint is unavailable.',not_found:'The requested transaction was not found.'})[code]||'The wallet connection was interrupted. Reconnecting safely; saved payments are retained.';}
 
 async function identity() {
-  const network = await api('/network');
+  const [network,status,capabilities] = await Promise.all([api('/network'),api('/status'),api('/capabilities')]);
   if(network.genesis_hash!==config.genesis)fail('Wrong genesis identity.');
-  const status=await api('/status');
-  const capabilities=await api('/capabilities');
   if(!capabilities.wallet_sync_snapshot||!capabilities.transaction_merkle_proofs||!capabilities.canonical_header_batches)fail('This endpoint does not support verified light-wallet synchronization.');
   if(!status.chain_synced)fail('The endpoint is still synchronizing. Sending is paused.');
   return {status,capabilities};
@@ -97,9 +95,9 @@ async function syncHeaders() {
   const prefix=headers.length;
   let from=prefix+1;
   while(from<=target.height) {
-    const data=await api(`/headers?from=${from}&count=${Math.min(256,target.height-from+1)}`);
+    const data=await api(`/headers?from=${from}&count=${Math.min(512,target.height-from+1)}`);
     const rows=data.headers;
-    if(!Array.isArray(rows)||!rows.length||rows.length>256||rows[0].height!==from)fail('Incomplete header response.');
+    if(!Array.isArray(rows)||!rows.length||rows.length>512||rows[0].height!==from)fail('Incomplete header response.');
     const raw=rows.map(h=>h.raw_header_hex);
     try{core('headers_append',{headers:raw,now:Math.floor(Date.now()/1000)});}catch(error){headers=[];await remove('headers',selected);throw error;}
     headers.push(...raw);from+=rows.length;
