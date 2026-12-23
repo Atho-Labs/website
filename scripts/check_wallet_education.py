@@ -24,6 +24,17 @@ with sync_playwright() as p:
     for width in (320,360,390,430,768,1440):
         page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
         expect(page.get_by_role('navigation',name='Safety guide sections')).to_be_visible()
+        geometry=page.evaluate('''()=>{
+            const header=document.querySelector('.app-header').getBoundingClientRect();
+            const shell=document.querySelector('.education-shell').getBoundingClientRect();
+            const priority=document.querySelector('.education-priority').getBoundingClientRect();
+            return {headerLeft:header.left,headerRight:header.right,width:document.documentElement.clientWidth,
+                aligned:Math.abs(shell.left-priority.left)<1&&Math.abs(shell.right-priority.right)<1,
+                gap:shell.top-header.bottom};
+        }''')
+        assert abs(geometry['headerLeft'])<1 and abs(geometry['headerRight']-geometry['width'])<1,(width,geometry)
+        assert geometry['aligned'] and 20<=geometry['gap']<=36,(width,geometry)
+        expect(page.locator('.brand-wallet')).to_have_text('Wallet Education')
     page.screenshot(path='/tmp/atho-wallet-education-desktop.png',full_page=True)
     page.set_viewport_size({'width':390,'height':844});page.screenshot(path='/tmp/atho-wallet-education-mobile.png',full_page=True)
     wallet_response=page.goto(args.url+'/webwallet/')
@@ -34,7 +45,7 @@ with sync_playwright() as p:
     assert page.locator('.app-footer a[href="/webwallet/education/"]').count()==1
     page.get_by_role('button',name='Create wallet',exact=True).click()
     page.get_by_label('Vault password',exact=True).fill('Synthetic-only-password-3847');page.get_by_label('Confirm password',exact=True).fill('Synthetic-only-password-3847')
-    ack=page.get_by_role('checkbox',name=re.compile('I have read the Web Wallet education'))
+    ack=page.get_by_role('checkbox',name=re.compile('I have read the Web Wallet Education'))
     assert ack.get_attribute('required') is not None
     page.locator('form').evaluate("form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
     expect(page.locator('.form-error')).to_contain_text('acknowledge the safety guidance')
@@ -46,7 +57,7 @@ with sync_playwright() as p:
     page.reload();page.get_by_role('button',name='Import wallet',exact=True).click()
     for i in range(1,13):page.get_by_label(f'Recovery word {i}',exact=True).fill('abandon')
     page.get_by_role('button',name='Continue',exact=True).click()
-    expect(page.get_by_role('checkbox',name=re.compile('I have read the Web Wallet education'))).not_to_be_checked()
+    expect(page.get_by_role('checkbox',name=re.compile('I have read the Web Wallet Education'))).not_to_be_checked()
     root_response=page.goto(args.url+'/')
     expect(page.locator('.site-footer a[href="./webwallet/education/"]')).to_be_visible()
     if args.url.startswith('https://'):
