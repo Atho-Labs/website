@@ -17,7 +17,9 @@ running preview processes after updating. A generic static HTTP server cannot
 serve wallet API requests: its HTML 404 must not be treated as a network outage.
 This condition is now reported separately as a missing preview gateway.
 The preview is tested locally on Python 3.12 and on the VPS's Python 3.14.
-CI pins Python 3.14 instead of inheriting a changing runner default. Explicit
+The retained IONOS CI pins Python 3.14. Cloudflare's Git-connected build runs
+the gateway regression suite before publishing; see
+[`hosting/cloudflare/README.md`](../hosting/cloudflare/README.md). Explicit
 `--cache` / `--no-cache` flags avoid Python 3.14's rejection of the old negative
 BooleanOptionalAction declaration.
 

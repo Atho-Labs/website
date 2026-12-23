@@ -87,17 +87,20 @@ sensitive diagnostic data. Atho support does not need your recovery phrase.
 
 ## Publishing
 
-The configured GitHub Actions workflows publish through **IONOS Deploy Now**;
-DNS/proxy configuration is managed separately. A successful Git push stores
-the source but does not prove that the live website has updated. Confirm the
-deployment result before announcing a release. Backend services are deployed
-separately, and deployment credentials must remain outside the public bundle.
+**Cloudflare Pages publishes this website automatically from GitHub `main`.**
+The workflow stays simple: edit, commit and push. Cloudflare runs the gateway
+regression checks, builds the public-only bundle and publishes it to
+`https://atho.io` and `https://www.atho.io`. Confirm the **Cloudflare Pages**
+commit check succeeds before announcing a release; a Git push alone does not
+prove publication. Keep wallet users on their original hostname: browser wallet
+storage belongs to that exact origin.
 
-Cloudflare hosting migration configuration and the public-only build are in
-[hosting/cloudflare/README.md](hosting/cloudflare/README.md). The Git-connected
-configuration preserves the same commit/push workflow, website URLs and VPS
-services. Provider setup and production verification must complete before the
-IONOS publishing route is retired.
+Build settings, security headers, verification and rollback instructions are in
+[hosting/cloudflare/README.md](hosting/cloudflare/README.md). The full node and
+wallet/Explorer API services remain on the existing VPS and deploy separately.
+No backend source or credentials are included in the public bundle. IONOS
+workflows and bundle tooling are retained for manual rollback only; ordinary
+pushes no longer invoke IONOS Deploy Now.
 
 ## Current Pages
 
@@ -210,7 +213,7 @@ Website summaries must also be reviewed against the source when refreshing paper
 `brand.css` preserves the established black/cobalt presentation independently of
 the in-progress base CSS cleanup; `polish.css` owns current responsive fixes.
 
-## IONOS Bundle
+## IONOS Bundle (manual rollback)
 
 ```bash
 bash scripts/build_ionos_bundle.sh
@@ -225,8 +228,8 @@ The generated static bundle includes the matching public papers and projection
 assets. The public Explorer is a live testnet dashboard; backend services are
 deployed separately and excluded from the static bundle. See [server/README.md](server/README.md)
 for the API hostname, service layout, network identity and verification commands.
-GitHub’s configured IONOS Deploy Now workflow handles hosting deployment separately;
-building the ZIP alone does not prove that atho.io has changed.
+The retained IONOS workflow is manual-only. Cloudflare Pages is the active
+publishing provider; building this ZIP does not update either hosting service.
 
 ## Monetary Policy Lab
 
