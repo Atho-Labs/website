@@ -12,6 +12,7 @@
 .education-hero {max-width:none}
 .education-hero h1 {display:flex;flex-wrap:wrap;gap:0 .25em}
 .education-intro {max-width:none}
+.education-nav {justify-content:center}
 .education-priority {margin-block:24px 28px}
 @media(max-width:760px) {
   .education-page .app-header {min-height:72px;padding:16px 14px}
