@@ -39,6 +39,8 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if self.mode=='busy':value={'success':False,'error':{'code':'gateway_busy'}}
         if self.mode=='missing':status=404;value={'success':False,'error':'not_found'}
         raw=json.dumps(value).encode()
+        if self.mode=='duplicate':raw=b'{"success":true,"success":false}'
+        if self.mode=='nonfinite':raw=b'{"success":true,"data":{"height":NaN}}'
         self.send_response(status);self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
 
 
@@ -70,6 +72,17 @@ class Tests(unittest.TestCase):
         upstream,_=self.upstream('missing');server=self.preview([upstream])
         status,value=self.request(server,'/tx/'+'0'*96+'/status')
         self.assertEqual(status,404);self.assertEqual(value['error']['code'],'not_found')
+    def test_duplicate_json_fields_are_rejected_before_relay(self):
+        upstream,handler=self.upstream('healthy');server=self.preview([upstream])
+        c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=5)
+        c.request('POST','/wallet-api/testnet/v1/tx/broadcast',body='{"raw_tx_hex":"00","raw_tx_hex":"11"}',headers={'Content-Type':'application/json','Origin':f'http://127.0.0.1:{server.server_port}'})
+        response=c.getresponse();self.assertEqual(response.status,400);response.read();c.close()
+        self.assertEqual(handler.calls,0)
+    def test_malformed_upstream_json_fails_over_on_reads(self):
+        for mode in ('duplicate','nonfinite'):
+            bad,b=self.upstream(mode);good,g=self.upstream('healthy');server=self.preview([bad,good])
+            self.assertEqual(self.request(server)[0],200)
+            self.assertEqual(b.calls,1);self.assertEqual(g.calls,1)
     def test_busy_endpoint_fails_over(self):
         bad,b=self.upstream('busy');good,g=self.upstream('healthy');server=self.preview([bad,good])
         self.assertEqual(self.request(server)[0],200)

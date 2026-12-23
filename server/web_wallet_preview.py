@@ -36,6 +36,15 @@ MAX_BODY = 128 * 1024
 MAX_REPLY = 2 * 1024 * 1024
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate_json_field")
+        result[key] = value
+    return result
+
+
 def validate_post(path, value):
     if not isinstance(value, dict):
         raise ValueError("invalid_request")
@@ -215,7 +224,7 @@ class Handler(CleanURLHandler):
                 raw = self.rfile.read(length)
                 if len(raw) != length:
                     raise ValueError("incomplete_request")
-                value = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("invalid_number")))
+                value = json.loads(raw, object_pairs_hook=unique_object, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("invalid_number")))
                 validate_post(route, value)
                 payload = json.dumps(value, separators=(",", ":")).encode()
             except (ValueError, RecursionError, UnicodeError):
@@ -239,7 +248,7 @@ class Handler(CleanURLHandler):
                     break
                 try:
                     status, raw = self.server.pool.request(upstream, suffix, payload, min(timeout, remaining), MAX_REPLY)
-                    result = json.loads(raw)
+                    result = json.loads(raw, object_pairs_hook=unique_object, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("invalid_number")))
                     if status != 200 or not isinstance(result, dict) or result.get("success") is not True:
                         detail = result.get("error") if isinstance(result, dict) else None
                         # Native v1 errors use a string; gateways may use {code}.

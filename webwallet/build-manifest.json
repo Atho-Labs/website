@@ -207,12 +207,15 @@
   "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
   "wasm_bindgen": "0.2.118",
   "sha256": {
+    ".htaccess": "93f0fc73e0c7c4a735b06362f6ff5ea4ebee01157bc97a9dde3ad89ec2c08233",
+    "webwallet/.htaccess": "80e79ebd29ded5aa20c7fa5d22e7b1424e222f3053bac8ca248dc116efc1b575",
     "webwallet/assets/amounts.mjs": "16460ba4a55182ae9eaf8d7206f6c27654a69bd9df5993d4bba53ba0e56a2d53",
-    "webwallet/assets/app.mjs": "5cc9bc13deb233ad1f63f1dc4899476b0bdf89bbb62f1fe97a091e204cb563a5",
+    "webwallet/assets/app.mjs": "4ce6ade44c37381aaf49a2f97b7ee360db4463f2134831e2204ba63d75a12dd1",
     "webwallet/assets/browser-storage.mjs": "f57e7e3675eb1e85ca34cbf787004456fda75991502f090460152bba1996e772",
+    "webwallet/assets/education.css": "7a307988e9948159bfa44fce20b17c76f3822a49a6ef7d3f19074fd6d33927e2",
     "webwallet/assets/engine/atho_web_wallet.js": "79b1f03fcde12880edb7d646306e83fe154736c65828c339a8a292712aeb7186",
     "webwallet/assets/engine/atho_web_wallet_bg.wasm": "5fe8919add20729979f33c88e22352efe277db86755feb60809ff39e38a63fe2",
-    "webwallet/assets/network.mjs": "cefea859c4354224410b6f6826efa0c95fa5157742ed7b20946ff07b68ec7899",
+    "webwallet/assets/network.mjs": "36804a365f798552308f8260475da922b477b47b18417d1cce76f04efe6d690b",
     "webwallet/assets/payment-network.mjs": "88daae09872e0dd80f5910f3efefcffcd7737cb60fb41ef9ed39aa3b3ef940d6",
     "webwallet/assets/qr-scanner.mjs": "a374b469299e85b1949816f05bdccffbdc09c6fbef8c5a132f98862637a52d68",
     "webwallet/assets/refinements.css": "eec11bb88001a63d4a23a6551df9ce5d2066c6c08a5f5d70f2d43a8e6a99edec",
@@ -220,13 +223,15 @@
     "webwallet/assets/vendor/jsQR-1.4.0.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
     "webwallet/assets/wallet-state.mjs": "6a2daf5c8b6e76a2200bc6decd6b8dae72f503010cd171754ae8c1e033731079",
     "webwallet/assets/wallet.css": "bb767056d2a7f31bb25afdf8a4c1edccee694a43e6502d9eecc50cba95c75078",
-    "webwallet/assets/worker.mjs": "7d2ddcc20edc5cb8cb8a44444915efda3df8e682f46d185e5191b3b27a6755af",
+    "webwallet/assets/worker.mjs": "a4bd56763459d380fb93d491da080b44fa1129a267ff9f15b5a2b15f9475d2ac",
+    "webwallet/education/.htaccess": "350f59e035c8b8c29b94c28bad2f9d5967cedc91bbed6db9f9c5a1868f010b1e",
+    "webwallet/education/index.html": "f8030b6d8d85ed4e4a1c8ac2f073b74f6820a57fa9fa94e94c4bcc149e74d9a0",
     "webwallet/engine/Cargo.lock": "15d1234b7be9dddf1549c522fd583c7cf49a541929e3e4bcbaa4dace5d42093f",
     "webwallet/engine/Cargo.toml": "352e5084c21ed2a7b23993f2cb7600e0f8e8dea982e3461b45447f5c491d5875",
     "webwallet/engine/src/combined.rs": "25de6aabb36023f8b6c44dfed8605d70a4421a8bda336593f8fb6ad2e2f93479",
     "webwallet/engine/src/lib.rs": "e8dd74430c8f1e9c1cc7a343efa36ec9f5b0debf878c1f7940cb55c248b5a8a5",
     "webwallet/engine/src/light.rs": "ca468a396c244da7a01d7b2e9484f3fa9b38443e0ab2643ebb657b19c0bb9f71",
     "webwallet/engine/src/vault.rs": "0868add1b47759e19bf46a1ba97b2db8dbbfdd52ba24da5e5573e5326f226769",
-    "webwallet/index.html": "b1cbc4832bfadfce6294e6021a89fe2023301e311ec19dcda01783465b033dad"
+    "webwallet/index.html": "6422ae9508788464a223fbbb11055f190d648a990544a22111dbe5e65769a1cd"
   }
 }

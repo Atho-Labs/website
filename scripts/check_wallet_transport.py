@@ -32,6 +32,18 @@ with sync_playwright() as p:
       try{await api('/wallet/sync',{addresses:['public-test-fixture']});throw new Error('accepted outage');}catch(e){assert(calls===3,'read-only POST retries remain bounded');}
       calls=0;api=createWalletTransport({network:'testnet',genesis,fetcher:async()=>{calls++;return new Response(new Uint8Array(2*1024*1024+1));}});
       try{await api('/headers');throw new Error('accepted oversized response');}catch(e){assert(e.code==='response_too_large'&&calls===1,'oversized responses fail closed');}
+      calls=0;let canceled=0;
+      api=createWalletTransport({network:'testnet',genesis,fetcher:async()=>{calls++;return new Response(new ReadableStream({cancel(){canceled++;}}),{headers:{'Content-Length':String(2*1024*1024+1)}});}});
+      try{await api('/status');throw new Error('accepted advertised oversize');}catch(e){assert(e.code==='response_too_large'&&calls===1&&canceled===1,'advertised oversized body is canceled before reading');}
+      for(const data of [null,[],42,'wrong-shape']){
+        api=createWalletTransport({network:'testnet',genesis,fetcher:async()=>new Response(JSON.stringify({success:true,network_id:'atho-testnet',genesis_hash:genesis,data}))});
+        try{await api('/status');throw new Error('accepted malformed data');}catch(e){assert(e.code==='invalid_response','malformed success data fails closed');}
+      }
+      api=createWalletTransport({network:'testnet',genesis,fetcher:async()=>new Response(JSON.stringify({success:false,error:'not_found'}),{status:404})});
+      try{await api('/tx/'+'0'.repeat(96)+'/status');throw new Error('accepted missing transaction');}catch(e){assert(e.code==='not_found','native string errors keep saved-payment recovery working');}
+      calls=0;waits=[];
+      api=createWalletTransport({network:'testnet',genesis,random:()=>0,sleep:async ms=>waits.push(ms),fetcher:async()=>{calls++;return new Response(JSON.stringify({success:false,error:{code:'rate_limited'}}),{status:429});}});
+      try{await api('/status');throw new Error('accepted throttled request');}catch(e){assert(calls===3&&waits.every(ms=>ms>=1000),'rate limits wait for the gateway window instead of rapid retry storms');}
       return [...new Set(passed)];
     }''')
     browser.close()

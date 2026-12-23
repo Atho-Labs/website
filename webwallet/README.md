@@ -69,6 +69,17 @@ page's Open Graph and X/Twitter tags. It is not used inside the wallet UI.
 - Both Lattice/Falcon-512 and Hash/SLH-DSA-SHAKE-128s ownership profiles, using
   the canonical Rust wallet compiled to WASM, not a JavaScript crypto port.
 - A recovery-word confirmation quiz before a newly created wallet is saved.
+- A required setup acknowledgment links to `/webwallet/education/`. This static,
+  script-free guide covers small-balance use, browser hygiene, backups, payment
+  verification, service/privacy limits and incident recovery. It is education,
+  not proof that someone read it or a substitute for wallet security controls.
+- Shared website headers block framing and plugin objects, suppress referrers,
+  and enable HSTS without preloading or including unrelated subdomains. The
+  wallet retains its stronger CSP and opt-in camera policy; the education page
+  forbids scripts, workers, API connections and camera access entirely.
+- API parsing rejects duplicate JSON fields and non-finite numbers. The browser
+  rejects malformed data and oversized advertised/streamed replies, backs off
+  for rate limits and never automatically repeats an ambiguous broadcast.
 - Encrypted IndexedDB storage and downloadable encrypted backups. Argon2id
   v19 uses 64 MiB, three passes and one lane; AES-256-GCM uses a fresh OS-backed
   nonce and authenticates wallet/network/KDF metadata. Minimum password length
