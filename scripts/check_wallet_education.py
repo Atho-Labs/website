@@ -28,12 +28,15 @@ with sync_playwright() as p:
             const header=document.querySelector('.app-header').getBoundingClientRect();
             const shell=document.querySelector('.education-shell').getBoundingClientRect();
             const priority=document.querySelector('.education-priority').getBoundingClientRect();
+            const intro=document.querySelector('.education-intro').getBoundingClientRect();
             return {headerLeft:header.left,headerRight:header.right,width:document.documentElement.clientWidth,
                 aligned:Math.abs(shell.left-priority.left)<1&&Math.abs(shell.right-priority.right)<1,
+                introAligned:Math.abs(shell.left-intro.left)<1&&Math.abs(shell.right-intro.right)<1,
                 gap:shell.top-header.bottom};
         }''')
         assert abs(geometry['headerLeft'])<1 and abs(geometry['headerRight']-geometry['width'])<1,(width,geometry)
         assert geometry['aligned'] and 20<=geometry['gap']<=36,(width,geometry)
+        assert geometry['introAligned'],(width,geometry)
         expect(page.locator('.brand-wallet')).to_have_text('Wallet Education')
     page.screenshot(path='/tmp/atho-wallet-education-desktop.png',full_page=True)
     page.set_viewport_size({'width':390,'height':844});page.screenshot(path='/tmp/atho-wallet-education-mobile.png',full_page=True)
