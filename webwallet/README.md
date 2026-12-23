@@ -75,8 +75,15 @@ page's Open Graph and X/Twitter tags. It is not used inside the wallet UI.
   is eight characters; recommend a substantially longer unique password.
 - Receive addresses, address checks, payment URIs, logo-free high-error-
   correction QR codes, 1200px PNG saving, native sharing where supported,
-  clipboard fallback and on-demand camera scanning where BarcodeDetector is
-  available. Unsupported browsers can paste an address instead.
+  clipboard fallback and opt-in camera scanning. Native BarcodeDetector has a
+  pinned local jsQR fallback; PNG/JPEG/WebP QR files can also be decoded locally.
+  Camera requires HTTPS/localhost, browser support and permission. No microphone
+  or frame upload. Closing/hiding stops the camera; late permission grants are
+  stopped. QR payloads are bounded and allowlisted, then canonically validated
+  for the active network before filling a recipient. No QR can approve/sign,
+  navigate or change settings. Existing amount and manual review are preserved.
+  Restricted browsers can always paste an address. Contact/report links are in
+  the footer and Settings (including the mobile wallet).
 - Amount-first Send, exact eight-decimal integer arithmetic, Max with fees
   included, explicit recipient/fee/debit review, and automatic profile-aware
   partitioning. Each individual transaction remains single-profile.

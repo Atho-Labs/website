@@ -1,6 +1,7 @@
 import {parseAmount,formatAtoms,decimalAtoms,groupInput} from './amounts.mjs';
 import {connectionState,paymentBlockReason} from './wallet-state.mjs';
 import {storageProtection,RECOVERY_COPY} from './browser-storage.mjs';
+import {createQRScanner} from './qr-scanner.mjs';
 
 const $=id=>document.getElementById(id);
 const app=$('app'),modal=$('modal'),modalBody=$('modal-body');
@@ -226,7 +227,7 @@ function renderRecipient(){
   async function validate(){const value=input.value.trim();state.send.address=value;if(!value){check.hidden=true;return;}try{let address=value;if(value.startsWith('atho:')){const uri=await call('parse_uri',{uri:value});address=uri.address;if(uri.amount&&uri.amount!==state.send.atoms){error.textContent='This request contains a different amount. Return to Amount and review it before proceeding.';return;}}const result=await call('validate_address',{address});state.send.address=result.address;check.textContent=`Address check · ${result.check}`;check.hidden=false;error.textContent='';}catch(e){check.hidden=true;error.textContent=e.message;}}
   input.oninput=()=>{clearTimeout(validation);validation=setTimeout(()=>{if(!busy)validate();},450);};
   const paste=button('Paste',async()=>{try{input.value=await navigator.clipboard.readText();await validate();}catch{error.textContent='Use your browser’s Paste command in the address field.';}},'','paste');
-  const scan=button('Scan',()=>scanQR(async text=>{input.value=text;await validate();}),'','scan');
+  const scan=button('Scan',()=>scanQR(input,validate),'','scan');
   let openingReview=false;
   const review=button('Review payment',async()=>{
     if(openingReview)return;const reason=paymentBlockReason(state.snapshot,state.error);if(reason){error.textContent=reason;return;}
@@ -268,12 +269,24 @@ async function renderReceive(){
 }
 function downloadFile(blob,filename){const url=URL.createObjectURL(blob),a=el('a',{href:url,download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 async function downloadQR(svg,address){const image=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=1200;const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#fff';ctx.fillRect(0,0,1200,1200);ctx.drawImage(image,0,0,1200,1200);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not save QR.');downloadFile(blob,`atho-${state.network}-${address.slice(0,10)}.png`);}catch(e){toast(e.message);}finally{URL.revokeObjectURL(url);}}
-async function scanQR(callback){
-  if(!('BarcodeDetector'in window)){openModal('Scan a QR code',el('div',{},el('p',{class:'muted'},'QR scanning is not supported by this browser. Use a current compatible browser, or paste the payment address directly.'),button('Close',closeModal,'primary full')));return;}
-  const video=el('video',{class:'camera-video',autoplay:true,playsinline:true}),error=errorBlock();let stream,stopped=false;
-  const stop=()=>{stopped=true;stream?.getTracks().forEach(t=>t.stop());};
-  openModal('Scan a payment QR',el('div',{},el('p',{class:'hint'},'Camera frames stay in this browser. No images are uploaded.'),video,error),stop);
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});if(stopped){stream.getTracks().forEach(t=>t.stop());return;}video.srcObject=stream;await video.play();const detector=new BarcodeDetector({formats:['qr_code']});while(!stopped){const rows=await detector.detect(video);if(rows.length){const text=rows[0].rawValue;if(text.length>2048)throw new Error('QR content exceeds safe limits.');stop();closeModal();await callback(text);return;}await new Promise(resolve=>setTimeout(resolve,180));}}catch(e){error.textContent='Camera scanning could not start. Paste the address instead.';stop();}
+async function scanQR(input,validate){
+  const token=generation,walletId=state.wallet?.id,amount=state.send.atoms;
+  const video=el('video',{class:'camera-video',autoplay:true,playsinline:true,muted:true,hidden:true}),error=errorBlock();let closed=false,accepting=false;
+  const current=()=>!closed&&!document.hidden&&token===generation&&walletId===state.wallet?.id&&state.page==='recipient'&&input.isConnected;
+  const scanner=createQRScanner(video,async text=>{
+    if(!current()||accepting)return;accepting=true;
+    try{
+      let address=text;
+      if(text.startsWith('atho:')){const uri=await call('parse_uri',{uri:text});address=uri.address;if(uri.amount&&uri.amount!==amount)throw new Error('This request contains a different amount. Return to Amount and review it before proceeding.');}
+      const result=await call('validate_address',{address});
+      if(!current())return;
+      // QR data can only fill a validated recipient. Review and approval remain manual.
+      input.value=result.address;closeModal();await validate();
+    }finally{accepting=false;}
+  },message=>{if(current())error.textContent=message;});
+  const file=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':'Choose QR image'});
+  file.onchange=()=>{error.textContent='';scanner.image(file.files?.[0]);file.value='';};
+  openModal('Scan a payment QR',el('div',{class:'stack'},el('p',{class:'hint'},'Camera permission is only used to scan a payment QR code. Frames and selected images stay in this browser; nothing is uploaded. Scanning never approves or sends a payment.'),video,button('Use camera',()=>{error.textContent='';scanner.start();},'primary full','scan'),label('Or choose a QR image',file),el('p',{class:'hint'},'Keep one QR in view. You can always paste the address instead.'),error),()=>{closed=true;scanner.close();});
 }
 
 function renderSettings(){
@@ -288,7 +301,8 @@ function renderSettings(){
   const protection=storageStatus.protected?'Protected against automatic eviction where supported. Clearing site data can still remove it.':storageStatus.supported?'Standard browser storage. Request persistence to reduce automatic eviction.':'Persistent-storage controls are unavailable in this browser. Keep your offline recovery phrase.';
   const storageCard=el('section',{class:'panel storage-panel'},el('h2',{},'Your browser & recovery'),el('p',{class:'hint','data-storage-protection':''},protection),!storageStatus.protected&&storageStatus.supported?button('Protect browser storage',()=>checkStorageProtection(true),'full'):null,el('details',{},el('summary',{},'Your wallet. Your keys.'),el('p',{class:'hint'},RECOVERY_COPY)),el('p',{class:'hint'},'Encryption protects the saved copy. It is not a backup and does not make this website air-gapped.'),button('Security details',security,'link-button'),el('a',{href:'/docs#web-wallet',target:'_blank',rel:'noopener noreferrer'},'Wallet documentation'));
   const sendProtection=el('section',{class:'panel'},el('h2',{},'Send protection'),el('p',{},state.wallet.sendProtected?'Separate encryption enabled':'Optional separate send passphrase'),el('p',{class:'hint'},'Protect signing with a separate strong passphrase. No automatic wallet deletion.'),el('details',{},el('summary',{},'How send protection works'),el('p',{class:'hint'},'A separate strong passphrase encrypts the signing secret inside the browser vault. Normal unlock allows viewing and existing receiving addresses. Preparation, signing, new addresses and extended discovery need the send passphrase. It is not two-factor authentication and cannot protect against a compromised site or device.'),el('p',{class:'hint'},'No automatic wipe. Incorrect attempts have a best-effort 10-second doubling cooldown, capped at five minutes, within this worker session. Reloading resets that cooldown, but does not remove the encryption.')),button(state.wallet.sendProtected?'Manage send protection':'Set up send protection',sendProtectionDialog,'full'));
-  shell(el('div',{class:'settings-grid'},first,sendProtection,storageCard,second,diagnostics));
+  const support=el('section',{class:'panel'},el('h2',{},'Contact & support'),el('p',{class:'hint'},'Report an issue through the main website. Never share recovery words, passwords or signing secrets.'),el('a',{href:'/contact',target:'_blank',rel:'noopener noreferrer'},'Contact Atho'));
+  shell(el('div',{class:'settings-grid'},first,sendProtection,storageCard,second,diagnostics,support));
 }
 function passwordDialog(title,action){
   const password=el('input',{type:'password',autocomplete:'current-password',required:true,placeholder:'Your vault password'}),send=el('input',{type:'password',autocomplete:'off',required:!!state.wallet.sendProtected,minlength:12}),error=errorBlock();
