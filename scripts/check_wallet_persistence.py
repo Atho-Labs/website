@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='atho-wallet-profile-') as folder, sync_
     page.get_by_role('button',name='Create wallet',exact=True).click()
     page.get_by_label('Vault password',exact=True).fill(PASSWORD)
     page.get_by_label('Confirm password',exact=True).fill(PASSWORD)
-    page.locator('input[type=checkbox]').check();page.get_by_role('button',name='Create wallet',exact=True).click()
+    page.locator('input[type=checkbox]').last.check();page.get_by_role('button',name='Create wallet',exact=True).click()
     expect(page.get_by_role('heading',name='Write these words down')).to_be_visible(timeout=120000)
     words=[re.sub(r'^\d+','',text) for text in page.locator('.phrase-word').all_text_contents()]
     page.locator('input[type=checkbox]').check();page.get_by_role('button',name='I saved my recovery phrase',exact=True).click()
@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory(prefix='atho-wallet-profile-') as folder, sync_
     page.get_by_role('button',name='Continue',exact=True).click()
     page.get_by_label('Vault password',exact=True).fill(PASSWORD)
     page.get_by_label('Confirm password',exact=True).fill(PASSWORD)
-    page.locator('input[type=checkbox]').check();page.get_by_role('button',name='Restore wallet',exact=True).click()
+    page.locator('input[type=checkbox]').last.check();page.get_by_role('button',name='Restore wallet',exact=True).click()
     expect(page.locator('.balance-card')).to_be_visible(timeout=120000)
     assert receive(page)==original
     context.close()

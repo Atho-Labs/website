@@ -129,6 +129,51 @@ sending; they do not fall back to unverified balances.
 
 ## Browser security boundaries
 
+### Optional separate send passphrase
+
+Creation/import can enable send protection on the password step. Existing wallets
+can enable, change or explicitly disable it in Settings → Send protection. Use a
+different strong passphrase of at least 12 characters, preferably several random
+words. This is a second local encryption layer, **not two-factor authentication**.
+There is no automatic wallet wipe and no claim of a tamper-proof retry counter.
+
+The normal Argon2id/AES-256-GCM vault contains public viewing state and an inner
+encrypted signing payload. The inner payload has its own random salt, nonce,
+Argon2id-derived key and authenticated `signer` purpose/wallet/network metadata.
+The recovery phrase and original seed passphrase are not stored in the decrypted
+viewing state. A protected viewing session has no live `Wallet` signer. Each
+authorized operation reconstructs it temporarily and drops it on success/error;
+private signing keys and the send passphrase are not cached between operations.
+Browser/JavaScript memory-erasure guarantees remain limited as described below.
+
+Preparation also needs private derivation, so protected sends request the send
+passphrase before preparation and again for final signing. It is also required
+for new/uncached address derivation, extended recovery, recovery-phrase reveal,
+password changes and opening a saved outbox. Existing receiving addresses and
+ordinary synchronization use an authenticated public-address catalogue without
+the send secret. A small discovery gap is cached; if activity extends beyond it,
+Settings → Unlock address discovery authorizes a bounded larger scan. Input and
+change paths are re-derived against the real signer rather than trusting the
+public catalogue for signing. Generation/recovery bounds are unchanged.
+
+Wrong send passphrases cause a best-effort worker-session cooldown: 10 seconds,
+then doubling up to five minutes. Reloading resets that convenience limiter, but
+does not decrypt or remove the inner layer. Browser tampering can bypass UI
+limits; the strong passphrase and authenticated encryption are the real barrier.
+Both passwords must be kept separately. Forgotten send passphrases require the
+offline mnemonic and any original seed passphrase; Atho cannot reset them.
+Old backups retain their old passwords/protection, so enabling protection does
+not retroactively protect an older unprotected backup. Download a fresh encrypted
+backup after changes. Backups are bounded to 9 MiB, including the encrypted
+public-address catalogue; signing payloads and KDF parameters have tighter bounds.
+
+The unlocked Refresh wallet icon updates balances/activity in the existing worker
+without asking for the vault password. It cannot extend an expired session,
+interrupt signing or invalidate an active payment review. Browser reload, tab
+navigation/restoration, inactivity and background locking retain their existing
+lock behavior. Desktop headers are transparent; the compact mobile header stays
+unchanged.
+
 ### Browser storage and recovery
 
 Your wallet. Your keys. Your recovery phrase. The encrypted vault belongs to
@@ -197,6 +242,9 @@ python3 scripts/check_wallet_storage.py
 python3 scripts/check_wallet_persistence.py
 python3 scripts/check_wallet_send_state.py
 python3 scripts/check_wallet_rng.py
+python3 scripts/check_wallet_refresh.py
+python3 scripts/check_wallet_send_protection.py
+python3 scripts/check_wallet_protected_send_ui.py
 ```
 
 The build records the core commit, dirty-worktree flag, toolchain version and
@@ -205,7 +253,8 @@ are not a substitute for authenticated releases or an independent review.
 Keep build artifacts/current source together. Do not publish native sources,
 targets, development scripts or local server configuration as static assets.
 
-Local checks completed: 17 engine tests (including both-profile Max, an
+Local checks completed: 21 engine tests (including protected viewing/signing,
+passphrase rotation/disable, both-profile Max, an
 800-input Hash sweep, self-send/change accounting, at-rest round trips and
 generation/recovery boundaries), four gateway test groups, and four native
 wallet regression cases covering the transport cap, dust-boundary fees,

@@ -1,0 +1,76 @@
+"""Real browser encryption lifecycle. Disposable unfunded wallet; no relay."""
+import re
+from playwright.sync_api import sync_playwright,expect
+
+PASSWORD='Disposable-viewing-password-9518'
+SEND='Disposable-signing-words-3816'
+NEXT='Replacement-signing-words-7249'
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path='/opt/google/chrome/chrome',headless=True)
+    context=browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    context.route('**/wallet-api/**',lambda r:r.abort())
+    posts=[];context.on('request',lambda r:posts.append(r.post_data or '') if r.method=='POST' else None)
+    page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto('http://127.0.0.1:8081/webwallet/')
+    page.get_by_role('button',name='Create wallet',exact=True).click()
+    page.get_by_label('Vault password',exact=True).fill(PASSWORD);page.get_by_label('Confirm password',exact=True).fill(PASSWORD)
+    page.get_by_label('Enable separate send passphrase',exact=True).check()
+    page.get_by_label('Send passphrase',exact=True).fill(SEND);page.get_by_label('Confirm send passphrase',exact=True).fill(SEND)
+    page.locator('input[type=checkbox]').last.check();page.get_by_role('button',name='Create wallet',exact=True).click()
+    expect(page.get_by_role('heading',name='Write these words down',exact=True)).to_be_visible(timeout=120000)
+    words=[re.sub(r'^\d+','',text) for text in page.locator('.phrase-word').all_text_contents()]
+    page.locator('input[type=checkbox]').check();page.get_by_role('button',name='I saved my recovery phrase',exact=True).click()
+    for question in page.locator('.question').all():
+        number=int(re.search(r'\d+',question.locator('legend').inner_text())[0]);question.get_by_role('button',name=words[number-1],exact=True).click()
+    page.get_by_role('button',name='Secure my wallet',exact=True).click()
+    expect(page.locator('.balance-card')).to_be_visible(timeout=120000)
+    page.get_by_role('button',name='Receive',exact=True).click()
+    expect(page.locator('.qr-frame img')).to_have_attribute('src',re.compile('^blob:'),timeout=60000)
+    original=page.locator('.address-display').inner_text()
+    page.get_by_text('Address controls',exact=True).click();page.get_by_role('button',name='New address',exact=True).click()
+    expect(page.get_by_role('dialog')).to_contain_text('own encryption layer')
+    page.get_by_label('Send passphrase',exact=True).fill('Wrong-signing-words-0000')
+    page.get_by_role('dialog').get_by_role('button',name='Continue',exact=True).click()
+    expect(page.get_by_role('dialog').locator('.form-error')).to_contain_text('No wallet data was deleted',timeout=60000)
+    page.get_by_label('Send passphrase',exact=True).fill(SEND)
+    page.get_by_role('dialog').get_by_role('button',name='Continue',exact=True).click()
+    expect(page.get_by_role('dialog').locator('.form-error')).to_contain_text('Please wait')
+    page.wait_for_timeout(10500)
+    page.get_by_label('Send passphrase',exact=True).fill(SEND)
+    page.get_by_role('dialog').get_by_role('button',name='Continue',exact=True).click()
+    expect(page.get_by_role('dialog')).to_be_hidden(timeout=120000)
+    expect(page.locator('.address-display')).not_to_have_text(original)
+    page.get_by_role('button',name='Back',exact=True).click();page.get_by_role('button',name='Settings',exact=True).click()
+    expect(page.get_by_text('Separate encryption enabled',exact=True)).to_be_visible()
+    for width in (320,360,390,430,768,1440):
+        page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+    page.set_viewport_size({'width':390,'height':844});page.screenshot(path='/tmp/atho-protected-wallet-settings.png',full_page=True)
+    page.get_by_role('button',name='Manage send protection',exact=True).click()
+    page.get_by_label('Vault password',exact=True).fill(PASSWORD);page.get_by_label('Current send passphrase',exact=True).fill(SEND)
+    page.get_by_label('New send passphrase',exact=True).fill(NEXT);page.get_by_label('Confirm send passphrase',exact=True).fill(NEXT)
+    page.get_by_role('dialog').locator('input[type=checkbox]').check();page.get_by_role('button',name='Save send protection',exact=True).click()
+    expect(page.get_by_role('dialog')).to_be_hidden(timeout=120000)
+    page.reload();expect(page.get_by_role('button',name='Unlock wallet',exact=True)).to_be_visible(timeout=30000)
+    page.get_by_label('Password',exact=True).fill(PASSWORD);page.get_by_role('button',name='Unlock wallet',exact=True).click()
+    expect(page.locator('.balance-card')).to_be_visible(timeout=120000)
+    page.get_by_role('button',name='Settings',exact=True).click()
+    page.get_by_role('button',name='Reveal',exact=True).click()
+    page.get_by_label('Password',exact=True).fill(PASSWORD);page.get_by_label('Send passphrase',exact=True).fill(NEXT)
+    page.get_by_role('dialog').get_by_role('button',name='Continue',exact=True).click()
+    expect(page.get_by_role('dialog').locator('.phrase-word')).to_have_count(12,timeout=60000)
+    assert [re.sub(r'^\d+','',text) for text in page.get_by_role('dialog').locator('.phrase-word').all_text_contents()]==words
+    page.get_by_role('button',name='Hide phrase',exact=True).click()
+    page.get_by_role('button',name='Manage send protection',exact=True).click()
+    page.get_by_label('Send protection action',exact=True).select_option('disable')
+    page.get_by_label('Vault password',exact=True).fill(PASSWORD);page.get_by_label('Current send passphrase',exact=True).fill(NEXT)
+    page.get_by_role('dialog').locator('input[type=checkbox]').check();page.get_by_role('button',name='Save send protection',exact=True).click()
+    expect(page.get_by_role('button',name='Set up send protection',exact=True)).to_be_visible(timeout=120000)
+    page.get_by_role('button',name='Set up send protection',exact=True).click()
+    page.get_by_label('Vault password',exact=True).fill(PASSWORD)
+    page.get_by_label('New send passphrase',exact=True).fill(NEXT);page.get_by_label('Confirm send passphrase',exact=True).fill(NEXT)
+    page.get_by_role('dialog').locator('input[type=checkbox]').check();page.get_by_role('button',name='Save send protection',exact=True).click()
+    expect(page.get_by_role('button',name='Manage send protection',exact=True)).to_be_visible(timeout=120000)
+    assert not any(secret in post for secret in (PASSWORD,SEND,NEXT,' '.join(words)) for post in posts)
+    assert not errors,errors
+    browser.close()
+print('PASS: optional protected creation/quiz, receive without send password, wrong-passphrase cooldown/no deletion, authorized address generation, passphrase rotation, browser reload/view unlock, two-secret reveal and explicit disable; responsive settings and secret-free network requests. No funds sent.')

@@ -37,13 +37,13 @@ def main():
         password = 'Temporary-QA-only-8271'
         page.get_by_label('Vault password', exact=True).fill(password)
         page.get_by_label('Confirm password', exact=True).fill(password)
-        page.locator('input[type=checkbox]').check()
+        page.locator('input[type=checkbox]').last.check()
         page.get_by_role('button', name='Create wallet', exact=True).click()
         expect(page.get_by_role('heading', name='Write these words down')).to_be_visible(timeout=120000)
         words = page.locator('.phrase-word').all_text_contents()
         words = [re.sub(r'^\d+', '', w) for w in words]
         assert len(words) == 12
-        page.locator('input[type=checkbox]').check()
+        page.locator('input[type=checkbox]').last.check()
         page.get_by_role('button', name='I saved my recovery phrase').click()
         for question in page.locator('.question').all():
             number = int(re.search(r'\d+', question.locator('legend').inner_text())[0])
@@ -112,7 +112,7 @@ def main():
         page.get_by_role('button', name='Continue', exact=True).click()
         page.get_by_label('Vault password', exact=True).fill(password)
         page.get_by_label('Confirm password', exact=True).fill(password)
-        page.locator('input[type=checkbox]').check()
+        page.locator('input[type=checkbox]').last.check()
         page.get_by_role('button', name='Restore wallet', exact=True).click()
         expect(page.locator('.balance-card, .form-error:not(:empty)')).to_be_visible(timeout=120000)
         message=page.locator('.form-error').all_text_contents()

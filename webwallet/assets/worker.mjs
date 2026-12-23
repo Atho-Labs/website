@@ -9,6 +9,15 @@ let headers = [], knownAddresses = new Map(), derivedTo=[[0,0],[0,0]], pendingAc
 const storage=new WalletStorage();
 let releaseSession, sessionLock, sessionStarted=false;
 let transport;
+let sendFailures=0,sendRetryAt=0;
+function authorizedCore(op,data){
+  if(!pub?.sendProtected)return core(op,data);
+  if(Date.now()<sendRetryAt)fail(`Please wait ${Math.ceil((sendRetryAt-Date.now())/1000)} seconds before retrying the send passphrase.`,'send_cooldown');
+  if(!data.send_password)fail('Enter the separate send passphrase.','send_passphrase_required');
+  try{const result=core(op,data);sendFailures=0;sendRetryAt=0;return result;}
+  catch(error){if(String(error).includes('Wrong send passphrase')){sendFailures=Math.min(6,sendFailures+1);sendRetryAt=Date.now()+Math.min(300000,10000*2**(sendFailures-1));fail('Wrong send passphrase or damaged signing payload. No wallet data was deleted. Wait before retrying.','send_passphrase_wrong');}throw error;}
+  finally{data.send_password='';}
+}
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const progress = (stage, done, total) => postMessage({progress: {stage, done, total}});
 const core = (op, data = {}) => JSON.parse(engine.call(op, JSON.stringify(data)));
@@ -235,7 +244,7 @@ async function operate(op,data) {
   }
   if(op==='import_backup'){
     await acquireSession();
-    if(typeof data.text!=='string'||data.text.length>70000)fail('Invalid backup file size.');
+    if(typeof data.text!=='string'||data.text.length>9*1024*1024)fail('Invalid backup file size.');
     let e;try{e=JSON.parse(data.text);}catch{fail('Invalid encrypted wallet backup.');}
     if(e?.metadata?.id&&await read('vaults',e.metadata.id))fail('This wallet is already saved. Unlock it instead; importing an older backup must not overwrite its counters or pending payments.');
     pub=core('unlock',{password:data.password,envelope:e});data.password='';data.text='';
@@ -246,41 +255,48 @@ async function operate(op,data) {
   if(!await read('vaults',pub.id))throw storageError(true);
   if(op==='sync'||op==='recover'){
     if(prepared)fail('Finish or cancel the payment review before syncing.');
+    if(op==='recover'&&pub.sendProtected){authorizedCore('discover',data);await persist();}
     for(let attempt=0;attempt<2;attempt++){try{return await sync(op==='recover'?data.limit:null);}catch(error){if(attempt||error.code!=='stale_wallet_snapshot')throw error;await sleep(500);}}
   }
   if(op==='prepare'){
     if(await read('outbox',pub.id))fail('Reconcile the saved payment before creating another.');
     if(!snapshot||!snapshot.relay||Date.now()-snapshot.updated>90000)fail('A fresh verified wallet and enabled relay are required. Sync first.');
-    prepared=core('prepare',{...data,now:Math.floor(Date.now()/1000)});return prepared;
+    prepared=authorizedCore('prepare',{...data,now:Math.floor(Date.now()/1000)});return prepared;
   }
   if(op==='approve'){
     if(!prepared||prepared.id!==data.id)fail('Review this payment again.');
     await checkInputs(prepared);
     progress('Signing locally',0,prepared.parts);
-    const signed=core('sign',{id:data.id});
+    const signed=authorizedCore('sign',{id:data.id,send_password:data.send_password});data.send_password='';
     await saveSigned(signed);prepared=null;
     try{return await broadcast(signed.bundle);}catch(error){error.code='payment_saved';throw error;}
   }
   if(op==='resume'){
     const e=await read('outbox',pub.id);if(!e)fail('There is no saved pending payment.');
-    await identity();const bundle=core('open_outbox',{envelope:e});return broadcast(bundle);
+    await identity();const bundle=authorizedCore('open_outbox',{envelope:e,send_password:data.send_password});data.send_password='';return broadcast(bundle);
   }
   if(op==='cancel_draft'){prepared=null;return core(op);}
   if(op==='pending_status')return {pending:!!await read('outbox',pub.id)};
-  if(op==='generate'){const result=core(op,data);await write('vaults',pub.id,result.envelope,true);pub=core('public');return result.address;}
+  if(op==='generate'){const result=authorizedCore(op,data);await write('vaults',pub.id,result.envelope,true);pub=core('public');return result.address;}
   if(op==='backup')return read('vaults',pub.id);
-  if(op==='reveal')return core('reveal',data);
+  if(op==='reveal')return authorizedCore('reveal',data);
+  if(op==='configure_send'){
+    if(prepared||await read('outbox',pub.id))fail('Finish the payment review or reconcile the saved payment before changing send protection.');
+    const result=pub.sendProtected?authorizedCore(op,data):core(op,data);
+    await write('vaults',pub.id,result.envelope,true);pub=result.public;snapshot=null;knownAddresses.clear();derivedTo=[[0,0],[0,0]];return pub;
+  }
   if(op==='change_password'){
     if(await read('outbox',pub.id))fail('Reconcile the saved payment before changing the vault password.');
-    const old=await read('vaults',pub.id);const result=core(op,data);
-    try{await write('vaults',pub.id,result.envelope,true);}catch(error){pub=core('unlock',{password:data.old,envelope:old});prepared=null;snapshot=null;throw error;}
+    const result=authorizedCore(op,data);
+    await write('vaults',pub.id,result.envelope,true);
     return {ok:true};
   }
   if(op==='forget'){
-    core('reveal',{password:data.password});
+    core('authenticate',{password:data.password});
     if(await read('outbox',pub.id))fail('A payment is still pending. Reconcile it before removing the wallet.');
-    await remove('vaults',pub.id);active=false;sessionStarted=false;releaseSession?.();releaseSession=null;return {ok:true};
+    await remove('vaults',pub.id);active=false;sessionStarted=false;engine?.free();engine=null;pub=null;prepared=null;snapshot=null;knownAddresses.clear();derivedTo=[[0,0],[0,0]];releaseSession?.();releaseSession=null;return {ok:true};
   }
+  if(op==='derive'&&pub.sendProtected&&data.send_password){const result=authorizedCore(op,data);await persist();return result;}
   if(['derive','validate_address','payment_uri','parse_uri','qr','public'].includes(op))return core(op,data);
   fail('Unsupported wallet action.');
 }
@@ -311,5 +327,5 @@ onmessage = async ({data:message}) => {
     if(!sessionStarted){releaseSession?.();releaseSession=null;}
     postMessage({id,error:{message:typeof error==='string'?error:error.message||'Wallet operation failed safely.',code:error.code||'wallet_error'}});
   }
-  finally{busy=false;for(const key of ['password','old','phrase','passphrase','text'])if(typeof data[key]==='string')data[key]='';}
+  finally{busy=false;for(const key of ['password','old','phrase','passphrase','text','send_password','new_send_password'])if(typeof data[key]==='string')data[key]='';}
 };

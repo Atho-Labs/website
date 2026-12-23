@@ -47,6 +47,19 @@ struct Secret {
     best_work: String,
     #[serde(default = "both_scope")]
     scope: String,
+    #[serde(default)]
+    #[zeroize(skip)]
+    signing: Option<vault::Envelope>,
+    #[serde(default)]
+    cached_addresses: Vec<(usize, usize, u32, String)>,
+}
+#[derive(Serialize, Deserialize, Zeroize)]
+#[zeroize(drop)]
+struct SigningSecret {
+    phrase: String,
+    passphrase: String,
+    network: String,
+    scope: String,
 }
 fn both_scope() -> String {
     "both".into()
@@ -93,6 +106,8 @@ pub struct Engine {
     snapshot_tip: Option<String>,
     draft: Option<Draft>,
     challenge: Vec<(usize, Vec<String>)>,
+    cached_paths: BTreeMap<(usize, usize, u32), String>,
+    pending_protection: Option<vault::Envelope>,
 }
 
 fn network(name: &str) -> Result<Network> {
@@ -166,14 +181,16 @@ impl Engine {
             snapshot_tip: None,
             draft: None,
             challenge: vec![],
+            cached_paths: BTreeMap::new(),
+            pending_protection: None,
         })
     }
     fn execute(&mut self, operation: &str, encoded: &str) -> Result<Value> {
         if encoded.len() > 10 * 1024 * 1024 {
             return Err("Operation exceeds browser limits".into());
         }
-        let v: Value = serde_json::from_str(encoded).map_err(|_| "Invalid operation data")?;
-        match operation {
+        let mut v: Value = serde_json::from_str(encoded).map_err(|_| "Invalid operation data")?;
+        let result = (|| match operation {
             "config" => Ok(
                 json!({"network":name(self.network), "genesis":hex::encode(genesis::genesis_hash(self.network)), "decimals":8,"blockSeconds":atho_core::constants::BLOCK_TIME_SECONDS,"generationLimit":MAX_GENERATED,"recoveryLimit":MAX_RECOVERY,"profiles":["lattice","hash"],"version":"1.0.0","mnemonicScheme":atho_wallet::mnemonic::MNEMONIC_SCHEME}),
             ),
@@ -191,7 +208,7 @@ impl Engine {
                 )
             }
             "derive" => self.derive(&v),
-            "generate" => self.generate(&v),
+            "generate" => self.with_signer(&v, |engine| engine.generate(&v)),
             "mark_used" => self.mark_used(&v),
             "headers_begin" => {
                 Ok(json!({"from":self.chain.begin(v["reset"].as_bool().unwrap_or(false))}))
@@ -222,17 +239,52 @@ impl Engine {
             "proof_known" => Ok(json!({"known":self.chain.proofs.contains_key(field(&v,"txid")?)})),
             "proof" => self.chain.proof(field(&v, "txid")?, &v["proof"]),
             "inventory" => self.inventory(&v),
-            "prepare" => self.prepare(&v),
-            "sign" => self.sign(field(&v, "id")?),
+            "prepare" => self.with_signer(&v, |engine| engine.prepare(&v)),
+            "sign" => self.with_signer(&v, |engine| engine.sign(field(&v, "id")?)),
             "cancel_draft" => {
                 self.draft = None;
                 Ok(json!({"ok":true}))
             }
             "open_outbox" => self.open_outbox(&v),
             "change_password" => self.change_password(&v),
+            "authenticate" => {
+                self.authenticate(field(&v, "password")?)?;
+                Ok(json!({"ok":true}))
+            }
+            "configure_send" => self.configure_send(&v),
+            "discover" => self.with_signer(&v, |engine| {
+                let limit =
+                    u32::try_from(integer(&v["limit"])?).map_err(|_| "Invalid recovery range")?;
+                if ![100, 200, 500, 1000, 5000].contains(&limit) {
+                    return Err("Choose a supported recovery range".into());
+                }
+                let scope = engine
+                    .secret
+                    .as_ref()
+                    .ok_or("Wallet is locked")?
+                    .scope
+                    .clone();
+                for p in 0..2 {
+                    if scope != "both" && scope != if p == 0 { "lattice" } else { "hash" } {
+                        continue;
+                    }
+                    for k in 0..2 {
+                        for index in 0..limit {
+                            if !engine.cached_paths.contains_key(&(p, k, index)) {
+                                engine.address(p, k, index)?;
+                            }
+                        }
+                    }
+                }
+                Ok(json!({"ok":true}))
+            }),
             "reveal" => {
                 self.authenticate(field(&v, "password")?)?;
-                Ok(json!({"phrase":self.secret.as_ref().ok_or("Wallet is locked")?.phrase}))
+                if self.protected() {
+                    Ok(json!({"phrase":self.open_signing(field(&v,"send_password")?)?.phrase}))
+                } else {
+                    Ok(json!({"phrase":self.secret.as_ref().ok_or("Wallet is locked")?.phrase}))
+                }
             }
             "qr" => qr(field(&v, "text")?),
             "payment_uri" => {
@@ -257,10 +309,23 @@ impl Engine {
                 )
             }
             _ => Err("Unsupported wallet operation".into()),
+        })();
+        for field in [
+            "password",
+            "old",
+            "phrase",
+            "passphrase",
+            "send_password",
+            "new_send_password",
+        ] {
+            if let Some(Value::String(value)) = v.get_mut(field) {
+                value.zeroize();
+            }
         }
+        result
     }
     fn initialize(&mut self, op: &str, v: &Value) -> Result<Value> {
-        if self.wallet.is_some() {
+        if self.secret.is_some() {
             return Err("Lock the current wallet first".into());
         }
         let phrase = if op == "create" {
@@ -317,9 +382,20 @@ impl Engine {
             backup_verified: op == "restore",
             best_work: String::new(),
             scope: scope.into(),
+            signing: None,
+            cached_addresses: vec![],
         });
         self.metadata = Some(metadata);
         self.key = Some(key);
+        if let Some(password) = v["send_password"].as_str().filter(|s| !s.is_empty()) {
+            self.validate_send_password(password)?;
+            let protected = self.encrypt_signing(password, &self.signing_plain()?)?;
+            if op == "restore" {
+                self.install_protection(protected)?;
+            } else {
+                self.pending_protection = Some(protected);
+            }
+        }
         if op == "restore" {
             return Ok(json!({"public":self.public()?,"envelope":self.seal()?}));
         }
@@ -332,7 +408,7 @@ impl Engine {
         while positions.len() < 3 {
             positions.insert(u32::from_le_bytes(vault::random::<4>()?) as usize % words.len());
         }
-        self.challenge.clear();
+        self.challenge.zeroize();
         for position in positions {
             let mut choices = vec![words[position].clone()];
             while choices.len() < 4 {
@@ -368,11 +444,14 @@ impl Engine {
             return Err("One or more words are incorrect. Check your saved phrase.".into());
         }
         secret.backup_verified = true;
-        self.challenge.clear();
+        self.challenge.zeroize();
+        if let Some(protection) = self.pending_protection.take() {
+            self.install_protection(protection)?;
+        }
         Ok(json!({"public":self.public()?,"envelope":self.seal()?}))
     }
     fn unlock(&mut self, v: &Value) -> Result<Value> {
-        if self.wallet.is_some() {
+        if self.secret.is_some() {
             return Err("Wallet already unlocked".into());
         }
         let envelope: vault::Envelope =
@@ -380,7 +459,7 @@ impl Engine {
         if envelope.metadata.purpose != "wallet"
             || envelope.metadata.network != name(self.network)
             || envelope.metadata.genesis != hex::encode(genesis::genesis_hash(self.network))
-            || envelope.ciphertext.len() > 65_568
+            || envelope.ciphertext.len() > 8 * 1024 * 1024 + 32
         {
             return Err("Wallet is for another network or format".into());
         }
@@ -393,21 +472,261 @@ impl Engine {
             || secret.best_work.len() > 128
             || secret.next.iter().flatten().any(|n| *n > MAX_GENERATED)
             || secret.scan_to.iter().flatten().any(|n| *n > MAX_RECOVERY)
+            || !matches!(secret.scope.as_str(), "both" | "lattice" | "hash")
+            || secret.cached_addresses.len() > 20_000
         {
             return Err("Invalid wallet counters or backup state".into());
         }
-        let phrase =
-            MnemonicPhrase::parse(&secret.phrase).map_err(|_| "Invalid recovery phrase")?;
-        self.wallet = Some(scoped_wallet(
-            phrase,
-            &secret.passphrase,
-            self.network,
-            &secret.scope,
-        )?);
+        let mut paths = BTreeMap::new();
+        let mut reverse = BTreeMap::new();
+        if let Some(inner) = &secret.signing {
+            if !secret.phrase.is_empty()
+                || !secret.passphrase.is_empty()
+                || inner.metadata.purpose != "signer"
+                || inner.metadata.id != envelope.metadata.id
+                || inner.metadata.network != envelope.metadata.network
+                || inner.metadata.genesis != envelope.metadata.genesis
+                || inner.ciphertext.len() > 8192
+            {
+                return Err("Invalid protected signing payload".into());
+            }
+            for (p, k, index, address) in &secret.cached_addresses {
+                if *p >= 2
+                    || *k >= 2
+                    || *index >= MAX_RECOVERY
+                    || (secret.scope != "both"
+                        && secret.scope != if *p == 0 { "lattice" } else { "hash" })
+                {
+                    return Err("Invalid public address catalogue".into());
+                }
+                let decoded = decode_payment_address(address, self.network)
+                    .map_err(|_| "Invalid public address catalogue")?;
+                if decoded.locking_script[0] != if *p == 0 { 1 } else { 2 }
+                    || paths.insert((*p, *k, *index), address.clone()).is_some()
+                    || reverse.insert(address.clone(), (*p, *k, *index)).is_some()
+                {
+                    return Err("Invalid public address catalogue".into());
+                }
+            }
+        } else {
+            let phrase =
+                MnemonicPhrase::parse(&secret.phrase).map_err(|_| "Invalid recovery phrase")?;
+            self.wallet = Some(scoped_wallet(
+                phrase,
+                &secret.passphrase,
+                self.network,
+                &secret.scope,
+            )?);
+        }
+        self.cached_paths = paths;
+        self.addresses = reverse;
         self.secret = Some(secret);
         self.metadata = Some(envelope.metadata);
         self.key = Some(key);
         self.public()
+    }
+    fn protected(&self) -> bool {
+        self.secret.as_ref().is_some_and(|s| s.signing.is_some())
+    }
+    fn signing_plain(&self) -> Result<SigningSecret> {
+        let s = self.secret.as_ref().ok_or("Wallet is locked")?;
+        Ok(SigningSecret {
+            phrase: s.phrase.clone(),
+            passphrase: s.passphrase.clone(),
+            network: s.network.clone(),
+            scope: s.scope.clone(),
+        })
+    }
+    fn validate_send_password(&self, password: &str) -> Result<()> {
+        if password.chars().count() < 12 || password.len() > 1024 {
+            return Err("Use a separate send passphrase of at least 12 characters; several random words are recommended".into());
+        }
+        let m = self.metadata.as_ref().ok_or("Wallet is locked")?;
+        let candidate = vault::key(password, m)?;
+        let probe = vault::seal(
+            m,
+            self.key.as_ref().ok_or("Wallet is locked")?,
+            b"separate-send-passphrase",
+        )?;
+        if vault::open(&probe, &candidate).is_ok() {
+            return Err("The send passphrase must differ from the vault password".into());
+        }
+        Ok(())
+    }
+    fn encrypt_signing(&self, password: &str, secret: &SigningSecret) -> Result<vault::Envelope> {
+        let mut m = self.metadata.clone().ok_or("Wallet is locked")?;
+        m.purpose = "signer".into();
+        m.salt = hex::encode(vault::random::<16>()?);
+        let key = vault::key(password, &m)?;
+        let bytes = Zeroizing::new(
+            serde_json::to_vec(secret).map_err(|_| "Signing payload encoding failed")?,
+        );
+        vault::seal(&m, &key, &bytes)
+    }
+    fn open_signing(&self, password: &str) -> Result<SigningSecret> {
+        let s = self.secret.as_ref().ok_or("Wallet is locked")?;
+        let e = s
+            .signing
+            .as_ref()
+            .ok_or("Separate send protection is not enabled")?;
+        let m = self.metadata.as_ref().ok_or("Wallet is locked")?;
+        if e.metadata.purpose != "signer"
+            || e.metadata.id != m.id
+            || e.metadata.network != m.network
+            || e.metadata.genesis != m.genesis
+            || e.ciphertext.len() > 8192
+        {
+            return Err("Invalid protected signing payload".into());
+        }
+        let key = vault::key(password, &e.metadata)?;
+        let bytes =
+            vault::open(e, &key).map_err(|_| "Wrong send passphrase or damaged signing payload")?;
+        let payload: SigningSecret =
+            serde_json::from_slice(&bytes).map_err(|_| "Invalid protected signing payload")?;
+        if payload.network != name(self.network)
+            || payload.scope != s.scope
+            || payload.passphrase.len() > 1024
+        {
+            return Err("Signing payload belongs to another wallet scope".into());
+        }
+        Ok(payload)
+    }
+    fn with_signer(
+        &mut self,
+        v: &Value,
+        action: impl FnOnce(&mut Self) -> Result<Value>,
+    ) -> Result<Value> {
+        if !self.protected() {
+            return action(self);
+        }
+        let payload = self.open_signing(field(v, "send_password")?)?;
+        let phrase = MnemonicPhrase::parse(&payload.phrase)
+            .map_err(|_| "Invalid protected recovery phrase")?;
+        self.wallet = Some(scoped_wallet(
+            phrase,
+            &payload.passphrase,
+            self.network,
+            &payload.scope,
+        )?);
+        // Re-register only the distinct input paths needed by this operation.
+        // Cached public data is never trusted to define a signing/change key.
+        let outputs = if let Some(draft) = &self.draft {
+            draft
+                .requests
+                .iter()
+                .flat_map(|(_, r)| r.selected_utxos.iter())
+                .collect::<Vec<_>>()
+        } else {
+            self.owned.iter().collect::<Vec<_>>()
+        };
+        let paths = outputs
+            .into_iter()
+            .map(|u| {
+                let address = encode_payment_lock(self.network, &u.locking_script)
+                    .ok_or("Unsupported input owner")?;
+                self.addresses
+                    .get(&address)
+                    .copied()
+                    .ok_or_else(|| "Input owner is absent from the address catalogue".to_owned())
+            })
+            .collect::<Result<HashSet<_>>>();
+        let result = (|| {
+            for (p, k, index) in paths? {
+                self.address(p, k, index)?;
+            }
+            action(self)
+        })();
+        if self.protected() {
+            self.wallet = None;
+        }
+        result
+    }
+    fn cache_discovery_gap(&mut self) -> Result<()> {
+        let s = self.secret.as_ref().ok_or("Wallet is locked")?;
+        let scope = s.scope.clone();
+        let ranges = std::array::from_fn::<_, 2, _>(|p| {
+            std::array::from_fn::<_, 2, _>(|k| {
+                s.scan_to[p][k]
+                    .max(s.next[p][k])
+                    .saturating_add(5)
+                    .min(MAX_RECOVERY)
+            })
+        });
+        for p in 0..2 {
+            if scope != "both" && scope != if p == 0 { "lattice" } else { "hash" } {
+                continue;
+            }
+            for k in 0..2 {
+                for i in 0..ranges[p][k] {
+                    if !self.cached_paths.contains_key(&(p, k, i)) {
+                        self.address(p, k, i)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    fn install_protection(&mut self, envelope: vault::Envelope) -> Result<()> {
+        self.cache_discovery_gap()?;
+        let s = self.secret.as_mut().ok_or("Wallet is locked")?;
+        s.cached_addresses = self
+            .cached_paths
+            .iter()
+            .map(|(&(p, k, i), a)| (p, k, i, a.clone()))
+            .collect();
+        s.signing = Some(envelope);
+        s.phrase.zeroize();
+        s.passphrase.zeroize();
+        self.wallet = None;
+        self.draft = None;
+        Ok(())
+    }
+    fn configure_send(&mut self, v: &Value) -> Result<Value> {
+        self.authenticate(field(v, "password")?)?;
+        if self.draft.is_some() {
+            return Err("Cancel the payment review before changing send protection".into());
+        }
+        let payload = if self.protected() {
+            self.open_signing(field(v, "send_password")?)?
+        } else {
+            self.signing_plain()?
+        };
+        let next = field(v, "new_send_password")?;
+        if next.is_empty() {
+            if !self.protected() {
+                return Err("Separate send protection is already off".into());
+            }
+            let phrase = MnemonicPhrase::parse(&payload.phrase)
+                .map_err(|_| "Invalid protected recovery phrase")?;
+            let wallet = scoped_wallet(phrase, &payload.passphrase, self.network, &payload.scope)?;
+            let s = self.secret.as_mut().unwrap();
+            s.phrase = payload.phrase.clone();
+            s.passphrase = payload.passphrase.clone();
+            s.signing = None;
+            s.cached_addresses.clear();
+            self.wallet = Some(wallet);
+            self.cached_paths.clear();
+            self.addresses.clear();
+        } else {
+            self.validate_send_password(next)?;
+            let encrypted = self.encrypt_signing(next, &payload)?;
+            // Current protected catalogues already cover their scanned ranges.
+            if self.protected() {
+                self.secret.as_mut().unwrap().signing = Some(encrypted);
+            } else {
+                self.install_protection(encrypted)?;
+            }
+        }
+        self.owned.clear();
+        self.snapshot_tip = None;
+        Ok(json!({"public":self.public()?,"envelope":self.seal()?}))
+    }
+    fn address_value(&self, address: &str, p: usize, k: usize, index: u32) -> Result<Value> {
+        let decoded =
+            decode_payment_address(address, self.network).map_err(|_| "Invalid cached address")?;
+        Ok(
+            json!({"address":address,"profile":if p==0{"lattice"}else{"hash"},"kind":if k==0{"receive"}else{"change"},"index":index,"lock":hex::encode(decoded.locking_script),"check":address_typo_check(address).map_err(|_|"Address self-check failed")?}),
+        )
     }
     fn seal(&self) -> Result<vault::Envelope> {
         let secret = self
@@ -431,6 +750,12 @@ impl Engine {
     }
     fn change_password(&mut self, v: &Value) -> Result<Value> {
         self.authenticate(field(v, "old")?)?;
+        if self.protected() {
+            self.open_signing(field(v, "send_password")?)?;
+            if field(v, "send_password")? == field(v, "password")? {
+                return Err("The vault password must differ from the send passphrase".into());
+            }
+        }
         let mut metadata = self.metadata.clone().ok_or("Wallet is locked")?;
         metadata.salt = hex::encode(vault::random::<16>()?);
         let key = vault::key(field(v, "password")?, &metadata)?;
@@ -443,11 +768,9 @@ impl Engine {
         let mut addresses = vec![];
         for profile in 0..2 {
             addresses.push(
-                if self
-                    .wallet
-                    .as_ref()
-                    .unwrap()
-                    .supports_profile(PROFILES[profile])
+                if self.secret.as_ref().unwrap().scope == "both"
+                    || self.secret.as_ref().unwrap().scope
+                        == if profile == 0 { "lattice" } else { "hash" }
                 {
                     self.address(profile, 0, 0)?
                 } else {
@@ -457,12 +780,21 @@ impl Engine {
         }
         let secret = self.secret.as_ref().ok_or("Wallet is locked")?;
         Ok(
-            json!({"id":metadata.id,"name":metadata.name,"network":metadata.network,"addresses":addresses,"next":secret.next,"scanTo":secret.scan_to,"scope":secret.scope}),
+            json!({"id":metadata.id,"name":metadata.name,"network":metadata.network,"addresses":addresses,"next":secret.next,"scanTo":secret.scan_to,"scope":secret.scope,"sendProtected":secret.signing.is_some()}),
         )
     }
     fn address(&mut self, p: usize, k: usize, index: u32) -> Result<Value> {
         if p >= 2 || k >= 2 || index >= MAX_RECOVERY {
             return Err("Address index exceeds recovery limit".into());
+        }
+        let cached = self.cached_paths.get(&(p, k, index)).cloned();
+        if let Some(address) = &cached {
+            if self.wallet.is_none() || !self.protected() {
+                return self.address_value(address, p, k, index);
+            }
+        }
+        if self.wallet.is_none() && self.protected() {
+            return Err("Protected address discovery needs the separate send passphrase. Use Unlock address discovery in Settings.".into());
         }
         let branch = self
             .wallet
@@ -478,10 +810,23 @@ impl Engine {
             },
             index,
         });
+        if cached.as_ref().is_some_and(|old| old != &a.address) {
+            return Err("Public address catalogue does not match the signing secret".into());
+        }
         self.addresses.insert(a.address.clone(), (p, k, index));
-        Ok(
-            json!({"address":a.address,"profile":if p==0{"lattice"}else{"hash"},"kind":if k==0{"receive"}else{"change"},"index":index,"lock":hex::encode(a.locking_script),"check":address_typo_check(&a.address).map_err(|_|"Address self-check failed")?}),
-        )
+        if self
+            .cached_paths
+            .insert((p, k, index), a.address.clone())
+            .is_none()
+            && self.protected()
+        {
+            self.secret
+                .as_mut()
+                .unwrap()
+                .cached_addresses
+                .push((p, k, index, a.address.clone()));
+        }
+        self.address_value(&a.address, p, k, index)
     }
     fn derive(&mut self, v: &Value) -> Result<Value> {
         let p = slot(&v["profile"])?;
@@ -494,6 +839,11 @@ impl Engine {
             .ok_or("Address derivation batch exceeds limit")?;
         if count == 0 || count > 8 {
             return Err("Address derivation batch exceeds limit".into());
+        }
+        if self.protected() && v["send_password"].is_string() {
+            return self.with_signer(v, |engine| {
+                engine.derive(&json!({"profile":p,"kind":k,"start":start,"count":count}))
+            });
         }
         let rows = (start..end)
             .map(|i| self.address(p, k, i as u32))
@@ -510,6 +860,9 @@ impl Engine {
         let s = self.secret.as_mut().unwrap();
         s.next[p][0] += 1;
         s.scan_to[p][0] = s.scan_to[p][0].max(index + 5).min(MAX_RECOVERY);
+        if self.protected() {
+            self.cache_discovery_gap()?;
+        }
         Ok(json!({"address":address,"envelope":self.seal()?}))
     }
     fn mark_used(&mut self, v: &Value) -> Result<Value> {
@@ -784,9 +1137,15 @@ impl Engine {
         )?;
         self.owned.clear();
         self.snapshot_tip = None;
+        if self.protected() {
+            self.cache_discovery_gap()?;
+        }
         Ok(json!({"bundle":bundle,"envelope":self.seal()?,"outbox":encrypted}))
     }
     fn open_outbox(&self, v: &Value) -> Result<Value> {
+        if self.protected() {
+            self.open_signing(field(v, "send_password")?)?;
+        }
         let e: vault::Envelope =
             serde_json::from_value(v["envelope"].clone()).map_err(|_| "Invalid pending payment")?;
         let m = self.metadata.as_ref().ok_or("Wallet is locked")?;
@@ -895,6 +1254,150 @@ mod tests {
         tip.timestamp = 1_800_000_000;
         e.snapshot_tip = Some(hex::encode(tip.block_hash()));
         e
+    }
+    #[test]
+    fn protected_view_has_no_plain_seed_and_requires_both_passwords() {
+        let mut e = fixture();
+        let original = e.public().unwrap();
+        let phrase = e.secret.as_ref().unwrap().phrase.clone();
+        assert!(e
+            .configure_send(&json!({"password":"fixture-only-password","new_send_password":"0000"}))
+            .is_err());
+        assert!(e.configure_send(&json!({"password":"fixture-only-password","new_send_password":"fixture-only-password"})).is_err());
+        let result=e.configure_send(&json!({"password":"fixture-only-password","new_send_password":"separate signing words 8347"})).unwrap();
+        assert!(e.wallet.is_none());
+        assert!(e.secret.as_ref().unwrap().phrase.is_empty());
+        let outer = e.seal().unwrap();
+        let plain = vault::open(&outer, e.key.as_ref().unwrap()).unwrap();
+        let view: Secret = serde_json::from_slice(&plain).unwrap();
+        assert!(view.phrase.is_empty() && view.passphrase.is_empty() && view.signing.is_some());
+        assert!(vault::open(view.signing.as_ref().unwrap(), e.key.as_ref().unwrap()).is_err());
+        let mut reopened = Engine::create_engine("testnet").unwrap();
+        let public = reopened
+            .unlock(&json!({"password":"fixture-only-password","envelope":result["envelope"]}))
+            .unwrap();
+        assert_eq!(public["addresses"], original["addresses"]);
+        assert_eq!(public["sendProtected"], true);
+        assert!(reopened.wallet.is_none());
+        for input in [
+            json!({"password":"fixture-only-password"}),
+            json!({"password":"fixture-only-password","send_password":"incorrect signing passphrase"}),
+            json!({"password":"incorrect-vault-password","send_password":"separate signing words 8347"}),
+        ] {
+            assert!(reopened.execute("reveal", &input.to_string()).is_err());
+        }
+        let revealed=reopened.execute("reveal",&json!({"password":"fixture-only-password","send_password":"separate signing words 8347"}).to_string()).unwrap();
+        assert_eq!(revealed["phrase"], phrase);
+        assert!(reopened
+            .execute("generate", &json!({"profile":0}).to_string())
+            .is_err());
+        assert!(reopened
+            .execute(
+                "generate",
+                &json!({"profile":0,"send_password":"separate signing words 8347"}).to_string()
+            )
+            .is_ok());
+        assert!(reopened.wallet.is_none());
+    }
+    #[test]
+    fn protected_send_drops_signer_after_preparation_and_signing() {
+        for profile in 0..2 {
+            let mut e = fixture();
+            fund(&mut e, profile, 2);
+            let owned = e.owned.clone();
+            let tip = e.snapshot_tip.clone();
+            let recipient = e.address(0, 0, 1).unwrap()["address"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            e.configure_send(&json!({"password":"fixture-only-password","new_send_password":"separate signing words 8347"})).unwrap();
+            e.owned = owned;
+            e.snapshot_tip = tip;
+            let request = json!({"address":recipient,"amount":"25000000","inclusive":false,"now":1_800_000_000,"send_password":"separate signing words 8347"});
+            let review = e.execute("prepare", &request.to_string()).unwrap();
+            assert!(e.wallet.is_none());
+            assert!(e
+                .execute("sign", &json!({"id":review["id"]}).to_string())
+                .is_err());
+            assert!(e
+                .execute(
+                    "sign",
+                    &json!({"id":review["id"],"send_password":"wrong signing words 0000"})
+                        .to_string()
+                )
+                .is_err());
+            assert!(e.draft.is_some());
+            let result = e
+                .execute(
+                    "sign",
+                    &json!({"id":review["id"],"send_password":"separate signing words 8347"})
+                        .to_string(),
+                )
+                .unwrap();
+            assert!(e.wallet.is_none() && e.secret.as_ref().unwrap().phrase.is_empty());
+            assert!(e
+                .open_outbox(&json!({"envelope":result["outbox"]}))
+                .is_err());
+            assert_eq!(e.open_outbox(&json!({"envelope":result["outbox"],"send_password":"separate signing words 8347"})).unwrap(),result["bundle"]);
+        }
+    }
+    #[test]
+    fn send_protection_rotation_disable_and_outer_password_change() {
+        let mut e = fixture();
+        e.configure_send(&json!({"password":"fixture-only-password","new_send_password":"separate signing words 8347"})).unwrap();
+        assert!(e.configure_send(&json!({"password":"fixture-only-password","send_password":"wrong signing words 0000","new_send_password":""})).is_err());
+        e.configure_send(&json!({"password":"fixture-only-password","send_password":"separate signing words 8347","new_send_password":"replacement signing words 9517"})).unwrap();
+        assert!(e.open_signing("separate signing words 8347").is_err());
+        assert!(e.open_signing("replacement signing words 9517").is_ok());
+        assert!(e
+            .change_password(
+                &json!({"old":"fixture-only-password","password":"new viewing password 2815"})
+            )
+            .is_err());
+        let result=e.change_password(&json!({"old":"fixture-only-password","password":"new viewing password 2815","send_password":"replacement signing words 9517"})).unwrap();
+        let mut reopened = Engine::create_engine("testnet").unwrap();
+        reopened
+            .unlock(&json!({"password":"new viewing password 2815","envelope":result["envelope"]}))
+            .unwrap();
+        reopened.configure_send(&json!({"password":"new viewing password 2815","send_password":"replacement signing words 9517","new_send_password":""})).unwrap();
+        assert!(!reopened.protected() && reopened.wallet.is_some());
+        assert!(reopened
+            .execute("generate", &json!({"profile":0}).to_string())
+            .is_ok());
+    }
+    #[test]
+    fn protected_catalogue_and_new_wallet_backup_gate_are_enforced() {
+        let mut e = Engine::create_engine("testnet").unwrap();
+        let result=e.initialize("create",&json!({"password":"viewing password 3816","send_password":"signing phrase words 2950"})).unwrap();
+        assert!(e.seal().is_err());
+        let words = result["phrase"]
+            .as_str()
+            .unwrap()
+            .split_whitespace()
+            .collect::<Vec<_>>();
+        let answers = e
+            .challenge
+            .iter()
+            .map(|(i, _)| words[*i])
+            .collect::<Vec<_>>();
+        assert!(e.confirm_backup(&json!({"answers":[]})).is_err());
+        e.confirm_backup(&json!({"answers":answers})).unwrap();
+        assert!(e.protected() && e.wallet.is_none());
+        assert!(e
+            .derive(&json!({"profile":0,"kind":0,"start":4999,"count":1}))
+            .is_err());
+        let wrong = e.address(0, 0, 0).unwrap()["address"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        e.cached_paths.insert((0, 0, 1), wrong);
+        assert!(e
+            .execute(
+                "generate",
+                &json!({"profile":0,"send_password":"signing phrase words 2950"}).to_string()
+            )
+            .is_err());
+        assert!(e.wallet.is_none());
     }
     #[test]
     fn restore_scope_is_encrypted_enforced_and_backward_compatible() {

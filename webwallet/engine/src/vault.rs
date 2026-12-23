@@ -42,7 +42,7 @@ pub fn random<const N: usize>() -> Result<[u8; N], String> {
 
 pub fn key(password: &str, m: &Metadata) -> Result<Zeroizing<[u8; 32]>, String> {
     if m.version != 1
-        || !matches!(m.purpose.as_str(), "wallet" | "outbox")
+        || !matches!(m.purpose.as_str(), "wallet" | "outbox" | "signer")
         || m.kdf != "argon2id-v19"
         || m.memory_kib != MEMORY_KIB
         || m.passes != PASSES
