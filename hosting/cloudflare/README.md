@@ -10,7 +10,7 @@ origin. Do not redirect wallet users to `www` or a `pages.dev` address.
 - Repository: `Atho-Labs/website`.
 - Production branch: `main`.
 - Framework preset: None.
-- Build command: `python3 scripts/build_cloudflare.py`.
+- Build command: `bash scripts/build_cloudflare.sh`.
 - Output directory: `cloudflare-dist`.
 - Root directory: repository root.
 - No runtime secrets, API keys or wallet secrets are needed for static hosting.
@@ -55,10 +55,7 @@ substitute for Git history and verified release artifacts.
 ## Checks
 
 ```sh
-python3 scripts/build_cloudflare.py
-python3 scripts/test_cloudflare_bundle.py
-python3 -m unittest discover -s server -q
-python3 scripts/test_wallet_network.py
+bash scripts/build_cloudflare.sh
 ```
 
 Production browser checks: `check_wallet_education.py --url https://atho.io`,

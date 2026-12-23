@@ -93,6 +93,12 @@ the source but does not prove that the live website has updated. Confirm the
 deployment result before announcing a release. Backend services are deployed
 separately, and deployment credentials must remain outside the public bundle.
 
+Cloudflare hosting migration configuration and the public-only build are in
+[hosting/cloudflare/README.md](hosting/cloudflare/README.md). The Git-connected
+configuration preserves the same commit/push workflow, website URLs and VPS
+services. Provider setup and production verification must complete before the
+IONOS publishing route is retired.
+
 ## Current Pages
 
 - `index.html`: protocol homepage and current network status
