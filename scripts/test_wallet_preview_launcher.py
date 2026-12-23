@@ -8,7 +8,14 @@ from urllib.request import urlopen
 from urllib.error import HTTPError
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 class PreviewTests(unittest.TestCase):
+    def test_cache_flags(self):
+        from runweb import _build_parser
+        parser=_build_parser()
+        self.assertTrue(parser.parse_args([]).no_cache)
+        self.assertTrue(parser.parse_args(['--no-cache']).no_cache)
+        self.assertFalse(parser.parse_args(['--cache']).no_cache)
     def test_runweb_includes_wallet_gateway(self):
         process=subprocess.Popen([sys.executable,'-u','runweb.py','--port','0','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:

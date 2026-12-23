@@ -75,12 +75,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Open browser after start (default: disabled).",
     )
-    parser.add_argument(
-        "--no-cache",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Disable browser caching via response headers (default: enabled).",
-    )
+    # Python 3.14 rejects a --no-* primary option for BooleanOptionalAction.
+    # Preserve the documented flags without generating --no-no-cache.
+    cache = parser.add_mutually_exclusive_group()
+    cache.add_argument('--cache', dest='no_cache', action='store_false', help='Allow browser caching.')
+    cache.add_argument('--no-cache', dest='no_cache', action='store_true', help='Disable browser caching (default).')
+    parser.set_defaults(no_cache=True)
     parser.add_argument(
         "--auto-port",
         action=argparse.BooleanOptionalAction,

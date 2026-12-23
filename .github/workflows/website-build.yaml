@@ -30,10 +30,10 @@ jobs:
       - name: Use tested gateway runtime
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Test read-only explorer gateway
-        # Match the tested VPS/local runtime instead of the moving runner default.
+        # Match the tested VPS runtime instead of the moving runner default.
         # Gateway behavior must not change when ubuntu-latest changes Python.
         run: python3 -m unittest discover -s server -v
 
