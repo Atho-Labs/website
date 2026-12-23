@@ -16,7 +16,10 @@ class PreviewTests(unittest.TestCase):
                 line=process.stdout.readline()
                 if '[runweb] URL:' in line:
                     origin=line.split('URL:',1)[1].strip().rstrip('/');break
-            else:self.fail('Preview did not announce a URL')
+            else:
+                process.terminate()
+                _,error=process.communicate(timeout=5)
+                self.fail('Preview did not announce a URL: '+error[-2000:])
             with urlopen(origin+'/webwallet/',timeout=5) as response:
                 self.assertIn('frame-ancestors',response.headers['Content-Security-Policy'])
                 self.assertIn(b'Web Wallet',response.read())
