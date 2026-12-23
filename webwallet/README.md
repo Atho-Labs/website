@@ -198,6 +198,35 @@ recovery. Local unit/browser smoke tests do not certify production security.
 
 ## Onboarding and interface
 
+### Connection status and Send
+
+The compact connection indicator lives at the upper-right of the wallet account
+toolbar, on all unlocked screens. Click it for verified block, last check,
+spendable balance and the exact payment restriction. Mobile navigation is fixed
+at the bottom with safe-area spacing; desktop uses a compact segmented control.
+
+Send opens the amount screen even when no spendable funds are available. Opening
+this screen is not signing permission: amount progression and preparation both
+check the current verified balance, freshness, relay support and saved outbox.
+Zero funds, pending/maturing funds, a stale snapshot or an interrupted connection
+give an explicit reason before expensive preparation. The Rust verifier/builder
+and final input checks remain authoritative; no spend policy was relaxed.
+
+Periodic synchronization cannot reject an otherwise valid payment preparation:
+the action waits for the read, then re-checks current readiness. Duplicate queued
+taps are ignored; changing screen or locking cancels the queued action. Snapshot
+age updates the indicator without rerendering forms or resetting inactivity.
+Pending includes incoming unconfirmed activity plus verified confirmed funds
+awaiting the six-confirmation policy or coinbase maturity, without counting
+immature funds twice. Spendable and nonspendable amounts remain separate.
+The gateway limits expensive signed-transaction checks to one of its four
+upstream slots, reserving capacity for reads during large preflights.
+
+`python3 scripts/check_wallet_send_state.py` exercises zero, funded, relay-off,
+outbox, stale, aged and offline states using a synthetic worker. It also covers
+a double-tapped Review during an in-flight refresh and responsive top-right
+status/mobile navigation. This is not a funded send test.
+
 The first visit offers Create or Import before any form. Creation is fixed to
 12 words and both profiles, with one initial receive address per profile and no
 pre-generated change addresses. Empty new wallets scan just those two public

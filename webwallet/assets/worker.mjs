@@ -188,7 +188,12 @@ async function sync(recoveryLimit) {
     progress('Verifying received outputs',index+1,confirmed.length);
   }
   const balances=core('inventory',{tip:tip.hash,utxos:confirmed});
-  const pending=result.history.filter(t=>t.pending&&t.kind==='received').reduce((a,t)=>a+BigInt(t.amount_atoms||'0'),0n);
+  const unconfirmed=result.history.filter(t=>t.pending&&t.kind==='received').reduce((a,t)=>a+BigInt(t.amount_atoms||'0'),0n);
+  // Confirmed does not imply spendable: six-confirmation policy and coinbase
+  // maturity still apply. Include these verified locked funds in Pending.
+  const waiting=BigInt(balances.confirmed||balances.available)-BigInt(balances.available);
+  if(waiting<0n)fail('Verified balance totals are inconsistent.');
+  const pending=unconfirmed+waiting;
   await persist();
   snapshot={...balances,pending:pending.toString(),history:result.history,tip,public:pub,stale,warning:stale?`Wallet verified through block #${tip.height.toLocaleString()}. The network tip is ${Math.floor((Date.now()/1000-tip.timestamp)/60)} minutes old; sending is paused until fresh blocks arrive.`:'',relay:!stale&&capabilities.transaction_broadcast===true&&status.api?.wallet_enabled===true,scanned:knownAddresses.size,scanRanges:ranges,updated:Date.now(),outbox:!!await read('outbox',pub.id)};
   return snapshot;

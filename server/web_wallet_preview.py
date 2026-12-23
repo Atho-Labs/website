@@ -75,6 +75,8 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
         self.upstreams = {n: ([validate_endpoint(u) for u in v] if isinstance(v, (list, tuple)) else [validate_endpoint(v)] if v else []) for n, v in upstreams.items()}
         self.pool = UpstreamPool()
         self.slots = threading.BoundedSemaphore(4)
+        # A large transaction preflight/relay must not consume every read slot.
+        self.relay_slots = threading.BoundedSemaphore(1)
         self.workers = threading.BoundedSemaphore(16)
         self.rates = defaultdict(deque)
         self.rate_lock = threading.Lock()
@@ -218,7 +220,11 @@ class Handler(CleanURLHandler):
                 payload = json.dumps(value, separators=(",", ":")).encode()
             except (ValueError, RecursionError, UnicodeError):
                 return self.error(400, "invalid_request")
+        signed = route in {"/tx/broadcast", "/tx/test-accept"}
+        if signed and not self.server.relay_slots.acquire(timeout=2):
+            return self.error(503, "gateway_busy")
         if not self.server.slots.acquire(timeout=2):
+            if signed:self.server.relay_slots.release()
             return self.error(503, "gateway_busy")
         try:
             suffix = route + ("?" + urlencode({k: v[0] for k, v in query.items()}) if query else "")
@@ -280,6 +286,7 @@ class Handler(CleanURLHandler):
             return self.error(503, "network_unavailable")
         finally:
             self.server.slots.release()
+            if signed:self.server.relay_slots.release()
 
 
 def main():

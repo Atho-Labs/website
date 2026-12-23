@@ -1,8 +1,10 @@
 import {parseAmount,formatAtoms,decimalAtoms,groupInput} from './amounts.mjs';
+import {connectionState,paymentBlockReason} from './wallet-state.mjs';
 
 const $=id=>document.getElementById(id);
 const app=$('app'),modal=$('modal'),modalBody=$('modal-body');
 let worker,sequence=0,generation=0,requests=new Map(),busy=false,quietTask=false,syncTask=false,syncFailures=0,pollTimer,toastTimer,backgroundTimer,lastActivity=Date.now(),hiddenAt=0,qrURL,modalCleanup,syncProgress;
+let syncDone,queuedAction=false;
 const state={network:'testnet',vaults:[],wallet:null,snapshot:null,error:'',page:'home',welcome:'create',creation:null,send:{amount:'',address:'',inclusive:false,review:null},receiveProfile:0,receiveAddress:null};
 try{state.network=localStorage.getItem('atho-web-network')==='mainnet'?'mainnet':'testnet';}catch{}
 let lockSeconds=300;try{const saved=Number(localStorage.getItem('atho-web-lock-seconds'));if([60,300,900].includes(saved))lockSeconds=saved;}catch{}
@@ -20,7 +22,24 @@ const button=(text,action,kind='',symbol)=>el('button',{type:'button',class:kind
 const label=(text,input)=>el('label',{},text,input);
 function toast(text){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').hidden=true,4500);}
 function showProgress(stage='Working locally',done,total){$('progress').hidden=false;$('progress-title').textContent=stage;$('progress-detail').textContent=total?`${Math.min(done,total).toLocaleString()} of ${total.toLocaleString()}`:'Keep this tab open. You can lock to cancel before broadcast.';const meter=$('progress-meter');if(total){meter.max=total;meter.value=Math.min(done,total);}else meter.removeAttribute('value');}
-async function task(stage,fn,errorTarget,quiet=false){if(busy){if(errorTarget)errorTarget.textContent='Please wait for the current operation.';return;}busy=true;quietTask=quiet;syncTask=stage==='Synchronizing wallet';if(!quiet)showProgress(stage);const controls=quiet||syncTask?[]:[...app.querySelectorAll('button,input,textarea,select')].map(n=>[n,n.disabled]);for(const[n]of controls)n.disabled=true;try{return await fn();}catch(error){if(error.code!=='session_closed'){recordEvent('operation_failed');if(errorTarget)errorTarget.textContent=error.message;else if(!quiet)toast(error.message);}throw error;}finally{busy=false;quietTask=false;syncTask=false;$('progress').hidden=true;for(const[n,disabled]of controls)if(n.isConnected)n.disabled=disabled;}}
+async function task(stage,fn,errorTarget,quiet=false){
+  // A periodic read must not reject an otherwise valid user payment action.
+  // Wait for that read, then re-check the current wallet/session before work.
+  if(busy&&syncTask&&stage!=='Synchronizing wallet'){
+    if(queuedAction)return;
+    const token=generation,page=state.page;queuedAction=true;
+    try{await syncDone;}finally{queuedAction=false;}
+    if(token!==generation||page!==state.page)throw Object.assign(new Error('Wallet session closed.'),{code:'session_closed'});
+  }
+  if(busy){if(errorTarget)errorTarget.textContent='Please wait for the current operation.';return;}
+  busy=true;quietTask=quiet;syncTask=stage==='Synchronizing wallet';let finishSync;
+  if(syncTask)syncDone=new Promise(resolve=>finishSync=resolve);
+  if(!quiet)showProgress(stage);
+  const controls=quiet||syncTask?[]:[...app.querySelectorAll('button,input,textarea,select')].map(n=>[n,n.disabled]);
+  for(const[n]of controls)n.disabled=true;
+  try{return await fn();}catch(error){if(error.code!=='session_closed'){recordEvent('operation_failed');if(errorTarget)errorTarget.textContent=error.message;else if(!quiet)toast(error.message);}throw error;}
+  finally{busy=false;quietTask=false;syncTask=false;$('progress').hidden=true;for(const[n,disabled]of controls)if(n.isConnected)n.disabled=disabled;finishSync?.();}
+}
 function call(op,data={}){return new Promise((resolve,reject)=>{if(!worker)return reject(new Error('Wallet engine is not ready.'));const id=++sequence;requests.set(id,{resolve:result=>{if(op==='sync'||op==='recover')recordEvent(result.stale?'sync_paused':'sync_verified');if(op==='approve'||op==='resume')recordEvent('payment_accepted');resolve(result);},reject});worker.postMessage({id,op,data});});}
 async function startWorker(){
   if(worker)await Promise.race([call('shutdown').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,400))]);
@@ -120,19 +139,23 @@ async function importBackup(){
   openModal('Import encrypted backup',form);
 }
 function activate(pub){clearSetup();state.wallet=pub;state.receiveProfile=pub.addresses[0]?0:1;state.error='';state.snapshot=null;state.page='home';$('lock').hidden=false;lastActivity=Date.now();closeModal();recordEvent('wallet_opened');render();app.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});navigator.storage?.persist?.().catch(()=>{});setTimeout(()=>refresh(),0);}
-function walletTop(){const title=state.wallet.name;return el('div',{class:'wallet-top'},button([].join(''),()=>walletSwitcher(),'wallet-switch'),el('nav',{class:'wallet-nav','aria-label':'Wallet pages'},[['home','Wallet'],['activity','Activity'],['settings','Settings']].map(([page,text])=>button(text,()=>navigate(page),state.page===page?'selected':''))));}
+function connectionStatus(){
+  const snapshot=state.snapshot,{label,kind}=connectionState(snapshot,state.error);
+  const detail=snapshot?`#${snapshot.tip.height.toLocaleString()}`:'Verifying wallet';
+  const control=button(label,connectionDetails,'connection-chip');control.prepend(el('i',{class:'status-dot','aria-hidden':'true'}));control.setAttribute('aria-label',`Connection status: ${label}`);
+  return el('div',{class:`status-line wallet-connection ${kind}`,role:'status','data-connection-key':`${label}:${kind}:${detail}`},control,el('span',{class:'connection-detail','data-sync-detail':''},detail));
+}
+function updateConnectionStatus(){if(!state.wallet)return;const old=app.querySelector('.wallet-connection'),next=connectionStatus();if(old&&old.dataset.connectionKey!==next.dataset.connectionKey)old.replaceWith(next);const notice=app.querySelector('[data-send-availability]');if(notice){notice.textContent=paymentBlockReason(state.snapshot,state.error);notice.hidden=!notice.textContent;}const balance=app.querySelector('[data-send-balance]');if(balance)balance.textContent=`${state.snapshot?formatAtoms(state.snapshot.available):'—'} available`;}
+function connectionDetails(){const snapshot=state.snapshot,reason=paymentBlockReason(snapshot,state.error);openModal('Wallet connection',el('div',{class:'stack'},el('p',{class:'muted'},state.error||(snapshot?'Headers and wallet outputs verified locally. A synced connection does not necessarily mean funds are available to spend.':'Checking the network and your wallet.')),snapshot?el('dl',{class:'data-list'},dataRow('Verified block',`#${snapshot.tip.height.toLocaleString()}`),dataRow('Last wallet check',new Date(snapshot.updated).toLocaleTimeString()),dataRow('Available balance',`${formatAtoms(snapshot.available)} ATHO`)):null,el('p',{class:'hint'},reason||'Ready to prepare a payment.'),button('Check connection',()=>{closeModal();refresh();},'primary full')));}
+function walletTop(){const active=['send','recipient','review','receive'].includes(state.page)?'home':state.page;return el('div',{class:'wallet-top'},el('div',{class:'wallet-context'},button('',()=>walletSwitcher(),'wallet-switch'),connectionStatus()),el('nav',{class:'wallet-nav','aria-label':'Wallet pages'},[['home','Wallet'],['activity','Activity'],['settings','Settings']].map(([page,text])=>{const b=button(text,()=>navigate(page),active===page?'selected':'');if(active===page)b.setAttribute('aria-current','page');return b;})));}
 function fillWalletTop(top){const b=top.querySelector('.wallet-switch');b.replaceChildren(avatar(state.wallet.id),el('span',{},state.wallet.name,el('small',{},'Switch wallet')));return top;}
 function shell(content){app.replaceChildren(fillWalletTop(walletTop()),content);}
 function render(){if(!state.wallet){welcome();return;}if(state.page==='send')return renderSend();if(state.page==='recipient')return renderRecipient();if(state.page==='review')return renderReview();if(state.page==='receive')return renderReceive();if(state.page==='settings')return renderSettings();if(state.page==='activity')return shell(el('section',{class:'panel'},activity(true)));return renderHome();}
 function navigate(page){if(busy&&!quietTask&&!syncTask)return;if(state.send.review&&page!=='review'){call('cancel_draft').catch(()=>{});state.send.review=null;}state.page=page;render();window.scrollTo({top:0,behavior:'instant'});}
-function canSend(){return !!state.snapshot&&state.snapshot.relay&&!state.snapshot.outbox&&!state.error&&Date.now()-state.snapshot.updated<90000&&BigInt(state.snapshot.available)>0n;}
 function renderHome(){
-  const snapshot=state.snapshot;const send=button('Send',()=>{state.send={amount:'',address:'',inclusive:false,review:null};navigate('send');},'primary','send');send.disabled=!canSend();
+  const snapshot=state.snapshot;const send=button('Send',()=>{state.send={amount:'',address:'',inclusive:false,review:null};navigate('send');},'primary','send');
   const balance=el('section',{class:'panel balance-card'},el('div',{class:'balance-label'},snapshot?.stale?'Last verified balance':'Available balance'),el('div',{class:'balance-value'},snapshot?formatAtoms(snapshot.available):'—',el('small',{},'ATHO')),el('div',{class:'balance-details'},el('div',{},'Pending',el('strong',{},snapshot?`${formatAtoms(snapshot.pending)} ATHO`:'—'))),el('div',{class:'wallet-actions'},send,button('Receive',()=>{state.receiveAddress=null;navigate('receive');},'','receive')));
-  const stale=!!state.error||!snapshot||snapshot.stale||Date.now()-snapshot.updated>=90000;
-  const connectionLabel=!snapshot&&!state.error?'Connecting':snapshot?.stale&&state.error===snapshot.warning?'Waiting for blocks':stale?'Reconnecting':'Synced';
-  const status=el('div',{class:`status-line${!snapshot&&!state.error?' is-connecting':stale?' stale':' is-synced'}`,role:'status'},el('span',{class:'connection-chip'},el('i',{class:'status-dot','aria-hidden':'true'}),connectionLabel),el('span',{class:'connection-detail','data-sync-detail':''},state.error||(!snapshot?'Verifying the network and your wallet…':snapshot.stale?'Waiting for a fresh network block. Sending is paused.':`Headers verified · #${snapshot.tip.height.toLocaleString()} · ${new Date(snapshot.updated).toLocaleTimeString()}`)));
-  if(state.error){const retry=button('Retry',()=>refresh(),'link-button');retry.disabled=busy;status.append(retry);}
+  const status=state.error?el('div',{class:'connection-alert',role:'status'},state.error):null;
   const pending=snapshot?.outbox?el('div',{class:'notice-card'},el('strong',{},'A signed payment is saved.'),el('p',{},'It may already have reached the network. Reconcile the saved transaction IDs before creating another payment.'),button('Check / retry saved payment',()=>resumePayment(),'primary')):null;
   const unavailable=snapshot&&!snapshot.relay&&!snapshot.stale?el('div',{class:'notice-card'},'This endpoint allows wallet reads but does not currently relay transactions. Sending is disabled.'):null;
   shell(el('div',{},balance,status,pending,unavailable,el('section',{class:'panel'},activity(false)),el('p',{class:'recovery-note'},'Local header & inclusion checks. Unspent state and history rely on the indexed service. ',button('Verification details',security,'link-button'))));
@@ -157,14 +180,15 @@ function transactionDetail(row){const amount=BigInt(row.amount_atoms||'0');openM
 function flowHeading(title,back){return el('div',{class:'flow-heading'},button('Back',back,'back-button'),el('h1',{},title),el('span',{class:'chip'},state.network==='mainnet'?'Mainnet':'Testnet'));}
 function renderSend(){
   const error=errorBlock();const amount=el('input',{class:'amount-input',type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Amount in ATHO',placeholder:'0',maxlength:30,value:groupInput(state.send.amount)});
+  const availability=el('p',{class:'send-availability',role:'status','data-send-availability':''},paymentBlockReason(state.snapshot,state.error));availability.hidden=!availability.textContent;
   function update(value){let raw=value.replaceAll(',','');if(raw.startsWith('.'))raw='0'+raw;if(!/^\d{0,12}(?:\.\d{0,8})?$/.test(raw)){amount.value=groupInput(state.send.amount);return;}state.send.amount=raw;amount.value=groupInput(raw);amount.classList.toggle('amount-compact',amount.value.length>8);amount.classList.toggle('amount-tiny',amount.value.length>16);}
   update(state.send.amount);
   amount.oninput=()=>update(amount.value);amount.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();next();}};
   const max=button('Max',()=>{if(!state.snapshot)return;update(decimalAtoms(state.snapshot.available));state.send.inclusive=true;inclusive.checked=true;});
   const inclusive=el('input',{type:'checkbox',checked:state.send.inclusive,onchange:e=>state.send.inclusive=e.target.checked});
   const keys=el('div',{class:'keypad','aria-label':'Amount keypad'});for(const key of ['1','2','3','4','5','6','7','8','9','.','0','delete'])keys.append(button(key==='delete'?'':key,()=>update(key==='delete'?state.send.amount.slice(0,-1):state.send.amount==='0'&&key!=='.'?key:state.send.amount+key),'',key==='delete'?'backspace':null));keys.lastChild.setAttribute('aria-label','Delete last digit');
-  function next(){try{const atoms=parseAmount(state.send.amount);if(!state.snapshot||atoms>BigInt(state.snapshot.available))throw new Error('Amount exceeds your available balance.');state.send.atoms=atoms.toString();navigate('recipient');}catch(e){error.textContent=e.message;}}
-  const panel=el('section',{class:'panel flow-panel'},flowHeading('Amount',()=>navigate('home')),el('div',{class:'amount-wrap'},el('div',{class:'coin-label'},'ATHO'),amount,el('div',{class:'available-bubble'},`${state.snapshot?formatAtoms(state.snapshot.available):'—'} available`,max)),keys,el('label',{class:'check'},inclusive,el('span',{},'Include the network fee in this amount')),el('p',{class:'amount-note'},'Automatically uses Lattice and Hash funds as needed.'),error,button('Continue',next,'primary full'));
+  function next(){try{const reason=paymentBlockReason(state.snapshot,state.error);if(reason)throw new Error(reason);const atoms=parseAmount(state.send.amount);if(atoms>BigInt(state.snapshot.available))throw new Error('Amount exceeds your available balance.');state.send.atoms=atoms.toString();navigate('recipient');}catch(e){error.textContent=e.message;}}
+  const panel=el('section',{class:'panel flow-panel'},flowHeading('Amount',()=>navigate('home')),el('div',{class:'amount-wrap'},el('div',{class:'coin-label'},'ATHO'),amount,el('div',{class:'available-bubble'},el('span',{'data-send-balance':''},`${state.snapshot?formatAtoms(state.snapshot.available):'—'} available`),max)),availability,keys,el('label',{class:'check'},inclusive,el('span',{},'Include the network fee in this amount')),el('p',{class:'amount-note'},'Automatically uses Lattice and Hash funds as needed.'),error,button('Continue',next,'primary full'));
   shell(panel);
 }
 function renderRecipient(){
@@ -174,7 +198,7 @@ function renderRecipient(){
   input.oninput=()=>{clearTimeout(validation);validation=setTimeout(()=>{if(!busy)validate();},450);};
   const paste=button('Paste',async()=>{try{input.value=await navigator.clipboard.readText();await validate();}catch{error.textContent='Use your browser’s Paste command in the address field.';}},'','paste');
   const scan=button('Scan',()=>scanQR(async text=>{input.value=text;await validate();}),'','scan');
-  const review=button('Review payment',()=>{task('Preparing your payment',async()=>{await validate();if(error.textContent)throw new Error(error.textContent);const result=await call('prepare',{address:state.send.address,amount:state.send.atoms,inclusive:state.send.inclusive});state.send.review=result;state.page='review';render();},error).catch(()=>{});},'primary full');
+  const review=button('Review payment',()=>{const reason=paymentBlockReason(state.snapshot,state.error);if(reason){error.textContent=reason;return;}task('Preparing your payment',async()=>{const block=paymentBlockReason(state.snapshot,state.error);if(block)throw new Error(block);await validate();if(error.textContent)throw new Error(error.textContent);const result=await call('prepare',{address:state.send.address,amount:state.send.atoms,inclusive:state.send.inclusive});state.send.review=result;state.page='review';render();},error).catch(()=>{});},'primary full');
   shell(el('section',{class:'panel flow-panel'},flowHeading('Recipient',()=>navigate('send')),el('p',{class:'muted'},'Enter the full destination address.'),el('div',{class:'stack'},label('Address',input),el('div',{class:'recipient-tools'},paste,scan),check,error,review),el('p',{class:'hint'},'The address, amount, exact fee and total debit are shown before anything is signed.')));
   if(state.send.address)setTimeout(()=>{if(!busy)validate();},0);
 }
@@ -253,11 +277,12 @@ async function walletSwitcher(){
 }
 
 function scheduleRefresh(delay=8000){clearTimeout(pollTimer);pollTimer=setTimeout(()=>{if(!state.wallet)return;if(busy||modal.open||document.hidden||navigator.onLine===false||state.send.review||state.page==='recipient'||state.page==='review'){scheduleRefresh();return;}refresh();},delay);}
-async function refresh(){if(!state.wallet||busy||state.send.review)return;const token=generation;try{await task('Synchronizing wallet',async()=>{const snapshot=await call('sync');if(token!==generation||!state.wallet)return;syncFailures=0;state.snapshot=snapshot;state.wallet=snapshot.public;state.error=snapshot.warning||'';if(['home','activity','settings'].includes(state.page))render();},null,!!state.snapshot);}catch(error){if(token!==generation)return;syncFailures=Math.min(4,syncFailures+1);state.error=error.message;if(['home','activity','settings'].includes(state.page))render();}finally{if(token===generation)scheduleRefresh(syncFailures?Math.min(30000,2500*2**syncFailures)+Math.floor(Math.random()*500):8000);}}
+async function refresh(){if(!state.wallet||busy||state.send.review)return;const token=generation;try{await task('Synchronizing wallet',async()=>{const snapshot=await call('sync');if(token!==generation||!state.wallet)return;syncFailures=0;state.snapshot=snapshot;state.wallet=snapshot.public;state.error=snapshot.warning||'';if(['home','activity','settings'].includes(state.page))render();else updateConnectionStatus();},null,!!state.snapshot);}catch(error){if(token!==generation)return;syncFailures=Math.min(4,syncFailures+1);state.error=error.message;if(['home','activity','settings'].includes(state.page))render();else updateConnectionStatus();}finally{if(token===generation)scheduleRefresh(syncFailures?Math.min(30000,2500*2**syncFailures)+Math.floor(Math.random()*500):8000);}}
+setInterval(()=>{if(state.wallet&&!document.hidden)updateConnectionStatus();},15000);
 $('network').onchange=event=>{const next=event.target.value;if(next===state.network)return;event.target.value=state.network;const switchNow=()=>{state.network=next;try{localStorage.setItem('atho-web-network',next);}catch{}lock();};if(state.wallet||state.creation)openModal('Switch network?',el('div',{class:'stack'},el('p',{class:'muted'},'The current wallet will lock. Drafts and visible balances are cleared. Each network uses its own encrypted wallet scope. Saved signed payments remain available on their original network.'),button(`Switch to ${next==='mainnet'?'Mainnet':'Testnet'}`,switchNow,'primary'),button('Cancel',closeModal)));else switchNow();};
 for(const event of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(event,()=>{lastActivity=Date.now();$('idle-warning').hidden=true;},{passive:true});
 setInterval(()=>{if(!state.wallet&&!state.creation&&!setupActive)return;const remaining=lockSeconds-Math.floor((Date.now()-lastActivity)/1000);if(remaining<=0){lock('Wallet locked after inactivity. Saved payment state was preserved.');return;}if(remaining<=30){$('idle-warning').textContent=`Wallet locks in ${remaining}s. Interact to keep it open.`;$('idle-warning').hidden=false;}},1000);
-document.addEventListener('visibilitychange',()=>{clearTimeout(backgroundTimer);if(document.hidden){hiddenAt=Date.now();backgroundTimer=setTimeout(()=>{if(document.hidden&&(state.wallet||state.creation||setupActive))lock('Wallet locked while this tab was in the background.');},60000);}else{if(hiddenAt&&Date.now()-hiddenAt>=60000&&(state.wallet||state.creation||setupActive))lock('Wallet locked while this tab was in the background.');hiddenAt=0;}});
+document.addEventListener('visibilitychange',()=>{clearTimeout(backgroundTimer);if(document.hidden){hiddenAt=Date.now();backgroundTimer=setTimeout(()=>{if(document.hidden&&(state.wallet||state.creation||setupActive))lock('Wallet locked while this tab was in the background.');},60000);}else{if(hiddenAt&&Date.now()-hiddenAt>=60000&&(state.wallet||state.creation||setupActive))lock('Wallet locked while this tab was in the background.');else if(state.wallet){updateConnectionStatus();scheduleRefresh(0);}hiddenAt=0;}});
 window.addEventListener('pagehide',()=>{worker?.terminate();clearSecrets();});
 window.addEventListener('pageshow',event=>{if(event.persisted)lock('Wallet locked after navigation.');});
 window.addEventListener('offline',()=>{state.error='You are offline. Sending is paused.';if(state.wallet&&state.page==='home')renderHome();});window.addEventListener('online',()=>{if(state.wallet)refresh();});

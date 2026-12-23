@@ -54,7 +54,7 @@ def main():
         snapshot_status = page.locator('.status-line').inner_text()
         print('Wallet connection:',page.locator('.connection-chip').inner_text(),flush=True)
         if page.locator('.connection-chip').inner_text()=='Waiting for blocks':
-            expect(page.get_by_role('button',name='Send',exact=True)).to_be_disabled()
+            expect(page.get_by_role('button',name='Send',exact=True)).to_be_enabled()
             assert page.locator('.status-line.is-synced').count()==0
         raw = page.evaluate('''async()=>{
           const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('atho-web-wallet-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
@@ -119,7 +119,13 @@ def main():
             raise AssertionError('Restore failed; safe diagnostic categories: '+str(categories))
         expect(page.get_by_text('Available balance', exact=True)).to_be_visible(timeout=120000)
         expect(page.locator('#progress')).to_be_hidden(timeout=30000)
-        expect(page.get_by_role('button', name='Send', exact=True)).to_be_disabled()
+        expect(page.get_by_role('button', name='Send', exact=True)).to_be_enabled()
+        page.get_by_role('button', name='Send', exact=True).click()
+        page.get_by_label('Amount in ATHO').fill('1')
+        page.get_by_role('button', name='Continue', exact=True).click()
+        expect(page.locator('.form-error')).not_to_be_empty()
+        assert page.get_by_label('Recipient address').count()==0
+        page.get_by_role('button',name='Back',exact=True).click()
         page.get_by_role('button', name='Receive', exact=True).click()
         expect(page.locator('.address-display')).to_contain_text(re.compile('^A'), timeout=30000)
         assert len(page.locator('.address-display').inner_text()) == 53

@@ -78,6 +78,17 @@ class Tests(unittest.TestCase):
         good,g=self.upstream('healthy');server=self.preview([good])
         for _ in range(3):self.assertEqual(self.request(server)[0],200)
         self.assertEqual(g.sockets,1)
+    def test_expensive_transaction_lane_does_not_block_reads(self):
+        good,g=self.upstream('healthy');server=self.preview([good])
+        self.assertTrue(server.relay_slots.acquire(blocking=False))
+        try:
+            self.assertEqual(self.request(server)[0],200)
+            status,value=self.request(server,'/tx/test-accept',True)
+            self.assertEqual(status,503);self.assertEqual(value['error']['code'],'gateway_busy')
+            self.assertEqual(self.request(server)[0],200)
+            self.assertEqual(g.calls,2)
+        finally:server.relay_slots.release()
+        self.assertEqual(self.request(server,'/tx/test-accept',True)[0],200)
     def test_stale_idle_read_recovers_on_fresh_connection(self):
         good,g=self.upstream('healthy');pool=gateway.UpstreamPool()
         class DeadIdle:

@@ -24,7 +24,7 @@ export class Engine{
     else if(op==='headers_append'){for(const raw of d.headers){const n=parseInt(raw,16);if(n!==this.candidate+1)throw new Error('Skipped verified prefix');this.candidate=n;}r={ok:true};}
     else if(op==='headers_finish'){if(this.candidate!==600)throw new Error('Incomplete candidate');this.height=600;r={height:600,hash:'ab'.repeat(48),timestamp:Math.floor(Date.now()/1000),work:'10'};}
     else if(op==='derive')r={addresses:pub.addresses.filter(Boolean)};
-    else if(op==='inventory')r={available:'0',confirmed:'0',immature:'0'};
+    else if(op==='inventory')r={available:'100000000',confirmed:'600000000',immature:'300000000'};
     else if(op==='seal')r={envelope:{metadata:{id:pub.id,network:'testnet'}}};
     else if(op==='qr')r={svg:'<svg xmlns="http://www.w3.org/2000/svg"></svg>'};
     else throw new Error('Unsupported fixture operation');
@@ -50,7 +50,7 @@ with sync_playwright() as p:
                 failures[0]-=1
                 return route.fulfill(status=503,content_type='application/json',body=json.dumps({'success':False,'error':{'code':'network_unavailable'}}))
             data={'headers':[{'height':n,'raw_header_hex':format(n,'x').zfill(662)} for n in range(start,start+count)]}
-        elif path=='/wallet/sync':data={'snapshot':{'tip_hash':TIP,'height':600,'mempool_fingerprint':'00'*32},'utxos':[],'activity':[],'pagination':{'next_result_cursor':None}}
+        elif path=='/wallet/sync':data={'snapshot':{'tip_hash':TIP,'height':600,'mempool_fingerprint':'00'*32},'utxos':[],'activity':[{'txid':'ef'*48,'amount_atoms':'200000000','kind':'received','pending':True,'confirmations':0}], 'pagination':{'next_result_cursor':None}}
         else:raise AssertionError('Unexpected fixture route')
         route.fulfill(status=status,content_type='application/json',body=json.dumps({'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':data}))
     context.route('**/wallet-api/**',reply)
@@ -69,6 +69,7 @@ with sync_playwright() as p:
         const error=await interrupted;if(error.code!=='network_unavailable')throw new Error('Unexpected fixture failure');
         const snapshot=await request('sync');
         if(snapshot.tip.height!==600||snapshot.stale||!snapshot.relay)throw new Error('Header prefix was not resumed correctly');
+        if(snapshot.available!=='100000000'||snapshot.pending!=='700000000')throw new Error('Pending must include unconfirmed and verified waiting funds, without counting immature funds twice');
         await request('shutdown');return true;
       }finally{worker.terminate();}
     }''')
