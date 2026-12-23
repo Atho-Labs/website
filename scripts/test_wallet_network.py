@@ -37,6 +37,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         if self.mode=='wrong':value['genesis_hash']='00'*48
         if self.mode=='unsynced':value['data']['chain_synced']=False
         if self.mode=='busy':value={'success':False,'error':{'code':'gateway_busy'}}
+        if self.mode=='missing':status=404;value={'success':False,'error':'not_found'}
         raw=json.dumps(value).encode()
         self.send_response(status);self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
 
@@ -65,6 +66,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.request(server)[0],200)
         self.assertEqual(self.request(server)[0],200)
         self.assertEqual(b.calls,1);self.assertEqual(g.calls,2)
+    def test_native_string_not_found_is_preserved_for_new_sends(self):
+        upstream,_=self.upstream('missing');server=self.preview([upstream])
+        status,value=self.request(server,'/tx/'+'0'*96+'/status')
+        self.assertEqual(status,404);self.assertEqual(value['error']['code'],'not_found')
     def test_busy_endpoint_fails_over(self):
         bad,b=self.upstream('busy');good,g=self.upstream('healthy');server=self.preview([bad,good])
         self.assertEqual(self.request(server)[0],200)

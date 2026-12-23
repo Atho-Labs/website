@@ -93,6 +93,11 @@ page's Open Graph and X/Twitter tags. It is not used inside the wallet UI.
 - A signed encrypted outbox and updated change counters are committed in one
   IndexedDB transaction **before** any broadcast. Retry checks transaction IDs
   and reuses the same signed bytes rather than creating a replacement payment.
+  Check status only clears completed payments without relaying; outages and
+  unknown transactions never erase signed bytes. Native string-form API errors
+  are preserved by the gateway, including the normal first-send `not_found`.
+  Ordinary verified chain extensions keep an approved review while inputs are
+  rechecked at the current tip; reorgs/spent inputs require a fresh review.
 - Exclusive cross-tab signing locks, inactivity locking, one-minute background
   locking, reauthentication for secret reveal/password changes and separate
   network-scoped vaults. Public header/proof caches contain no keys.

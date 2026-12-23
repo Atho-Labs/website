@@ -221,6 +221,8 @@ impl Engine {
                 Ok(json!({"ok":true}))
             }
             "headers_finish" => {
+                let previous_index = self.chain.headers.len() - 1;
+                let previous_hash = self.chain.headers[previous_index].block_hash();
                 let minimum = self
                     .secret
                     .as_ref()
@@ -230,9 +232,7 @@ impl Engine {
                 if let Some(s) = self.secret.as_mut() {
                     s.best_work = result["work"].as_str().unwrap().into();
                 }
-                self.owned.clear();
-                self.snapshot_tip = None;
-                self.draft = None;
+                self.finish_review_chain_update(previous_index, previous_hash);
                 Ok(result)
             }
             "tip" => Ok(self.chain.tip()),
@@ -1070,6 +1070,17 @@ impl Engine {
         });
         Ok(result)
     }
+    fn finish_review_chain_update(&mut self, previous_index: usize, previous_hash: [u8; 48]) {
+        // A validated extension does not change the approved outputs or fee.
+        // The worker rechecks every input at the updated tip before signing.
+        let keep = self.draft.as_ref().is_some_and(|d| self.snapshot_tip.as_ref() == Some(&d.tip))
+            && self.chain.headers.get(previous_index).is_some_and(|h| h.block_hash() == previous_hash);
+        if !keep {
+            self.owned.clear();
+            self.snapshot_tip = None;
+            self.draft = None;
+        }
+    }
     fn sign(&mut self, id: &str) -> Result<Value> {
         let draft = self
             .draft
@@ -1516,6 +1527,23 @@ mod tests {
             4999
         );
         assert!(e.generate(&json!({"profile":0})).is_err());
+    }
+    #[test]
+    fn approved_review_survives_extension_but_not_reorg() {
+        let mut e = fixture();
+        fund(&mut e, 0, 1);
+        let recipient = e.address(0, 0, 1).unwrap()["address"].as_str().unwrap().to_owned();
+        let review=e.prepare(&json!({"address":recipient,"amount":"1000000","inclusive":false,"now":1_800_000_000})).unwrap();
+        let index=e.chain.headers.len()-1;
+        let hash=e.chain.headers[index].block_hash();
+        let mut extension=e.chain.headers[index].clone();extension.height+=1;
+        e.chain.headers.push(extension);
+        e.finish_review_chain_update(index,hash);
+        assert_eq!(e.draft.as_ref().unwrap().id,review["id"].as_str().unwrap());
+        assert!(!e.owned.is_empty());
+        e.chain.headers[index].timestamp+=1;
+        e.finish_review_chain_update(index,hash);
+        assert!(e.draft.is_none());assert!(e.snapshot_tip.is_none());assert!(e.owned.is_empty());
     }
     #[test]
     fn both_profiles_and_mixed_max_preserve_review_and_saved_bytes() {

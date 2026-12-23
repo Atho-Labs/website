@@ -3,6 +3,7 @@
 import init, { Engine } from './engine/atho_web_wallet.js';
 import {createWalletTransport} from './network.mjs';
 import {WalletStorage,storageError} from './storage.mjs';
+import {checkPaymentInputs,paymentKnown,deliverPayment} from './payment-network.mjs';
 
 let engine, config, selected, active = false, pub, prepared, snapshot, busy = false;
 let headers = [], knownAddresses = new Map(), derivedTo=[[0,0],[0,0]], pendingActivation;
@@ -194,29 +195,17 @@ async function sync(recoveryLimit) {
 }
 
 async function checkInputs(review) {
-  const status=await api('/status');if(!status.chain_synced||status.tip_hash!==review.tip)fail('The chain tip changed. Sync and review this payment again.','review_expired');
-  for(const inputs of chunks(review.inputs,64)){
-    const data=await api('/outpoints/status/batch',{outpoints:inputs});
-    if(data.tip_hash!==review.tip||!Array.isArray(data.results)||data.results.length!==inputs.length)fail('Input state changed. Review again.');
-    for(let i=0;i<inputs.length;i++){const row=data.results[i];if(row.txid!==inputs[i].txid||row.output_index!==inputs[i].output_index||row.error||row.outpoint_status?.status?.status!=='unspent')fail('An input is spent, reserved or unknown. Sync before retrying.');}
-  }
+  if(!snapshot||snapshot.tip.hash!==review.tip)fail('Review this payment again.','review_expired');
+  const height=snapshot.tip.height,ancestor=headers[height-1];
+  await checkPaymentInputs(review,{api,verifyTip:async()=>{
+    await identity();const tip=await syncHeaders();
+    // Normal extensions are allowed; reorgs must get a new wallet review.
+    if(tip.height<height||headers[height-1]!==ancestor)fail('The reviewed chain reorganized. Sync and review again.','review_expired');
+    return tip.hash;
+  }});
 }
 async function broadcast(bundle) {
-  const accepted=[];
-  for(const [i,part]of bundle.parts.entries()){
-    progress('Broadcasting payment',i,bundle.parts.length);
-    let known=false;
-    try{const status=await api(`/tx/${part.txid}/status`);known=status.txid===part.txid&&['confirmed','unconfirmed'].includes(status.status);}catch(error){if(error.code!=='not_found')throw error;}
-    if(!known){
-      const preflight=await api('/tx/test-accept',{raw_tx_hex:part.raw});
-      if(preflight.txid!==part.txid||preflight.allowed!==true)fail('A saved payment part was not accepted. Its signed bytes are retained; do not create a duplicate payment.','payment_not_accepted');
-      const result=await api('/tx/broadcast',{raw_tx_hex:part.raw});
-      if(result.txid!==part.txid||result.accepted!==true)fail('Could not confirm broadcast acceptance. The signed payment is saved for reconciliation.','unknown_outcome');
-    }
-    accepted.push(part.txid);
-  }
-  await remove('outbox',pub.id);snapshot=null;prepared=null;
-  return {txids:accepted,received:bundle.received,fee:bundle.fee};
+  return deliverPayment(bundle,{api,progress,complete:async()=>{await remove('outbox',pub.id);snapshot=null;prepared=null;}});
 }
 
 async function operate(op,data) {
@@ -274,6 +263,14 @@ async function operate(op,data) {
   if(op==='resume'){
     const e=await read('outbox',pub.id);if(!e)fail('There is no saved pending payment.');
     await identity();const bundle=authorizedCore('open_outbox',{envelope:e,send_password:data.send_password});data.send_password='';return broadcast(bundle);
+  }
+  if(op==='reconcile'){
+    const e=await read('outbox',pub.id);if(!e)return {complete:true,txids:[]};
+    await identity();const bundle=authorizedCore('open_outbox',{envelope:e,send_password:data.send_password});data.send_password='';
+    let known=0;for(const part of bundle.parts)if(await paymentKnown(part,api))known++;
+    const complete=known===bundle.parts.length;
+    if(complete){await remove('outbox',pub.id);snapshot=null;prepared=null;}
+    return {complete,known,total:bundle.parts.length,txids:bundle.parts.map(part=>part.txid)};
   }
   if(op==='cancel_draft'){prepared=null;return core(op);}
   if(op==='pending_status')return {pending:!!await read('outbox',pub.id)};

@@ -242,7 +242,9 @@ class Handler(CleanURLHandler):
                     result = json.loads(raw)
                     if status != 200 or not isinstance(result, dict) or result.get("success") is not True:
                         detail = result.get("error") if isinstance(result, dict) else None
-                        code = detail.get("code", "upstream_rejected") if isinstance(detail, dict) else "upstream_rejected"
+                        # Native v1 errors use a string; gateways may use {code}.
+                        # Losing not_found prevents every first transaction relay.
+                        code = detail.get("code", "upstream_rejected") if isinstance(detail, dict) else detail
                         if not isinstance(code, str) or not re.fullmatch(r"[a-z0-9_]{1,80}", code):
                             code = "upstream_rejected"
                         if status in (429, 500, 502, 503, 504) or status == 404 and route in {'/network','/status','/capabilities'}:
