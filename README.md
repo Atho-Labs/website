@@ -1,6 +1,97 @@
-# Atho Website
+# Atho — Official Website, Web Wallet & Explorer
 
-Static public site for `atho.io`.
+The official public source repository for [atho.io](https://atho.io): the Atho
+website, browser-based Web Wallet, blockchain Explorer, documentation and
+supporting API services. Built around a shared black-and-cobalt design, with
+responsive layouts for desktop and mobile.
+
+This repository makes the Web Wallet and Explorer source available alongside
+the website—not just their public pages. Developers can inspect the interfaces,
+review the service boundaries, run local previews and contribute improvements.
+
+**Contact:** [genull@proton.me](mailto:genull@proton.me) ·
+[Official contact page](https://atho.io/contact) ·
+[Atho Labs on GitHub](https://github.com/Atho-Labs)
+
+## Explore Atho
+
+| Project | Public page | Source and documentation |
+| --- | --- | --- |
+| Official website | [atho.io](https://atho.io) | [Homepage](index.html), [shared styles](assets/css/), [shared scripts](assets/js/) |
+| Web Wallet — Beta v0.01 | [Open Web Wallet](https://atho.io/webwallet/) | [Wallet guide](webwallet/README.md), [browser interface](webwallet/), [Rust/WASM engine](webwallet/engine/), [wallet gateway](server/web_wallet_preview.py) |
+| Wallet safety education | [Read before using the wallet](https://atho.io/webwallet/education/) | [Education page](webwallet/education/index.html) |
+| Blockchain Explorer | [Open Explorer](https://atho.io/explore/) | [Explorer interface](explore/index.html), [client code](assets/js/explorer.mjs), [backend and operations guide](server/README.md) |
+| Protocol documentation | [Documentation](https://atho.io/docs) · [Whitepaper](https://atho.io/whitepaper) | [Documentation content](assets/js/docs-content.js), [published papers](assets/files/) |
+
+### Web Wallet
+
+Create a new 12-word wallet or import an existing recovery phrase, manage
+profile-aware addresses, receive payments with QR codes and review payments
+before signing. The wallet supports both Atho signature profiles, encrypted
+browser storage, encrypted backup downloads, optional separate send-passphrase
+protection and automatic locking. Keys are generated and transactions signed
+in the browser; the gateway does not hold wallet keys.
+
+Use the Web Wallet for small, everyday balances. Read the
+[wallet safety guide](https://atho.io/webwallet/education/) before setup and
+keep an offline recovery backup: clearing browser site data can remove the
+local wallet. For substantial holdings, use a verified desktop wallet or an
+appropriate offline/cold-storage workflow. An online browser wallet is not
+air-gapped.
+
+Network selection does not imply that both networks are available. Testnet and
+mainnet have separate identities and configuration; an unavailable mainnet
+connection must never fall back to testnet. Local header and inclusion checks
+do not eliminate reliance on the indexed service for current unspent state and
+history. See the [wallet implementation and testing guide](webwallet/README.md)
+for recovery limits, trust boundaries, build instructions and regression checks.
+
+### Explorer
+
+Browse blocks, transactions and addresses; inspect pending network activity,
+holder distribution, mining information and historical charts. The open source
+includes the responsive browser interface and the read-only gateway/indexer.
+The validating full node and API services run separately from static website
+hosting. See the [service guide](server/README.md) for network configuration,
+indexing, API boundaries and operational checks.
+
+## Quick start
+
+```bash
+git clone https://github.com/Atho-Labs/website.git
+cd website
+python3 runweb.py --open
+```
+
+Open **http://127.0.0.1:8081/** or
+**http://127.0.0.1:8081/webwallet/**. The launcher includes the restricted local
+wallet gateway; a generic static server alone cannot provide wallet API routes.
+For the dedicated wallet preview, run `python3 server/web_wallet_preview.py`
+and open **http://127.0.0.1:8083/webwallet/**. Explorer API setup and the
+real-data preview are described below and in [server/README.md](server/README.md).
+Use disposable test wallets for development—never real recovery phrases in
+tests, screenshots, issues or logs.
+
+## Contributing and reporting issues
+
+Use [GitHub Issues](https://github.com/Atho-Labs/website/issues) for ordinary
+bugs, documentation corrections and feature requests. Include the affected
+page, browser/device, selected network, version or commit, and reproducible
+steps. Review the relevant wallet or service guide and run the checks for the
+component you change before opening a pull request.
+
+Report security concerns privately to
+[genull@proton.me](mailto:genull@proton.me?subject=Atho%20Website%20Security%20Report).
+Do not post recovery phrases, private keys, passwords, API credentials or
+sensitive diagnostic data. Atho support does not need your recovery phrase.
+
+## Publishing
+
+The configured GitHub Actions workflows publish through **IONOS Deploy Now**;
+DNS/proxy configuration is managed separately. A successful Git push stores
+the source but does not prove that the live website has updated. Confirm the
+deployment result before announcing a release. Backend services are deployed
+separately, and deployment credentials must remain outside the public bundle.
 
 ## Current Pages
 
