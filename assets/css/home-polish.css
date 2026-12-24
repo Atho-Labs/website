@@ -1,0 +1,80 @@
+/* Homepage-only refinement. Resolution-independent layers, no image/video payload. */
+.home-page .simple-hero {
+  background:
+    radial-gradient(ellipse at 50% 78%,#006cff18,transparent 65%),
+    radial-gradient(ellipse at 18% 5%,#0b83b80b,transparent 45%),
+    linear-gradient(155deg,#050c13,#02070d 50%,#03080f);
+  border-color:#284153;
+  box-shadow:inset 0 1px 0 #d4edff08,0 20px 65px #0003;
+}
+.home-page .simple-hero::before {
+  background:radial-gradient(ellipse at var(--hero-x) var(--hero-y),#198cff12,transparent 46%);
+}
+.home-page .simple-hero::after {
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,transparent 10%,#78c6ff35 50%,transparent 90%) top/100% 1px no-repeat;
+}
+.home-page .simple-hero-grid {
+  inset:0;opacity:1;animation:none;transform:none;
+  background-image:
+    radial-gradient(circle,#48b3ff80 .65px,transparent 1.05px),
+    linear-gradient(#48a7e808 1px,transparent 1px),
+    linear-gradient(90deg,#48a7e808 1px,transparent 1px);
+  background-size:20px 20px,100px 100px,100px 100px;
+  background-position:center;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%,#000 5%,#000b 48%,transparent 83%);
+  mask-image:radial-gradient(ellipse at 50% 48%,#000 5%,#000b 48%,transparent 83%);
+}
+.home-page .simple-hero-grid::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 21% 28%,#9cdcff9c 0 1.3px,#3698dc18 2px,transparent 12px),
+    radial-gradient(circle at 80% 37%,#8bd2ff80 0 1.2px,#3698dc18 2px,transparent 11px),
+    radial-gradient(circle at 32% 75%,#8bd2ff80 0 1.2px,transparent 9px),
+    radial-gradient(circle at 73% 82%,#8bd2ff80 0 1.2px,transparent 9px);
+}
+.home-page .simple-hero-orbit {
+  width:min(76vw,800px);opacity:.8;border-color:#3a9be922;
+  box-shadow:inset 0 0 90px #0a70ca06,0 0 0 65px #419ce806;
+  animation:none;
+}
+.home-page .simple-hero-orbit::before {
+  inset:14%;border:1px solid #53a8e914;border-top-color:#70bfff35;
+  box-shadow:0 0 0 32px #439ad507;transform:rotate(-24deg);
+}
+.home-page .simple-hero-orbit::after {
+  top:14.65%;left:14.65%;width:5px;height:5px;transform:translate(-50%,-50%);
+  background:#86d2ff;box-shadow:0 0 10px #389fff99,0 0 24px #0076d940;animation:none;
+}
+.home-page .simple-hero h1 {text-shadow:0 3px 30px #00122566}
+.home-page .simple-hero h1 span {color:#b6ddff}
+.home-page .hero-countdown {
+  background:linear-gradient(145deg,#0a1825f5,#06101bf5);border-color:#315067;
+  box-shadow:inset 0 1px 0 #d5efff09,0 10px 30px #0003;
+}
+.home-page .fact-strip {background:linear-gradient(180deg,#060d14,#03070b);border-color:#223442}
+.home-page .fact-strip div {border-color:#20313f}
+.home-page .fact-strip span {color:#95adc2;line-height:1.65}
+.home-page :is(.home-story,.technology-panel,.simple-panel,.simple-split,.simple-cta) {
+  border-color:#253b4b;box-shadow:inset 0 1px 0 #d5efff04;
+}
+.home-page .simple-feature-grid article {
+  display:flex;flex-direction:column;align-items:flex-start;
+  background:linear-gradient(145deg,#07121b77,transparent 65%);
+}
+.home-page .simple-feature-grid .text-link {display:inline-block;margin-top:20px;line-height:1.65}
+.home-page .simple-feature-grid p {flex:1}
+.home-page .simple-feature-grid article,.home-page .simple-link-list a {transition:background-color .2s ease}
+@media(hover:hover) and (pointer:fine) {
+  .home-page .simple-feature-grid article:hover {background-color:#0a1621}
+}
+@media(max-width:700px) {
+  .home-page .simple-hero-grid {background-size:20px 20px,100px 100px,100px 100px;opacity:.8}
+  .home-page .simple-hero-orbit {width:145%;max-width:650px;opacity:.55}
+  .home-page .simple-hero-orbit::after {width:4px;height:4px}
+  .home-page .hero-countdown {box-shadow:inset 0 1px 0 #d5efff09}
+  .home-page .simple-feature-grid article {padding:28px 24px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-page .simple-hero::before,.home-page .simple-feature-grid article,.home-page .simple-link-list a {transition:none}
+}
