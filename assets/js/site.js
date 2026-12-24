@@ -679,6 +679,9 @@ function enhanceNavigation() {
       ["Source code", "https://github.com/Atho-Labs", "Review the open-source project", "external"]
     ],
     Resources: [
+      ["Web Wallet", local("webwallet/"), "Open the browser wallet · Beta"],
+      ["Wallet guide", local("wallet-guide"), "Create, receive, send and recover"],
+      ["Wallet education", local("webwallet/education/"), "Safer browser and backup habits"],
       ["White paper", local("whitepaper"), "Read online or download the matching PDF"],
       ["Documentation", local("docs"), "Start with the current reference"],
       ["Project status", local("roadmap"), "Release gates and current scope"],

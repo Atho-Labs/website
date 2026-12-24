@@ -347,6 +347,8 @@ export const siteContent = {
         { label: "Current Status", href: "./roadmap" },
         { label: "Network Modes", href: "./networks" },
         { label: "Build Atho", href: "./join" },
+        { label: "Web Wallet", href: "./webwallet/", badge: "Beta" },
+        { label: "Wallet Guide", href: "./wallet-guide" },
         { label: "Web Wallet Education", href: "./webwallet/education/" },
         { label: "Documentation", href: "./docs" },
         { label: "Explorer", href: "./explore/" },

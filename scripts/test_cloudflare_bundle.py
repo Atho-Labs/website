@@ -17,7 +17,7 @@ class BundleTests(unittest.TestCase):
                      'webwallet/engine/target/secret.json', 'assets/docs/private.pdf',
                      'ionos-upload/index.html', 'README.md', 'hosting/cloudflare/_headers'):
             self.assertFalse(bundle.public_path(name), name)
-        for name in ('index.html', '404.html', 'webwallet/index.html',
+        for name in ('index.html', '404.html', 'wallet-guide.html', 'webwallet/index.html',
                      'webwallet/education/index.html', 'webwallet/assets/engine/atho_web_wallet_bg.wasm',
                      'assets/files/atho-whitepaper.pdf', 'explore/index.html'):
             self.assertTrue(bundle.public_path(name), name)

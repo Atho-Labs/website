@@ -27,8 +27,19 @@ with sync_playwright() as p:
         color=page.locator('.app-header').evaluate('node=>getComputedStyle(node).backgroundColor')
         assert (color=='rgba(0, 0, 0, 0)')==(width>720),(width,color)
     page.evaluate('fixtureWorker.postMessage({id:-1,op:"fixture",data:{mode:"slow"}})')
-    page.get_by_role('button',name='Refresh wallet',exact=True).dblclick()
+    refresh=page.get_by_role('button',name='Refresh wallet',exact=True)
+    assert refresh.locator('svg path').count()==1
+    refresh.click()
+    expect(refresh).to_have_attribute('aria-busy','true')
+    assert refresh.locator('svg').evaluate('node=>getComputedStyle(node).animationName')=='wallet-refresh-spin'
+    page.emulate_media(reduced_motion='reduce')
+    assert refresh.locator('svg').evaluate('node=>getComputedStyle(node).animationName')=='none'
+    page.emulate_media(reduced_motion='no-preference')
+    # A second programmatic click must not start another network operation.
+    refresh.evaluate('node=>node.click()')
     expect(page.get_by_role('button',name='Refresh wallet',exact=True)).to_be_enabled(timeout=10000)
+    expect(refresh).to_have_attribute('aria-busy','false')
+    assert refresh.locator('svg').evaluate('node=>getComputedStyle(node).animationName')=='none'
     assert page.evaluate('ops.filter(o=>o==="sync").length')==before+2
     page.reload();expect(page.get_by_role('button',name='Unlock wallet',exact=True)).to_be_visible()
     assert page.locator('.wallet-refresh').count()==0

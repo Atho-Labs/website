@@ -20,6 +20,7 @@ review the service boundaries, run local previews and contribute improvements.
 | Official website | [atho.io](https://atho.io) | [Homepage](index.html), [shared styles](assets/css/), [shared scripts](assets/js/) |
 | Web Wallet — Beta v0.01 | [Open Web Wallet](https://atho.io/webwallet/) | [Wallet guide](webwallet/README.md), [browser interface](webwallet/), [Rust/WASM engine](webwallet/engine/), [wallet gateway](server/web_wallet_preview.py) |
 | Wallet safety education | [Read before using the wallet](https://atho.io/webwallet/education/) | [Education page](webwallet/education/index.html) |
+| Wallet how-to guide | [Create, receive, send and recover](https://atho.io/wallet-guide) | [Wallet Guide](wallet-guide.html) |
 | Blockchain Explorer | [Open Explorer](https://atho.io/explore/) | [Explorer interface](explore/index.html), [client code](assets/js/explorer.mjs), [backend and operations guide](server/README.md) |
 | Protocol documentation | [Documentation](https://atho.io/docs) · [Whitepaper](https://atho.io/whitepaper) | [Documentation content](assets/js/docs-content.js), [published papers](assets/files/) |
 

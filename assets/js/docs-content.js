@@ -44,9 +44,10 @@ export const docsSections = {
     summary: "Browser-local keys, simple payments, and verified light-wallet synchronization.",
     keywords: ["browser", "web wallet", "beta", "recovery", "password", "profiles"],
     topics: [{id:"web-wallet-start",title:"Getting started"},{id:"web-wallet-security",title:"Security and connections"}],
-    related: [{label:"Wallets",href:"#wallets"},{label:"Security",href:"#security"}],
+    related: [{label:"Wallet Guide",href:"./wallet-guide"},{label:"Wallet Education",href:"./webwallet/education/"},{label:"Wallets",href:"#wallets"},{label:"Security",href:"#security"}],
     content: `
       <section class="docs-section" id="web-wallet-start"><h2>A wallet in your browser</h2>
+      <p>New here? Follow the <a href="./wallet-guide">step-by-step Wallet Guide</a> for creating or importing, receiving, sending, saving a backup and handling interrupted payments. For everyday safety habits, read <a href="./webwallet/education/">Web Wallet Education</a>.</p>
       <p>The <a href="./webwallet/">Web Wallet Beta</a> creates and signs locally. First read <a href="./webwallet/education/">Web Wallet Education</a>: practical browser, backup, payment and connection safety. Use a small spending balance; prefer independently verified desktop software or an Atho-compatible offline-signing workflow for substantial holdings. Choose Create or Import. New wallets use 12 recovery words, both Lattice and Hash profiles, and one initial receive address per profile. Choose a unique password of at least eight characters (a much longer passphrase is recommended), save the recovery phrase offline, and complete the backup check.</p>
       <p>Import supports 12, 24 or 48 recovery words, a choice of both profiles or either profile, and an optional original seed passphrase. The seed passphrase and the browser-vault password are different. An incorrect seed passphrase opens a different wallet.</p>
       <p>Receive lets you copy an address, save its QR, share a payment request, or add a fresh address. New receive and change addresses are limited to indexes 0–99 per profile and branch. Bounded recovery can inspect older addresses through index 4999; balances cover the scanned ranges, not undiscovered higher-index funds.</p>
