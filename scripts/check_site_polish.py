@@ -24,11 +24,11 @@ with sync_playwright() as p:
     for width in (320,390,768,1024,1440):
         page.set_viewport_size({'width':width,'height':950})
         for route in routes:
-            response=page.goto(args.base.rstrip('/')+route,wait_until='domcontentloaded')
+            # The native load event waits for CSS without page-side polling,
+            # including the education page's script-src 'none' policy.
+            response=page.goto(args.base.rstrip('/')+route,wait_until='load')
             assert response.ok,(route,response.status)
-            # Script-free education can fire DOMContentLoaded before its CSS.
-            page.wait_for_function('[...document.querySelectorAll("link[rel=stylesheet]")].every(n=>n.sheet!==null)')
-            page.wait_for_function('[...document.querySelectorAll(".site-header img,.app-header img")].every(n=>n.complete&&n.naturalWidth>0)')
+            assert page.evaluate('[...document.querySelectorAll(".site-header img,.app-header img")].every(n=>n.complete&&n.naturalWidth>0)')
             if route=='/webwallet/education/':
                 expect(page.locator('.education-nav')).to_be_visible()
             else:
