@@ -347,12 +347,17 @@ export const siteContent = {
         { label: "Current Status", href: "./roadmap" },
         { label: "Network Modes", href: "./networks" },
         { label: "Build Atho", href: "./join" },
+        { label: "Documentation", href: "./docs" },
+        { label: "Contact", href: "./contact" }
+      ]
+    },
+    {
+      title: "Wallets & Tools",
+      links: [
         { label: "Web Wallet", href: "./webwallet/", badge: "Beta" },
         { label: "Wallet Guide", href: "./wallet-guide" },
         { label: "Web Wallet Education", href: "./webwallet/education/" },
-        { label: "Documentation", href: "./docs" },
-        { label: "Explorer", href: "./explore/" },
-        { label: "Contact", href: "./contact" }
+        { label: "Explorer", href: "./explore/" }
       ]
     },
     {
