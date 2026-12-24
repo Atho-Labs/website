@@ -177,7 +177,7 @@ body { font-family:"IBM Plex Mono","JetBrains Mono",ui-monospace,SFMono-Regular,
 .footer-column a { margin-bottom:13px; font-size:.79rem; }
 .footer-bottom p,.footer-disclaimer { font-size:.72rem; }
 
-@media (max-width:980px) {
+@media (max-width:979px) {
   .nav-dropdown { min-height:auto; width:100%; display:block; }
   .nav-dropdown-trigger { width:100%; justify-content:space-between; }
   .nav-dropdown-panel { position:static; width:auto; margin:3px 0 8px 14px; padding:4px; border:0; border-left:1px solid #24354e; border-radius:0; box-shadow:none; opacity:1; visibility:visible; transform:none; background:transparent; }

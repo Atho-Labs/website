@@ -33,8 +33,10 @@ with sync_playwright() as p:
         assert not nav.evaluate('n=>n.inert')
         assert nav.evaluate('n=>n.scrollWidth<=n.clientWidth+1')
         # The full menu can scroll; every item stays reachable at narrow widths.
+        nav.get_by_role('button',name='Resources',exact=True).click()
         contact=nav.locator('a[aria-current="page"]')
         contact.scroll_into_view_if_needed();expect(contact).to_be_visible()
+        page.keyboard.press('Escape') # collapse the section first
         page.keyboard.press('Escape');expect(toggle).to_be_focused()
         expect(toggle).to_have_attribute('aria-expanded','false')
         assert nav.evaluate('n=>n.inert')
