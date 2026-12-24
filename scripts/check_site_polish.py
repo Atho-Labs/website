@@ -26,6 +26,8 @@ with sync_playwright() as p:
         for route in routes:
             response=page.goto(args.base.rstrip('/')+route,wait_until='domcontentloaded')
             assert response.ok,(route,response.status)
+            # Script-free education can fire DOMContentLoaded before its CSS.
+            page.wait_for_function('[...document.querySelectorAll("link[rel=stylesheet]")].every(n=>n.sheet!==null)')
             page.wait_for_function('[...document.querySelectorAll(".site-header img,.app-header img")].every(n=>n.complete&&n.naturalWidth>0)')
             if route=='/webwallet/education/':
                 expect(page.locator('.education-nav')).to_be_visible()
