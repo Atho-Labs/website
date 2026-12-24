@@ -352,3 +352,89 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid #
   .site-footer .footer-brand p {font-size:.8125rem}
   .site-footer .footer-disclaimer,.site-footer .footer-bottom {padding:16px 20px}
 }
+
+/* Consistent public-site controls and reading hierarchy; app styles stay separate. */
+body:not(.explorer-site) {
+  --public-surface:#08111a;
+  --public-line:#273d50;
+  --public-copy:#b9cbdc;
+}
+body:not(.explorer-site) :is(.site-header,.site-footer) a {text-underline-offset:4px}
+body:not(.explorer-site) .site-nav {gap:22px}
+body:not(.explorer-site) :is(.site-nav>a,.nav-dropdown-trigger) {font-size:.875rem;line-height:1.5}
+body:not(.explorer-site) .nav-dropdown-panel {width:340px;padding:8px;border-color:#2c4256;background:#070e16}
+body:not(.explorer-site) .nav-dropdown-panel a {gap:5px;padding:12px 14px}
+body:not(.explorer-site) .nav-dropdown-panel strong {font-size:.875rem;line-height:1.5}
+body:not(.explorer-site) .nav-dropdown-panel small {font-size:.8125rem!important;line-height:1.6;color:#a4b9cd!important}
+body:not(.explorer-site) .site-nav a[aria-current=page] {color:#a9d8ff;background:#102438;border-radius:7px}
+body:not(.explorer-site) .nav-dropdown.is-current>.nav-dropdown-trigger {color:#a9d8ff}
+.nav-dropdown.is-dismissed .nav-dropdown-panel {opacity:0;visibility:hidden;pointer-events:none;transition:none}
+body:not(.explorer-site) .button {
+  min-height:46px;gap:9px;line-height:1.5;font-size:.875rem;
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+body:not(.explorer-site) .button:not(.simple-actions .button) {border-radius:10px}
+body:not(.explorer-site) .button-primary {box-shadow:inset 0 1px 0 #ffffff20,0 4px 14px #0873ed14}
+body:not(.explorer-site) .button-secondary {background:#0a131c;border-color:#30465a}
+body:not(.explorer-site) .button-secondary:hover {background:#102131;border-color:#4b789c}
+body:not(.explorer-site) .button[aria-disabled=true],body:not(.explorer-site) button:disabled {cursor:not-allowed;box-shadow:none}
+body:not(.explorer-site) :is(.page-actions,.button-row) {align-items:center;row-gap:12px}
+body:not(.explorer-site) :is(.hero-label,.section-kicker) {line-height:1.7}
+.home-page :is(.story-copy,.technology-intro,.simple-feature-grid,.simple-split) p {font-size:1rem;line-height:1.85;color:var(--public-copy)}
+.home-page .simple-feature-grid h3 {line-height:1.55;font-size:1.125rem}
+.home-page .simple-link-list small {font-size:.875rem;line-height:1.75;color:#a4bbd0}
+.home-page .simple-link-list strong {line-height:1.55}
+.home-page :is(.story-copy,.technology-intro) p+p {margin-top:18px}
+.home-page .signature-grid dl {font-variant-numeric:tabular-nums}
+.page-shell :is(.page-card,.contact-link-card,.network-constant-card,.research-boundary) {
+  border-color:var(--public-line);background:linear-gradient(145deg,#0a141f,#060c13);
+  box-shadow:inset 0 1px 0 #d5efff04;
+}
+.page-shell :is(.page-card,.contact-link-card,.network-constant-card) p {font-size:1rem;color:var(--public-copy)}
+.page-shell :is(.page-card,.contact-link-card) :is(h2,h3) {line-height:1.55;letter-spacing:-.02em}
+.page-shell .page-card .button {margin-top:8px}
+.page-shell :is(.page-card,.network-local-note,.research-boundary) li+li {margin-top:9px}
+.page-shell a.contact-link-card {transition:border-color .18s ease,background-color .18s ease}
+.page-shell a.contact-link-card:hover {border-color:#4f789a;background-color:#0c1b29}
+.docs-content :is(.docs-section p,.docs-section li,.docs-section td,.docs-view-summary) {font-size:1rem;color:var(--public-copy)}
+.docs-content .docs-section li+li {margin-top:8px}
+.docs-content .docs-section h3 {margin-top:28px;margin-bottom:12px;font-size:1.125rem}
+.docs-nav a {min-height:36px;display:flex;align-items:center;font-size:.875rem}
+.docs-search input {min-height:44px;border-color:#2b4359;border-radius:8px;font-size:1rem}
+.docs-search input::placeholder {color:#91a8bf;opacity:1}
+.docs-search input:focus-visible {outline:2px solid #7fc8ff;outline-offset:3px;border-color:#7fc8ff}
+.docs-content :is(.docs-table-wrap,pre),.paper-content .table-wrap {scrollbar-width:thin;scrollbar-color:#35546d #070e16}
+.docs-content .docs-related-links a {font-size:.875rem;min-height:42px;display:inline-flex;align-items:center;border:1px solid #2a4055;line-height:1.5}
+.docs-content .docs-related-links a:hover {background:#102338;border-color:#4e7699}
+.docs-prev-next-link {min-height:100px;padding:20px;transition:border-color .16s ease,background-color .16s ease}
+.docs-prev-next-link:hover {background:#0e1e2d;border-color:#4e7699}
+.paper-content {color:var(--public-copy)}
+.paper-content :is(p,li) {font-size:1rem}
+.paper-content h2 {margin-top:36px;padding-top:24px}
+.paper-toolbar {font-variant-numeric:tabular-nums}
+.wallet-guide .guide-card {border-color:var(--public-line)}
+.wallet-guide .guide-help summary {padding-right:12px;min-height:32px}
+.wallet-guide .guide-help summary:hover {color:#9fd6ff}
+.site-footer .footer-column a:hover {color:#d7edff;text-decoration:underline;text-decoration-thickness:1px}
+.site-footer .footer-column a:focus-visible {outline-offset:1px;border-radius:4px}
+@media(min-width:980px) {
+  .nav-dropdown.is-keyboard-open .nav-dropdown-panel {opacity:1;visibility:visible;transform:translate(-50%,0);transition:none}
+  body:not(.explorer-site) .site-nav>a[aria-current=page] {padding:7px 10px}
+  body:not(.explorer-site) .nav-dropdown-panel {max-height:calc(100dvh - 110px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#35546d #070e16}
+}
+@media(max-width:979px) {
+  body:not(.explorer-site) .site-nav {gap:8px}
+  body:not(.explorer-site) .nav-dropdown-panel {width:auto;margin-left:10px;padding:4px 8px;border-radius:0;background:transparent}
+  body:not(.explorer-site) .nav-dropdown-panel a {padding:10px 12px;min-height:44px}
+  body:not(.explorer-site) .site-nav>a,body:not(.explorer-site) .nav-dropdown-trigger {min-height:44px;padding:10px 12px}
+  body:not(.explorer-site) .nav-panel {padding:16px;border-radius:12px;scrollbar-width:thin;scrollbar-color:#35546d #070e16}
+}
+@media(max-width:700px) {
+  .home-page .simple-link-list a {padding:22px 24px}
+  .home-page .simple-link-list b {flex:none}
+  body:not(.explorer-site) .page-actions .button,body:not(.explorer-site) .button-row .button {max-width:100%;white-space:normal;text-align:center}
+  .docs-content .docs-related {padding:20px}
+}
+@media(prefers-reduced-motion:reduce) {
+  body:not(.explorer-site) :is(.button,a.contact-link-card,.docs-prev-next-link) {transition:none}
+}

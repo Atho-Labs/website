@@ -654,6 +654,7 @@ function initMenu() {
 
   window.addEventListener("resize", () => {
     closeMenu();
+    panel.querySelectorAll(".nav-dropdown").forEach(group => group.classList.remove("is-dismissed", "is-keyboard-open"));
   });
 }
 
@@ -721,9 +722,42 @@ function enhanceNavigation() {
 
     child.replaceWith(group);
     group.append(child, menu);
+    // Keep native links and tab order; offer a predictable keyboard escape.
+    child.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" || window.innerWidth < 980) return;
+      event.preventDefault();
+      group.classList.remove("is-dismissed");
+      group.classList.add("is-keyboard-open");
+      menu.querySelector("a")?.focus();
+    });
+    group.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || window.innerWidth < 980) return;
+      event.preventDefault();
+      group.classList.remove("is-keyboard-open");
+      group.classList.add("is-dismissed");
+      child.focus();
+    });
+    group.addEventListener("pointerenter", () => group.classList.remove("is-dismissed"));
+    group.addEventListener("focusout", (event) => {
+      if (!group.contains(event.relatedTarget)) group.classList.remove("is-dismissed", "is-keyboard-open");
+    });
   });
 
   nav.dataset.enhanced = "true";
+}
+
+function markCurrentNavigation() {
+  const clean = (path) => path.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/\/$/, "") || "/";
+  const here = clean(location.pathname);
+  for (const link of document.querySelectorAll(".site-nav a[href]")) {
+    const target = new URL(link.href, location.href);
+    const current = target.origin === location.origin && clean(target.pathname) === here && !target.hash;
+    if (current) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  for (const group of document.querySelectorAll(".nav-dropdown")) {
+    group.classList.toggle("is-current", !!group.querySelector('[aria-current="page"]'));
+  }
 }
 
 function initHeroMotion() {
@@ -989,6 +1023,7 @@ function renderPage() {
   renderFooterDisclaimer();
   hydrateStaticHoverCards();
   enhanceNavigation();
+  markCurrentNavigation();
   initMenu();
   initHeroMotion();
   initReveal();

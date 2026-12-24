@@ -19,3 +19,8 @@
   .education-page .education-shell {margin-block:24px 36px}
   .education-priority {margin-block:20px 24px}
 }
+.education-nav a {display:inline-flex;align-items:center;min-height:42px;line-height:1.5;transition:background-color .16s,border-color .16s}
+.education-nav a:hover {background:#102536;border-color:#477794;color:#d9f0ff}
+.education-card h2 {line-height:1.5}
+.education-reading a {text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce) {.education-nav a {transition:none}}
