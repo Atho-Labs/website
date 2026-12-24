@@ -112,7 +112,7 @@ function renderOverviewGrid() {
     },
     {
       title: "Wallets and Tools",
-      ids: ["wallets", "headless-binaries"]
+      ids: ["wallets", "web-wallet", "headless-binaries"]
     },
     {
       title: "Nodes and Network",

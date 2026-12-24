@@ -303,6 +303,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid #
 .docs-content .docs-view-header {padding:clamp(22px,3vw,32px)}
 .docs-content .docs-section {padding:clamp(22px,3vw,30px)}
 .docs-content .docs-section > :last-child {margin-bottom:0}
+.docs-content .docs-overview-card h2 {font-size:1.1rem;line-height:1.5;margin:0 0 12px;padding-bottom:12px}
+.docs-content .docs-overview-card a {display:block;min-height:36px;padding:7px 0;font-size:.875rem;line-height:1.6;text-decoration:none}
+.docs-content .docs-overview-card a:hover {text-decoration:underline;text-underline-offset:4px}
 .paper-shell .paper-toolbar {margin-bottom:24px;row-gap:14px}
 .paper-content :is(h2,h3) {scroll-margin-top:100px}
 .paper-content :is(p,li) {line-height:1.85}

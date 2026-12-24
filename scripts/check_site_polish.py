@@ -26,6 +26,7 @@ with sync_playwright() as p:
         for route in routes:
             response=page.goto(args.base.rstrip('/')+route,wait_until='domcontentloaded')
             assert response.ok,(route,response.status)
+            page.wait_for_function('[...document.querySelectorAll(".site-header img,.app-header img")].every(n=>n.complete&&n.naturalWidth>0)')
             if route=='/webwallet/education/':
                 expect(page.locator('.education-nav')).to_be_visible()
             else:
@@ -36,6 +37,9 @@ with sync_playwright() as p:
                 assert page.locator('.site-footer').bounding_box()['height'] < limit,(width,route,'footer too tall')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,route,'overflow')
             expect(page.locator('h1').first).to_be_visible()
+            if route=='/docs.html':
+                expect(page.locator('.docs-overview-card a[href="#web-wallet"]')).to_be_visible()
+                assert page.locator('.docs-overview-card a').first.evaluate('n=>getComputedStyle(n).display')=='block'
             if route=='/':
                 hero=page.locator('.simple-hero').bounding_box();facts=page.locator('.fact-strip').bounding_box();story=page.locator('.home-story').bounding_box()
                 assert abs(facts['y']-hero['y']-hero['height']-24)<1
