@@ -1,6 +1,6 @@
 {
   "schema": "atho.web-wallet-build.v1",
-  "core_commit": "9142b9e36e61a2403d2b875b9ff4a07ff7363866",
+  "core_commit": "a8309df6d10fdebae2b40d77ae1f2b50090a0c07",
   "core_has_uncommitted_changes": false,
   "core_source_sha256": {
     "crates/atho-core/Cargo.toml": "2166c4c8ee92e50c41b961c4299d8972bc0160f71e92568033f0a4b694add6b5",
@@ -212,7 +212,7 @@
     "hosting/cloudflare/_headers": "674f13ef8aa2ef96e12908bbd5c8a34c60093a774ba7db7930285ab5d55fb9db",
     "webwallet/.htaccess": "80e79ebd29ded5aa20c7fa5d22e7b1424e222f3053bac8ca248dc116efc1b575",
     "webwallet/assets/amounts.mjs": "16460ba4a55182ae9eaf8d7206f6c27654a69bd9df5993d4bba53ba0e56a2d53",
-    "webwallet/assets/app.mjs": "fd1deaf31fe0096dbcd360b7187e481e0cea23422bc08cab1f91bf520cd0d434",
+    "webwallet/assets/app.mjs": "dcb6c6fdd5687d7ea0b12956672b21e59b5bcbfb5c144f5ee3643b9128a11ced",
     "webwallet/assets/browser-storage.mjs": "f57e7e3675eb1e85ca34cbf787004456fda75991502f090460152bba1996e772",
     "webwallet/assets/education.css": "ac320a68069ba2cd2884c4c34fed3b669b28e8da50c9e12e1c2dbe39d6a1088b",
     "webwallet/assets/engine/atho_web_wallet.js": "79b1f03fcde12880edb7d646306e83fe154736c65828c339a8a292712aeb7186",
@@ -234,6 +234,6 @@
     "webwallet/engine/src/lib.rs": "e8dd74430c8f1e9c1cc7a343efa36ec9f5b0debf878c1f7940cb55c248b5a8a5",
     "webwallet/engine/src/light.rs": "ca468a396c244da7a01d7b2e9484f3fa9b38443e0ab2643ebb657b19c0bb9f71",
     "webwallet/engine/src/vault.rs": "0868add1b47759e19bf46a1ba97b2db8dbbfdd52ba24da5e5573e5326f226769",
-    "webwallet/index.html": "484fea900c44404e12e904ef2abde8f55b55a6ffb4a0fb2c59fc917d6fe4a4b1"
+    "webwallet/index.html": "957a230e525bdef62d055f5847d28fe400bf75102a0c8d0344896c14df5c52ac"
   }
 }

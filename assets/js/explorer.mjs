@@ -1,5 +1,6 @@
 import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch-1";
 import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
+import { nonceText } from './explorer-integers.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -185,12 +186,13 @@ async function renderBlock(id,page,data) {
   const [block,txs] = await Promise.all([api(base+"/summary"),api(base+`/transactions?limit=25&offset=${page*25}`)]);
   const reward=await blockRewardRows(block,txs,page,base);
   const h = block.header || {}, confirmations = Math.max(0,data.status.height-block.height+1);
+  const nonce = nonceText(h.nonce ?? block.nonce);
   const genesis=block.height===0&&block.hash===config.genesisHash?`<section class="ex-genesis"><span class="ex-genesis-label">ATHO MAINNET · BLOCK ZERO</span><h2>Where the network begins.</h2><p>The genesis inscription is committed to this block’s transaction roots and proof-of-work hash. Zero reward. No premine.</p><blockquote>${escape(MAINNET_GENESIS_QUOTE)}</blockquote></section>`:'';
   return `<div class="ex-block-detail">${genesis}<div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
     panel("Block details",details([["Block hash",identifier('block',block.hash),true],["Confirmations",number(confirmations)], ["Time on your device",time(block.timestamp)],
       ...reward,
       ["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
-      ["Previous block",link("block",block.previous_block_hash,short(block.previous_block_hash)),true],["Merkle root",`<span class="ex-hash">${escape(h.merkle_root)}</span>`,true],["Witness root",`<span class="ex-hash">${escape(h.witness_root)}</span>`,true],["Difficulty target",`<span class="ex-hash">${escape(h.difficulty_target)}</span>`,true],["Nonce",escape(h.nonce)]])+`<div class="ex-actions">${block.height>0?`<a class="ex-control" href="${route("block",block.height-1)}">Previous block</a>`:""}${block.height<data.status.height?`<a class="ex-control" href="${route("block",block.height+1)}">Next block</a>`:""}<button class="ex-control" data-json="${escape(base+'/summary')}">View JSON</button></div>`)+
+      ["Previous block",link("block",block.previous_block_hash,short(block.previous_block_hash)),true],["Merkle root",`<span class="ex-hash">${escape(h.merkle_root)}</span>`,true],["Witness root",`<span class="ex-hash">${escape(h.witness_root)}</span>`,true],["Difficulty target",`<span class="ex-hash">${escape(h.difficulty_target)}</span>`,true],["Nonce",nonce === null ? '—' : identifier('nonce',nonce)]])+`<div class="ex-actions">${block.height>0?`<a class="ex-control" href="${route("block",block.height-1)}">Previous block</a>`:""}${block.height<data.status.height?`<a class="ex-control" href="${route("block",block.height+1)}">Next block</a>`:""}<button class="ex-control" data-json="${escape(base+'/summary')}">View JSON</button></div>`)+
     panel("Transactions in this block",txRows(txs.transactions.map(tx=>({...tx,timestamp:block.timestamp})))+pager("block",page,txs.has_more,id))+`</div>`;
 }
 

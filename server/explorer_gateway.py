@@ -49,7 +49,8 @@ def json_safe(value):
     if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 9007199254740991:
         return str(value)
     if isinstance(value, dict):
-        return {key: json_safe(item) for key, item in value.items()}
+        return {key: str(item) if key == "nonce" and isinstance(item, int) and not isinstance(item, bool)
+                else json_safe(item) for key, item in value.items()}
     if isinstance(value, list):
         return [json_safe(item) for item in value]
     return value
