@@ -15,7 +15,7 @@ def main():
             page=browser.new_page(viewport={'width':width,'height':900},has_touch=True,is_mobile=True)
             page.route('https://fonts.googleapis.com/**',lambda r:r.abort())
             page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
-            page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),lambda r:r.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':fixture(urlsplit(r.request.url).path.removeprefix('/api/v1'))}))
+            page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),lambda r:r.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':fixture(urlsplit(r.request.url).path.removeprefix('/api/v1'))}))
             page.goto('http://127.0.0.1:8082/explore/?view=stats')
             page.locator('[data-expand-chart]').first.click()
             dialog=page.locator('.ex-chart-dialog');stage=dialog.locator('.ex-chart-stage');cdp=page.context.new_cdp_session(page)

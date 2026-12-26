@@ -5,7 +5,7 @@ import json
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-GENESIS = '00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786'
+from server.explorer_gateway import GENESIS
 
 
 def main():
@@ -15,14 +15,16 @@ def main():
     def get(path):
         with urlopen(args.base + path, timeout=20) as response:
             envelope = json.load(response)
-        assert envelope['success'] and envelope['network_id'] == 'atho-testnet'
+        assert envelope['success'] and envelope['network_id'] == 'atho-mainnet'
         assert envelope['genesis_hash'] == GENESIS
         return envelope['data']
     data = get('/explorer/dashboard')
     status, stats, analytics = data['status'], data['stats'], data['analytics']
     assert stats['target_block_time_seconds'] == 35
     assert stats['blocks_per_year'] == 900820
-    assert int(stats['current_block_reward_atoms']) == 800000000  # Current testnet era.
+    assert int(stats['current_block_reward_atoms']) >= 0
+    assert analytics['height'] >= 0 and not analytics.get('error')
+    assert sum(analytics['profiles'].values()) <= stats['total_transactions']
     assert get('/block/height/0/summary')['hash'] == GENESIS
     latest = data['blocks'][0]
     block = get(f"/block/height/{latest['height']}/summary")

@@ -22,7 +22,7 @@ def main():
             if status!=200:
                 route.fulfill(status=status,json={'success':False,'error':'not_found' if status==404 else 'node_busy'})
                 return
-            route.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':fixture(path)})
+            route.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':fixture(path)})
         page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),handle)
         # Detail pages remain independent of dashboard analytics/mempool failure.
         faults['/explorer/dashboard']=[503]*20
@@ -54,7 +54,7 @@ def main():
         assert not page.locator('.ex-error').count()
         assert 'last successful lookup' in page.locator('#network-notice').inner_text()
         page.evaluate("window.dispatchEvent(new Event('online'))")
-        page.wait_for_function('document.querySelector("#network-notice").textContent.startsWith("Testnet")')
+        page.wait_for_function('document.querySelector("#network-notice").textContent.startsWith("Mainnet")')
         # A transient tx lookup must not be misclassified as a block hash.
         unknown='9'*96
         faults['/tx/'+unknown+'/summary']=[503,503]
@@ -66,7 +66,7 @@ def main():
         faults['/tx/'+unknown+'/summary']=[404]
         page.locator('#search-input').fill(unknown.upper())
         page.locator('#explorer-search').evaluate('(f)=>f.requestSubmit()')
-        page.wait_for_url('**view=block&id='+unknown)
+        page.wait_for_url(re.compile(r'view=block&(?:network=mainnet&)?id='+unknown))
         assert calls['/block/hash/'+unknown+'/summary']>=1
         browser.close()
     print('PASS: isolated detail lookups, bounded retry, 404 handling, stale recovery and hash fallback.')

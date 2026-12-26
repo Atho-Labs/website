@@ -75,6 +75,17 @@ def profile(address):
         return "unknown"
 
 
+def spending_profile(families, coinbase=False):
+    """Never infer a signature from a destination or unknown previous output."""
+    if coinbase:
+        return "coinbase"
+    if families == {"lattice", "hash"}:
+        return "mixed"
+    if len(families) == 1 and families <= {"lattice", "hash"}:
+        return next(iter(families))
+    return "unknown"
+
+
 class Node:
     def __init__(self, url, genesis=GENESIS):
         if urlsplit(url).hostname not in ("127.0.0.1", "::1", "localhost"):
@@ -266,7 +277,7 @@ class Index:
                         raise APIError(503, "index_prevout_conflict")
                     if previous[2] and previous[1] > 0:
                         db.execute("UPDATE balances SET value=value-?,utxo_count=utxo_count-1 WHERE address=?", (previous[1],previous[2]))
-                family = "coinbase" if tx["is_coinbase"] else (next(iter(families)) if len(families) == 1 else "mixed")
+                family = spending_profile(families, tx["is_coinbase"])
                 value = sum(int(output["value_atoms"]) for output in outputs)
                 fee = 0 if tx["is_coinbase"] else input_value - value
                 if fee < 0:

@@ -36,7 +36,7 @@ def main():
                     count=25 if scenario=='split' else 1
                     data=dict(txid=REWARD,total=reward['output_count'],has_more=scenario=='split',items=[dict(index=i,address_hint=None if scenario=='nonaddress' else ADDRESS,value_atoms=('800001474' if i==0 else '1') if scenario=='split' else reward.get('value_atoms','800001500')) for i in range(count)])
                 else:data=fixture(path)
-                route.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':data})
+                route.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':data})
             page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),handle)
             page.goto(f'http://127.0.0.1:8082/explore/?view=block&id={block["height"]}'+('&page=1' if scenario=='page' else ''),wait_until='domcontentloaded')
             page.locator('.ex-block-detail .ex-details').wait_for(timeout=20000)

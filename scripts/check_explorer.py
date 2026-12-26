@@ -5,8 +5,8 @@ import re
 from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import sync_playwright, expect
 
-GENESIS = '00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786'
-TX, BLOCK, ADDRESS = 'a'*96, 'b'*96, 'T2'+'a'*51
+GENESIS = '000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7'
+TX, BLOCK, ADDRESS = 'a'*96, 'b'*96, 'A2'+'a'*51
 STAMP = 1797600000
 TXDATA = dict(txid=TX, wtxid='c'*96, is_coinbase=False, input_count=2, output_count=2,
               size_bytes=9000, vsize_bytes=1500, fee_atoms='1500', value_atoms='1234567890123456',
@@ -23,7 +23,7 @@ ANALYTICS = dict(height=120, profiles=dict(lattice=8, hash=9, mixed=2),
                  recent_blocks=[dict(height=i, timestamp=STAMP+i*35, vsize=i*10) for i in range(110,121)])
 SERIES = dict(start=STAMP-7*86400,end=STAMP+3600,index_height=120,step_seconds=3600,points=[dict(timestamp=STAMP-86400*i,end=STAMP-86400*i+3600,transactions=10-i,payments=2,blocks=3,fee_atoms='1500',output_atoms='1000000000',reward_atoms='2400000000',size_bytes=9000,vsize_bytes=1500,active_addresses=4,difficulty=1,hashrate_hps=2000000,block_seconds=35) for i in range(6,-1,-1)])
 DASHBOARD = dict(activity=SERIES,recent=dict(items=[TXDATA]),status=dict(height=120, tip_hash=BLOCK, chain_synced=True, safe_to_serve=True,
-                             network_name='testnet', node_version='1.0.0', sync_best_height=120,
+                             network_name='mainnet', node_version='1.0.0', sync_best_height=120,
                              pruning=dict(healthy=True), index=dict(height=120,ready=True)),
                  stats=dict(total_transactions=300, estimated_hashrate='2.5 MH/s', difficulty_display='0.1',
                             circulating_supply_atoms='96000000000', average_block_time_seconds=35,
@@ -72,12 +72,27 @@ def main():
             data=fixture(path)
             if path=='/address-check':
                 value=parse_qs(urlsplit(route.request.url).query).get('input',[''])[0]
-                if value.startswith('A2'):
+                if value.startswith('T2'):
                     route.fulfill(status=400,json=dict(success=False,error='wrong_network'));return
                 if re.fullmatch(r'[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}',value):data=dict(data,address=value)
-            route.fulfill(json=dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data=data))
+            route.fulfill(json=dict(success=True,network_id='atho-mainnet',genesis_hash=GENESIS,data=data))
         api_pattern = re.compile(r'(?:https://74-208-219-116\.sslip\.io|http://127\.0\.0\.1:8090)/api/v1/')
         page.route(api_pattern,handle)
+        saved_profiles = ANALYTICS['profiles']
+        for width in (320, 1440):
+            page.set_viewport_size(dict(width=width, height=900))
+            for profiles, label in (({}, 'Awaiting the first signed payment'),
+                                    ({'unknown': 1}, 'Some payment profiles are unclassified')):
+                ANALYTICS['profiles'] = profiles
+                page.goto('http://127.0.0.1:8082/explore/')
+                page.get_by_text(label, exact=True).wait_for()
+                assert not page.locator('.ex-overview-flow .ex-segment').count()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            ANALYTICS['error'] = 'index_retry'
+            page.reload()
+            page.get_by_text('Profile data is catching up', exact=True).wait_for()
+            ANALYTICS.pop('error')
+        ANALYTICS['profiles'] = saved_profiles
         views=['overview','blocks','mempool','holders','stats','mining','network','api','block','tx','address','transactions']
         for width in [320,390,768,1440]:
             page.set_viewport_size(dict(width=width,height=900))
@@ -133,7 +148,7 @@ def main():
         for width in (320,390,1440):
             page.set_viewport_size(dict(width=width,height=900))
             field=page.locator('#search-input')
-            for value in (ADDRESS,'T2'+'b'*51):
+            for value in (ADDRESS,'A2'+'b'*51):
                 field.fill(value)
                 page.get_by_text('AB-1234-5678-9012',exact=True).wait_for()
                 assert page.locator('#search-address-check').is_visible()
@@ -143,7 +158,7 @@ def main():
                 assert page.locator('#search-address-check').is_hidden()
             assert not page.locator('#search-hint').count()
             assert field.evaluate('(e)=>{const c=document.createElement("canvas").getContext("2d");c.font=getComputedStyle(e).font;return c.measureText(e.placeholder).width<=e.clientWidth;}'),'Search placeholder must fit'
-            field.fill('A2'+'a'*51)
+            field.fill('T2'+'a'*51)
             page.get_by_text('This address belongs to a different network.',exact=True).wait_for()
             assert not page.locator('#search-address-check strong').count()
             field.fill(ADDRESS);field.fill('120')
@@ -340,10 +355,10 @@ def main():
         page.locator('.ex-map-tile').first.wait_for()
         assert set(page.locator('.ex-map-tile').first.evaluate('(el)=>getComputedStyle(el).transitionDuration').split(', '))=={'0s'}
         page.emulate_media(reduced_motion='no-preference')
-        page.locator('#network-select').select_option('mainnet')
-        page.get_by_text('Mainnet explorer is not connected',exact=True).wait_for()
-        assert not page.locator('.ex-metric').count(), 'Testnet values must not appear on mainnet'
         page.locator('#network-select').select_option('testnet')
+        page.get_by_text('Public testnet is currently offline',exact=True).wait_for()
+        assert not page.locator('.ex-metric').count(), 'Mainnet values must not appear on offline testnet'
+        page.locator('#network-select').select_option('mainnet')
         page.locator('.ex-block-tile').first.wait_for()
         page.locator('#search-input').fill('120');page.locator('#explorer-search').evaluate('(e)=>e.requestSubmit()')
         page.wait_for_url(re.compile(r'view=block'))
@@ -353,7 +368,7 @@ def main():
         page.goto('http://127.0.0.1:8082/explore/?view=tx&id=bad')
         page.locator('.ex-error').wait_for()
         page.unroute(api_pattern,handle)
-        page.route(api_pattern,lambda route:route.fulfill(json=dict(success=True,genesis_hash='f'*96,network_id='atho-testnet',data=DASHBOARD)))
+        page.route(api_pattern,lambda route:route.fulfill(json=dict(success=True,genesis_hash='f'*96,network_id='atho-mainnet',data=DASHBOARD)))
         page.goto('http://127.0.0.1:8082/explore/')
         page.locator('.ex-error').wait_for()
         assert 'identity does not match' in page.locator('.ex-error').inner_text()

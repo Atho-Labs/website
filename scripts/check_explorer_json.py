@@ -19,7 +19,7 @@ def main():
             page.route('https://fonts.gstatic.com/**',lambda r:r.abort())
             def handle(route):
                 path=urlsplit(route.request.url).path.removeprefix('/api/v1')
-                route.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':fixture(path)})
+                route.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':fixture(path)})
             page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),handle)
             page.goto(f'http://127.0.0.1:8082/explore/?view=tx&id={TX}')
             button=page.get_by_role('button',name='View JSON',exact=True)
@@ -41,7 +41,7 @@ def main():
             dialog.wait_for(state='detached')
             assert not dialog.count() and button.is_enabled()
             # A large valid response must not create an enormous wrapped DOM node.
-            page.route('**/api/v1/json-large',lambda r:r.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':{'payload':'x'*400000,'unsafe':'<script>alert(1)</script>'}}))
+            page.route('**/api/v1/json-large',lambda r:r.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':{'payload':'x'*400000,'unsafe':'<script>alert(1)</script>'}}))
             button.evaluate("b=>b.dataset.json='/json-large'")
             button.click()
             dialog.locator('[data-json-status]').filter(has_text='Large snapshot').wait_for()
@@ -66,7 +66,7 @@ def main():
             assert button.is_enabled() and not errors,errors
             # Closing during fetch must not reopen the dialog on late completion.
             page.evaluate("""()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0]).includes('json-slow'))await new Promise(r=>setTimeout(r,400));return original(...args)}}""")
-            page.route('**/api/v1/json-slow',lambda r:r.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':{'ok':True}}))
+            page.route('**/api/v1/json-slow',lambda r:r.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':{'ok':True}}))
             button.evaluate("b=>b.dataset.json='/json-slow'")
             button.click()
             dialog.get_by_role('button',name='Close JSON viewer').click()

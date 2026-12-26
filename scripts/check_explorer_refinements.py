@@ -18,7 +18,7 @@ def main():
             path=urlsplit(route.request.url).path.removeprefix('/api/v1')
             if path=='/explorer/dashboard' and failures:
                 failures.pop();route.fulfill(status=503,json={'success':False,'error':'node_busy'});return
-            route.fulfill(json={'success':True,'network_id':'atho-testnet','genesis_hash':GENESIS,'data':fixture(path)})
+            route.fulfill(json={'success':True,'network_id':'atho-mainnet','genesis_hash':GENESIS,'data':fixture(path)})
         page.route(re.compile(r'http://127\.0\.0\.1:8090/api/v1/'),handle)
         for width in (320,390,1440):
             page.set_viewport_size({'width':width,'height':900})
