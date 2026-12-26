@@ -26,6 +26,7 @@ def main():
                 before=nav.first.bounding_box()
                 page.evaluate("location.hash='about'")
                 page.locator('.site-nav>a[href="#about"][aria-current=page]').wait_for()
+                page.wait_for_function('document.querySelector("#about").getBoundingClientRect().top>=document.querySelector(".site-header").getBoundingClientRect().bottom')
                 after=nav.first.bounding_box()
                 assert abs(before['width']-after['width'])<1
                 assert after['height']==44
