@@ -1,4 +1,4 @@
-# Atho testnet explorer services
+# Atho mainnet services
 
 The public website explorer is `https://atho.io/explore/`. Its read-only HTTPS
 API is `https://74-208-219-116.sslip.io/api/v1`, served by Caddy on the IONOS VPS.
@@ -6,25 +6,46 @@ The temporary hostname points at the explorer node; change `assets/js/explorer-c
 and the Caddy hostname when a dedicated domain is ready. The website never
 selects mainnet by date. Network ID and genesis are checked on both sides.
 
-## Deployment layout
+## Mainnet staging and deployment layout
 
-- Source node revision: `a2622ae438546e831172e5afa638718f43b9289f`.
-- Node binaries: `/opt/atho-explorer/bin/athod` and `atho-cli`.
-- Fresh archive data: `/var/lib/atho-explorer-node`.
-- Node service: `atho-explorer-node.service`, non-root `atho` user.
+- Build the current core source and verify the staged file checksums before installation.
+- Node binaries: `/opt/atho-mainnet/bin/athod`, `atho-cli`, `atho-mine` and `atho-address`.
+- Fresh archive data: `/var/lib/atho-mainnet`; old testnet directories are not reused.
+- Node service: `atho-mainnet-node.service`, non-root `atho` user.
 - Gateway: `/opt/atho-explorer/server/explorer_gateway.py`, Python 3.11+ stdlib.
-- Derived SQLite/WAL index: `/var/lib/atho-explorer/index.sqlite`, separate
+- Derived SQLite/WAL index: `/var/lib/atho-explorer/index-mainnet.sqlite`, separate
   non-login `atho-explorer` user, gateway service with a 384 MiB memory limit.
-- Caddy terminates HTTPS on ports 80/443. Public testnet P2P is port 9100.
-- Raw RPC 9110, node HTTP 8080 and gateway 8090 bind **only to loopback**.
-  Node wallet, mining and administrative APIs are disabled. RPC uses the
+- Caddy terminates HTTPS on ports 80/443. Mainnet P2P is TCP port 56000.
+- Raw RPC 9010, node HTTP 8080 and gateways 8090/8091 bind **only to loopback**.
+  Signed-transaction relay is enabled; mining and administrative APIs are disabled.
+  No server wallet or private payout keys are installed. RPC uses the
   node's owner-only cookie; no operator password is embedded in this repo.
 
 Install the included service templates after installing the binaries and
 creating their service users/data directories. Caddy is the only public HTTPS
 entry point; never publish the underlying node or gateway ports directly. Use
-`systemctl status atho-explorer-node atho-explorer-gateway caddy` for status.
+`systemctl status atho-mainnet-node atho-explorer-gateway atho-web-wallet-gateway caddy` for status.
 Never copy an incompatible old chain into the fresh directory.
+
+The repeatable operator installer is `install_mainnet.py`. It checks a staged
+SHA-256 manifest, backs up previous service configuration, stops inventoried
+testnet services, installs separate mainnet data/index paths, and verifies the
+pinned genesis and block-zero status. It never deletes chain data or starts a
+miner. Credentials, payout lists and the staging archive stay outside Git.
+
+`atho-mainnet-miner.service` is disabled and additionally requires an explicit
+root-created `/etc/atho-mainnet/MINING_APPROVED` marker. Do not create that marker
+until the operator authorizes activation. The three miner hosts hold the
+validated public payout list at `/etc/atho-mainnet/reward-addresses.txt`; no
+private keys are needed. The native miner advances its address after an accepted
+block and wraps after the final address. A process restart currently starts at
+the first address again, which can reuse a receive address but does not lose
+funds. CPU budgets reserve one core for validation and networking.
+
+Public testnet is offline. Private testnets require explicitly configured peers
+from [Atho-Core](https://github.com/Atho-Labs/Atho-Core). Browser wallets default
+to mainnet while retaining separately scoped local testnet wallets. The browser
+engine, gateways and explorer all pin the current mainnet genesis hash.
 
 ## Data and operational boundaries
 
@@ -56,13 +77,16 @@ remains bounded; no unbounded history is loaded into the browser.
 Detail pages load a lightweight tip instead of requiring dashboard analytics.
 The browser caps streamed response bytes before JSON parsing and bounds its
 cached payloads to 8 MiB as well as 150 entries.
-Transient browser requests get at most one jittered retry; not-found, wrong
+Transient browser requests use bounded failover between fixed HTTPS gateways; not-found, wrong
 network, oversized and rate-limit responses are not blindly retried. Failed
 refreshes preserve the last successful view with an explicit stale-data notice;
 missing/noncanonical records are not kept as current data. Hash search falls
 back from transaction to block only on a genuine not-found response.
-This is failure recovery, not independent-host redundancy: a second validating
-archive node and gateway on another host are needed for host-level failover.
+Each configured host runs its own validating node and gateway. Fixed HTTPS
+origins are listed in `assets/js/mainnet-network.mjs`; normal reads prefer the
+last healthy endpoint. All responses must match the network and pinned genesis.
+This is availability failover, not independent quorum verification. Uncertain
+transaction broadcasts are never automatically replayed across endpoints.
 
 The dashboard samples up to 500 newest pending transactions. Extra pages are
 combined only while their node mempool fingerprints match; a changing pool
@@ -73,9 +97,8 @@ The separate capacity meter always shows actual block-budget usage. Block
 scale restores capacity-relative tile areas with unused vbyte capacity dark. It is
 not a proposed miner template or a promise of next-block inclusion: raw bytes,
 signature work and miner policy can constrain a block independently. Fee-rate
-statistics describe only shown transactions. Mainnet selection displays an
-unconfigured state until a separate backend and identity are explicitly added;
-it never relabels testnet values.
+statistics describe only shown transactions. Mainnet is the default; selecting
+testnet shows an offline notice and repository link, never relabeled mainnet data.
 
 The explorer has its own compact header/footer. Its share image is generated
 from the tracked SVG and existing brand mark with
@@ -202,9 +225,14 @@ python3 scripts/check_explorer_chart_gestures.py
 python3 scripts/check_explorer_block_rewards.py
 python3 scripts/check_live_explorer.py
 python3 scripts/check_public_site.py --base http://127.0.0.1:8082
-bash scripts/build_ionos_bundle.sh
+python3 scripts/check_mainnet_transport.py
+python3 scripts/build_cloudflare.py
 ```
 
 Browser checks require Python Playwright and installed Google Chrome. Explorer
-fixtures are synthetic, never production data. The static IONOS bundle excludes
-this entire `server/` directory; backend services deploy separately to the VPS.
+fixtures are synthetic, never production data. The Cloudflare Pages bundle
+excludes this entire `server/` directory; backend services deploy separately to
+the VPSs. Monitor storage growth: the small VPS disks are not a long-term
+capacity guarantee for archive nodes. Both AWS bootstrap instances use attached
+static IPv4 addresses. Keep those allocations attached: releasing a static IP
+requires updating the bootstrap list, HTTPS origins and deployed configuration.

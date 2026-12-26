@@ -27,7 +27,7 @@ from server.wallet_upstreams import UpstreamPool, TESTNET_BOOTSTRAPS, validate_e
 HASH = r"[0-9a-f]{96}"
 GENESIS = {
     "testnet": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
-    "mainnet": "00002523669609d6d5790a65f4477babe5210839b553f7366f9d7ca0554baadb1b547bdf0a94f57b2a228a889064e31f",
+    "mainnet": "000003c6a2b7d602fccc2e5ba81989b9de6d7c53034e1312b8253873e697f46db6adeb2b4edef767192d4c7b436cb68b",
 }
 CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 READ = re.compile(rf"/(?:network|status|capabilities|tip|headers|tx/{HASH}/(?:proof|status)|outpoint/{HASH}/[0-9]{{1,10}})")
@@ -193,7 +193,7 @@ class Handler(CleanURLHandler):
         selected, route = match.groups()
         upstreams = self.server.upstreams.get(selected)
         if not upstreams:
-            return self.error(503, "network_not_configured")
+            return self.error(503, "testnet_offline" if selected == "testnet" else "network_not_configured")
         if write and route not in POST or not write and not READ.fullmatch(route):
             return self.error(405, "method_not_allowed")
         query = parse_qs(parts.query, keep_blank_values=True)
@@ -303,8 +303,8 @@ class Handler(CleanURLHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8083)
-    parser.add_argument("--testnet", action="append", help="Fixed bootstrap or loopback origin; repeat for failover. Defaults to mobile testnet bootstraps.")
-    parser.add_argument("--mainnet", default=None)
+    parser.add_argument("--testnet", action="append", help="Explicit local private-testnet node. Public testnet is offline.")
+    parser.add_argument("--mainnet", default="http://127.0.0.1:8080")
     args = parser.parse_args()
     args.testnet = args.testnet or list(TESTNET_BOOTSTRAPS)
     try:

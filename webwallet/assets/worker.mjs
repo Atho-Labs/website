@@ -56,7 +56,13 @@ async function cacheProof(key,proof){
   await new Promise((resolve,reject)=>{const tx=handle.transaction('proofs','readwrite'),store=tx.objectStore('proofs');store.put({proof,size,used:Date.now()},key);const request=store.openCursor();let bytes=0;const entries=[];request.onsuccess=()=>{const c=request.result;if(c){if(!Number.isSafeInteger(c.value.size)||c.value.size<0||c.value.size>2*1024*1024)c.delete();else{bytes+=c.value.size;entries.push({key:c.key,size:c.value.size,used:c.value.used||0});}c.continue();}else{entries.sort((a,b)=>a.used-b.used);while(bytes>8*1024*1024||entries.length>128){const old=entries.shift();bytes-=old.size;store.delete(old.key);}}};tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(new Error('Could not update the public proof cache.'));});
 }
 
-async function api(path,body){try{return await transport(path,body);}catch(error){const message=friendly(error.code);fail(typeof message==='string'?message:'The network request failed safely. Saved payments are retained.',error.code);}}
+async function api(path,body){
+  try{return await transport(path,body);}catch(error){
+    if(error.code==='testnet_offline')fail('Public testnet is currently offline. Run a private testnet with Atho-Core.','testnet_offline');
+    if(error.code==='stale_network_data')fail('The available endpoints report delayed blocks. Sending is paused until fresh verified data is available.','stale_network_data');
+    const message=friendly(error.code);fail(typeof message==='string'?message:'The network request failed safely. Saved payments are retained.',error.code);
+  }
+}
 function friendly(code) {return ({gateway_not_configured:'This preview server has no wallet gateway. Restart runweb.py, or open the wallet preview on port 8083.',invalid_response:'The wallet gateway returned invalid data. Your keys and saved balance are unchanged.',network_not_configured:'This network is not connected yet. You can manage a local wallet, but sending is unavailable.',wallet_api_disabled:'Transaction relay is disabled on this endpoint.',node_not_synced:'The endpoint is still synchronizing. Please wait.',stale_wallet_snapshot:'The network changed during the scan. Retrying a fresh snapshot.',rate_limited:'The endpoint is busy. Please wait a moment.',network_unavailable:'The network endpoint is unavailable.',not_found:'The requested transaction was not found.'})[code]||'The wallet connection was interrupted. Reconnecting safely; saved payments are retained.';}
 
 async function identity() {
@@ -157,7 +163,9 @@ async function sync(recoveryLimit) {
   progress('Connecting',0,1);
   const {status,capabilities}=await identity();
   const tip=await syncHeaders();
-  const stale=tip.timestamp+600<Date.now()/1000;
+  // The zero-issuance genesis can wait for activation without being an outage.
+  // Ordinary chain tips retain the existing freshness gate for sending.
+  const stale=tip.height>0&&tip.timestamp+600<Date.now()/1000;
   let ranges=pub.scanTo.map((row,p)=>row.map((n,k)=>Math.max(n,pub.next[p][k])));
   if(recoveryLimit){if(![100,200,500,1000,5000].includes(recoveryLimit))fail('Choose a supported recovery range.');ranges=[[recoveryLimit,recoveryLimit],[recoveryLimit,recoveryLimit]];}
   ranges=ranges.map(r=>r.map(n=>Math.min(5000,n)));

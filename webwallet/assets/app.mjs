@@ -9,8 +9,8 @@ let worker,sequence=0,generation=0,requests=new Map(),busy=false,quietTask=false
 let syncDone,queuedAction=false;
 let storageStatus={protected:false,supported:true};
 async function checkStorageProtection(request=false){storageStatus=await storageProtection(request);if(state.wallet&&state.page==='settings')renderSettings();return storageStatus;}
-const state={network:'testnet',vaults:[],wallet:null,snapshot:null,error:'',page:'home',welcome:'create',creation:null,send:{amount:'',address:'',inclusive:false,review:null},receiveProfile:0,receiveAddress:null};
-try{state.network=localStorage.getItem('atho-web-network')==='mainnet'?'mainnet':'testnet';}catch{}
+const state={network:'mainnet',vaults:[],wallet:null,snapshot:null,error:'',page:'home',welcome:'create',creation:null,send:{amount:'',address:'',inclusive:false,review:null},receiveProfile:0,receiveAddress:null};
+// Default to mainnet without migrating or removing saved testnet vaults.
 let lockSeconds=300;try{const saved=Number(localStorage.getItem('atho-web-lock-seconds'));if([60,300,900].includes(saved))lockSeconds=saved;}catch{}
 let setupActive=false,setupInput;
 function clearSetup(){if(setupInput)for(const key of ['phrase','passphrase','password','send_password'])setupInput[key]='';setupInput=null;setupActive=false;}
@@ -53,7 +53,9 @@ async function startWorker(){
   worker.onmessage=({data})=>{if(data.progress){if(syncTask){syncProgress=data.progress;const detail=app.querySelector('[data-sync-detail]');if(detail&&!state.snapshot)detail.textContent=`${data.progress.stage}${data.progress.total>1?` · ${Math.min(data.progress.done,data.progress.total).toLocaleString()} / ${data.progress.total.toLocaleString()}`:''}`;}if(!quietTask)showProgress(data.progress.stage,data.progress.done,data.progress.total);return;}const request=requests.get(data.id);if(!request)return;requests.delete(data.id);if(data.error){const e=new Error(data.error.message);e.code=data.error.code;request.reject(e);if(state.wallet&&['wallet_storage_lost','wallet_storage_unavailable'].includes(e.code))setTimeout(()=>lock(e.message),0);}else request.resolve(data.result);};
   worker.onerror=()=>{for(const request of requests.values())request.reject(new Error('The local wallet engine stopped. Lock and reopen the wallet.'));requests.clear();};
   const result=await call('init',{network:state.network});state.vaults=result.vaults;$('network').value=state.network;
-  $('explorer-link').href=`/explore/?network=${state.network}`;$('network-banner').textContent=state.network==='testnet'?'Testnet · Test coins have no monetary value.':'Mainnet · Verify the network and recipient before every payment.';
+  $('explorer-link').href=`/explore/?network=${state.network}`;
+  $('network-banner').replaceChildren(state.network==='testnet'?'Public testnet is currently offline. ':'Mainnet · Verify the network and recipient before every payment.');
+  if(state.network==='testnet')$('network-banner').append(el('a',{href:'https://github.com/Atho-Labs/Atho-Core',target:'_blank',rel:'noopener noreferrer'},'Run a private testnet with Atho-Core'));
   $('network-banner').classList.toggle('mainnet',state.network==='mainnet');recordEvent('engine_ready');return result;
 }
 function closeModal(){if(modal.open)modal.close();modalCleanup?.();modalCleanup=null;modalBody.replaceChildren();}
@@ -68,7 +70,7 @@ function security(){openModal('Security & privacy',el('div',{class:'security-cop
   el('p',{},el('strong',{},'Your recovery phrase and private keys stay in this browser. '),'Signing runs in a dedicated worker. Saved wallet data is encrypted with Argon2id (64 MiB, 3 passes) and AES-256-GCM. Use a long, unique password; 8 characters is the minimum, not a strength guarantee.'),
   el('p',{},el('strong',{},'A website is not a hardware wallet. '),'Malicious extensions, device malware or a compromised Atho website can steal secrets while you use the wallet. Same-origin pages share a security boundary. Use a verified native or offline wallet for substantial holdings.'),
   el('p',{},el('strong',{},'What is verified: '),'The wallet checks headers from the pinned genesis, proof of work, target changes, parent links and transaction/witness inclusion proofs. A proof does not prove that an output is still unspent. Current unspent state and history completeness depend on the indexed service. Failover improves availability, not independent quorum verification.'),
-  el('p',{},el('strong',{},'Testnet connections: '),'The hosted wallet uses a fixed HTTPS gateway connected to its local validating full node. The local preview can use fixed bootstrap endpoints, including an HTTP bootstrap leg without address-query confidentiality. No passwords or recovery words are sent. HTTPS certificate checks are never disabled.'),
+  el('p',{},el('strong',{},'Mainnet connections: '),'The hosted wallet uses fixed HTTPS gateways backed by validating mainnet nodes. Safe reads can fail over, but uncertain broadcasts are never automatically replayed. No passwords or recovery words are sent. HTTPS certificate checks are never disabled.'),
   el('p',{},RECOVERY_COPY),
   el('p',{},el('strong',{},'Local signing is not air-gapped. '),'Keys are generated and transactions are signed locally, but this is an online website. Browser isolation and encryption cannot protect an unlocked wallet from device malware, malicious extensions or compromised website code. For substantial holdings, use a separately verified native or offline signing workflow.'),
   el('p',{},'The endpoint sees queried public addresses and signed transactions. There are no analytics or third-party scripts in this wallet. Browser memory cannot be guaranteed securely erased.')));}

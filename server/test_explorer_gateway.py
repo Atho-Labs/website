@@ -255,7 +255,7 @@ class RouteTests(unittest.TestCase):
     def test_identical_upstream_reads_coalesce_and_release(self):
         node=Node('http://127.0.0.1:8080')
         calls=[]
-        payload=json.dumps(dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data={'height':1})).encode()
+        payload=json.dumps(dict(success=True,network_id='atho-mainnet',genesis_hash=GENESIS,data={'height':1})).encode()
         def load(*args,**kwargs):
             calls.append(1);time.sleep(.05);return io.BytesIO(payload)
         with patch('explorer_gateway.urlopen',side_effect=load):
@@ -267,7 +267,7 @@ class RouteTests(unittest.TestCase):
 
     def test_upstream_cache_has_byte_budget(self):
         node=Node('http://127.0.0.1:8080')
-        payload=json.dumps(dict(success=True,network_id='atho-testnet',genesis_hash=GENESIS,data={'text':'x'*400})).encode()
+        payload=json.dumps(dict(success=True,network_id='atho-mainnet',genesis_hash=GENESIS,data={'text':'x'*400})).encode()
         with patch('explorer_gateway.MAX_CACHE_BYTES',len(payload)*2),patch('explorer_gateway.urlopen',side_effect=lambda *a,**k:io.BytesIO(payload)):
             for i in range(12):node.get('/block/height/'+str(i)+'/summary')
         self.assertEqual(len(node.cache),2)
@@ -296,7 +296,7 @@ class RouteTests(unittest.TestCase):
         self.assertFalse(node.inflight)
 
     def test_upstream_network_identity_checked(self):
-        for network, genesis in [('atho-mainnet',GENESIS), ('atho-testnet','f'*96)]:
+        for network, genesis in [('atho-testnet',GENESIS), ('atho-mainnet','f'*96)]:
             payload = json.dumps(dict(success=True,network_id=network,genesis_hash=genesis,data={})).encode()
             with patch('explorer_gateway.urlopen', return_value=io.BytesIO(payload)):
                 with self.assertRaises(APIError) as caught:

@@ -1,10 +1,11 @@
-import { explorerConfig as config } from "./explorer-config.mjs?v=20261219";
+import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch-1";
+import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
 const short = (value, size = 12) => typeof value === "string" && value.length > size * 2 ? `${value.slice(0,size)}…${value.slice(-8)}` : value ?? "—";
-const route = (view, id, extra = {}) => `?${new URLSearchParams({view, ...(config.network!=="testnet"?{network:config.network}:{}), ...(id !== undefined ? {id} : {}), ...extra})}`;
+const route = (view, id, extra = {}) => `?${new URLSearchParams({view, network:config.network, ...(id !== undefined ? {id} : {}), ...extra})}`;
 const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier ex-id-${escape(view)}"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
 const identifier = (kind,value) => `<span class="ex-hash ex-identifier ex-id-${escape(kind)}">${escape(value)}</span>${copy(value)}`;
 const bytes = value => value == null ? "—" : Number(value) >= 1e6 ? `${number(Number(value)/1e6)} MB` : Number(value) >= 1000 ? `${number(Number(value)/1000)} kB` : `${number(value)} B`;
@@ -29,19 +30,21 @@ const metrics = values => `<div class="ex-metrics">${values.map(value=>metric(..
 const details = rows => `<dl class="ex-details">${rows.map(([label,value,wide])=>`<div${wide ? ' class="wide"':""}><dt>${escape(label)}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
 const pager = (view, page, more, id) => `<div class="ex-pagination"><a ${page < 1 ? 'class="is-disabled" aria-disabled="true"' : ""} href="${escape(route(view,id,{...(view==='blocks'?{days:selectedDays()}:{}),page:Math.max(0,page-1)}))}">Previous</a><span>Page ${page+1}</span><a ${more ? "" : 'class="is-disabled" aria-disabled="true"'} href="${escape(route(view,id,{...(view==='blocks'?{days:selectedDays()}:{}),page:page+1}))}">Next</a></div>`;
 const cache = new Map();
-let generation = 0, current = null, dashboard = null, toastTimer, loading = false,lastSuccessAt=0;
+let generation = 0, current = null, dashboard = null, toastTimer, loading = false,lastSuccessAt=0,preferredAPI=0;
 
 export async function api(path, ttl = 3000) {
-  if(!config.available) throw new Error("No mainnet explorer backend is configured.");
+  if(!config.available) throw new Error("Public testnet is currently offline.");
   if (!path.startsWith("/") || path.includes("://")) throw new Error("Invalid explorer request.");
   const cached = cache.get(path);
   if (cached && Date.now() - cached.at < ttl) return cached.promise;
   const promise = (async () => {
-    for(let attempt=0;attempt<2;attempt++){
+    const bases=config.apiBases||[config.apiBase],start=preferredAPI;
+    for(let attempt=0;attempt<Math.max(2,bases.length);attempt++){
+    const endpoint=(start+attempt)%bases.length;
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(), 10000);
     try {
-      const response = await fetch(`${config.apiBase}/api/v1${path}`, {signal:controller.signal, credentials:"omit", headers:{Accept:"application/json"}});
+      const response = await fetch(`${bases[endpoint]}/api/v1${path}`, {signal:controller.signal, credentials:"omit", redirect:'error',referrerPolicy:'no-referrer',headers:{Accept:"application/json"}});
       const reader=response.body.getReader(),decoder=new TextDecoder(),chunks=[];
       let received=0;
       for(;;){
@@ -55,15 +58,16 @@ export async function api(path, ttl = 3000) {
       try{payload=JSON.parse(text);}catch{throw Object.assign(new Error('The explorer returned an invalid response. Please try again.'),{retryable:response.status>=500});}
       if (!response.ok || !payload.success) {
         const code = payload.error?.code || payload.error;
-        throw Object.assign(new Error(({not_found:"No matching record was found on testnet.",wrong_network:"This address belongs to a different network.",invalid_address_or_uri:"This address is not valid.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",response_too_large:"This response exceeds the explorer limit. Use a smaller page.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The network data service is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "Network data is temporarily unavailable. Please try again."),{code,retryable:[502,503,504].includes(response.status)&&code!=='incompatible_node_network'});
+        throw Object.assign(new Error(({not_found:"No matching record was found on this network.",wrong_network:"This address belongs to a different network.",invalid_address_or_uri:"This address is not valid.",transaction_not_canonical:"This transaction is no longer in the active chain.",history_unavailable:"This historical data is not available from the node.",response_too_large:"This response exceeds the explorer limit. Use a smaller page.",rate_limited:"Too many requests. Please try again in a moment.",node_busy:"The network data service is busy. Please try again shortly.",incompatible_node_network:"The node is running a different network. Data has not been displayed."})[code] || "Network data is temporarily unavailable. Please try again."),{code,retryable:[502,503,504].includes(response.status)&&code!=='incompatible_node_network'});
       }
-      if (payload.network_id !== config.networkId || payload.genesis_hash !== config.genesisHash) throw new Error("The node identity does not match Atho testnet. Data has not been displayed.");
+      if (payload.network_id !== config.networkId || payload.genesis_hash !== config.genesisHash) throw new Error("The node identity does not match Atho mainnet. Data has not been displayed.");
+      preferredAPI=endpoint;
       const entry=cache.get(path);
       if(entry?.promise===promise)entry.bytes=received;
       while([...cache.values()].reduce((sum,item)=>sum+(item.bytes||0),0)>8*1024*1024)cache.delete(cache.keys().next().value);
       return payload.data;
     } catch(error){
-      if(attempt===0&&(error.retryable||error.name==='AbortError'||error.name==='TypeError')){await new Promise(resolve=>setTimeout(resolve,250+Math.random()*250));continue;}
+      if(attempt<Math.max(2,bases.length)-1&&(error.retryable||error.name==='AbortError'||error.name==='TypeError')){await new Promise(resolve=>setTimeout(resolve,250+Math.random()*250));continue;}
       if(error.name==='AbortError')throw Object.assign(new Error('The lookup took too long. Please try again.'),{code:'lookup_timeout'});
       throw error;
     } finally { clearTimeout(timer); }
@@ -181,7 +185,8 @@ async function renderBlock(id,page,data) {
   const [block,txs] = await Promise.all([api(base+"/summary"),api(base+`/transactions?limit=25&offset=${page*25}`)]);
   const reward=await blockRewardRows(block,txs,page,base);
   const h = block.header || {}, confirmations = Math.max(0,data.status.height-block.height+1);
-  return `<div class="ex-block-detail"><div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
+  const genesis=block.height===0&&block.hash===config.genesisHash?`<section class="ex-genesis"><span class="ex-genesis-label">ATHO MAINNET · BLOCK ZERO</span><h2>Where the network begins.</h2><p>The genesis inscription is committed to this block’s transaction roots and proof-of-work hash. Zero reward. No premine.</p><blockquote>${escape(MAINNET_GENESIS_QUOTE)}</blockquote></section>`:'';
+  return `<div class="ex-block-detail">${genesis}<div class="ex-detail-title"><h2>Block #${number(block.height)}</h2>${badge(confirmations ? "confirmed":"pending")}</div>`+
     panel("Block details",details([["Block hash",identifier('block',block.hash),true],["Confirmations",number(confirmations)], ["Time on your device",time(block.timestamp)],
       ...reward,
       ["Raw size",bytes(block.size_bytes)],["Virtual size",bytes(block.vsize_bytes)],["Weight",`${number(block.weight_bytes)} WU`],["Version",escape(h.version)],
@@ -281,6 +286,7 @@ function locationState() {
 }
 
 async function refresh(force=false) {
+  if(document.querySelector('.ex-json-dialog[open]'))return;
   if(document.hidden&&!force) return;
   if(document.querySelector('.ex-chart-dialog[open]')&&!force) return;
   if(document.querySelector('[data-chart-active]')&&!force) return;
@@ -294,11 +300,11 @@ async function refresh(force=false) {
   document.querySelectorAll("#explorer-nav a").forEach(a=>a.getAttribute("data-view")===state.view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   try {
     if(!config.available) {
-      container.innerHTML=panel("Mainnet",empty("Mainnet explorer is not connected", "A separate mainnet backend must be configured before mainnet data can be shown."));
-      document.querySelector("#connection-status span").textContent="Not configured";
-      document.getElementById("network-notice").textContent="Mainnet selected · No testnet data is displayed on this network.";
-      document.getElementById("last-updated").textContent="Mainnet backend unavailable";
-      document.title="Mainnet | Atho Explorer";
+      container.innerHTML=panel("Testnet offline",empty("Public testnet is currently offline", "The public servers have moved to mainnet. No mainnet data is shown as testnet.")+`<p class="ex-note"><a href="https://github.com/Atho-Labs/Atho-Core">Run your own private testnet with Atho-Core</a>, or switch to Mainnet above.</p>`);
+      document.querySelector("#connection-status span").textContent="Offline";
+      document.getElementById("network-notice").textContent="Public testnet is offline · Private testnets remain available from the repository.";
+      document.getElementById("last-updated").textContent="No public testnet data";
+      document.title="Atho Explorer";
       return;
     }
     if(force) cache.clear();
@@ -311,7 +317,7 @@ async function refresh(force=false) {
     const content=await render(state.view,state.id,state.page,data);
     if(token!==generation) return;
     // A request started before opening a chart must not replace its source control.
-    if(!force&&document.querySelector('.ex-chart-dialog[open]')) return;
+    if(document.querySelector('.ex-json-dialog[open]')||(!force&&document.querySelector('.ex-chart-dialog[open]'))) return;
     const viewKey=`${state.view}:${state.id}:${state.page}`;
     const scrolls=container.dataset.viewKey===viewKey?Array.from(container.querySelectorAll('.ex-scroll,.ex-block-track'),node=>node.scrollLeft):[];
     mountContent(container,content,viewKey);
@@ -319,15 +325,15 @@ async function refresh(force=false) {
     container.querySelectorAll('.ex-scroll,.ex-block-track').forEach((node,index)=>{if(scrolls[index])node.scrollLeft=scrolls[index];});
     const status=data.status, analytics=data.analytics;
     lastSuccessAt=Date.now();showFreshness(false);
-    const live=status.chain_synced&&status.safe_to_serve;
+    const live=status.safe_to_serve&&(status.chain_synced||status.height===0);
     document.getElementById("connection-status").className=`ex-live ${live?"is-live":""}`;
     document.querySelector("#connection-status span").textContent=live?`Connected · #${number(status.height)}`:`Syncing · #${number(status.height)}`;
     const indexBehind=analytics.height<status.height || (analytics.tip_hash && analytics.tip_hash!==status.tip_hash);
-    const oldTip=status.tip_timestamp && Date.now()/1000-status.tip_timestamp>10*(data.stats.target_block_time_seconds||35);
-    document.getElementById("network-notice").textContent=`Testnet · Test coins have no monetary value.${!live?" Node syncing; tip may lag peers.":""}${oldTip?` Latest block: ${age(status.tip_timestamp)}.`:""}${indexBehind?` Indexing ${number(Math.max(0,analytics.height))} / ${number(status.height)} · analytics are partial.`:""}${analytics.error?" Analytics temporarily paused.":""}`;
-    document.getElementById("network-notice").classList.toggle("is-warning",!live||indexBehind);
+    const oldTip=status.height>0&&status.tip_timestamp && Date.now()/1000-status.tip_timestamp>10*(data.stats.target_block_time_seconds||35);
+    document.getElementById("network-notice").textContent=`Mainnet${status.height===0?' · Genesis connected. Awaiting the first mined block':''}.${!live?" Network syncing; tip may lag peers.":""}${oldTip?` Latest block: ${age(status.tip_timestamp)}.`:""}${indexBehind?` Indexing ${number(Math.max(0,analytics.height))} / ${number(status.height)} · analytics are partial.`:""}${analytics.error?" Analytics temporarily paused.":""}`;
+    document.getElementById("network-notice").classList.toggle("is-warning",!live||indexBehind||!!oldTip);
     document.getElementById("last-updated").textContent=`Updated ${new Date().toLocaleTimeString()} · refreshes every ${config.refreshMs/1000}s`;
-    document.title=`${{overview:"Atho Explorer",transactions:"Transactions",blocks:"Blocks",block:`Block ${state.id}`,tx:"Transaction",address:"Address",mempool:"Mempool",holders:"Funded addresses",stats:"Statistics",mining:"Mining",network:"Network"}[state.view]} | Atho Testnet`;
+    document.title=state.view==='overview'?'Atho Explorer':`${{transactions:"Transactions",blocks:"Blocks",block:`Block ${state.id}`,tx:"Transaction",address:"Address",mempool:"Mempool",holders:"Funded addresses",stats:"Statistics",mining:"Mining",network:"Network"}[state.view]} | Atho Explorer`;
   } catch(error) {
     if(token!==generation) return;
     const missing=['not_found','history_unavailable','transaction_not_canonical'].includes(error.code);
@@ -366,7 +372,7 @@ function updateAddressPreview(){
 async function search(event) {
   event.preventDefault();
   const input=document.getElementById("search-input"),value=input.value.trim(),feedback=document.getElementById("search-feedback");
-  feedback.textContent="Searching testnet…";
+  feedback.textContent="Searching mainnet…";
   try {
     if(/^[0-9]{1,12}$/.test(value)) {await api(`/block/height/${value}/summary`);navigate(route("block",value));}
     else if(/^[0-9a-fA-F]{96}$/.test(value)) {
@@ -379,7 +385,7 @@ async function search(event) {
       navigate(route("address",result.address));
     }
     feedback.textContent="";
-  }catch(error){feedback.textContent=error.message||"No matching testnet record found.";}
+  }catch(error){feedback.textContent=error.message||"No matching mainnet record found.";}
 }
 
 function mountContent(container,html,key){
@@ -524,7 +530,39 @@ function setupChartExplorer(root){
   });
   draw();
 }
-function navigate(href) {document.querySelector('.ex-chart-dialog')?.close();const url=new URL(href,location.href);if(config.network!=="testnet")url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"auto"});}
+async function viewJSON(button){
+  if(document.querySelector('.ex-json-dialog[open]'))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='ex-json-dialog';
+  dialog.setAttribute('aria-labelledby','json-view-title');
+  dialog.innerHTML='<div class="ex-dialog-head"><div><h2 id="json-view-title">JSON data</h2><p data-json-status role="status">Loading snapshot…</p></div><button type="button" class="ex-control" data-json-close aria-label="Close JSON viewer">Close</button></div><div class="ex-json-tools"><a class="ex-control" data-json-download hidden>Download JSON</a></div><pre class="ex-code" tabindex="0" aria-label="JSON snapshot"></pre>';
+  const status=dialog.querySelector('[data-json-status]'),pre=dialog.querySelector('pre'),download=dialog.querySelector('[data-json-download]');
+  let downloadURL;
+  button.disabled=true;
+  dialog.querySelector('[data-json-close]').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{
+    if(downloadURL)URL.revokeObjectURL(downloadURL);
+    button.disabled=false;document.body.classList.remove('ex-json-open');dialog.remove();
+    if(button.isConnected)button.focus();
+  },{once:true});
+  document.body.append(dialog);document.body.classList.add('ex-json-open');dialog.showModal();
+  try{
+    const value=await api(button.dataset.json);
+    if(!dialog.open)return;
+    // Bound DOM/layout work; keep complete data available without rendering it all.
+    const compact=JSON.stringify(value),limit=128*1024;
+    const formatted=compact.length<=limit?JSON.stringify(value,null,2):compact;
+    const truncated=formatted.length>limit;
+    pre.textContent=formatted.slice(0,limit)+(truncated?'\n\n… Preview limited. Download JSON for the complete snapshot.':'');
+    status.textContent=truncated?'Large snapshot · limited preview · full JSON available below.':'Snapshot · live updates resume after closing.';
+    downloadURL=URL.createObjectURL(new Blob([compact],{type:'application/json'}));
+    download.href=downloadURL;download.download='atho-explorer-snapshot.json';download.hidden=false;
+  }catch(error){
+    if(dialog.open){status.textContent='Could not load JSON.';pre.textContent=error.message;}
+  }
+}
+
+function navigate(href) {document.querySelector('.ex-json-dialog')?.close();document.querySelector('.ex-chart-dialog')?.close();const url=new URL(href,location.href);url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"auto"});}
 function addChartSummary(root,model){
   if(root.querySelector(':scope>.ex-chart-summary'))return;
   const date=stamp=>new Date(stamp*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -570,12 +608,12 @@ if(typeof document!=="undefined") {
     if(button.hasAttribute("data-expand-chart"))return expandChart(button);
     if(button.hasAttribute("data-retry"))return refresh(true);
     if(button.hasAttribute("data-copy")){try{await navigator.clipboard.writeText(button.dataset.copy);toast("Copied to clipboard");}catch{toast("Copy unavailable; select and copy the text.");}}
-    if(button.hasAttribute("data-json")){button.disabled=true;try{const value=await api(button.dataset.json);const pre=document.createElement("pre");pre.className="ex-code";pre.textContent=JSON.stringify(value,null,2);button.closest(".ex-panel").append(pre);button.remove();}catch(error){toast(error.message);button.disabled=false;}}
+    if(button.hasAttribute("data-json"))return viewJSON(button);
   });
   window.addEventListener("popstate",()=>refresh(true));
   window.addEventListener('offline',()=>showFreshness(true,'Your internet connection is offline.'));
   window.addEventListener('online',()=>refresh(true));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
-  setInterval(()=>{if(config.available&&current?.view!=='api'&&lastSuccessAt&&Date.now()-lastSuccessAt>30000&&!document.hidden&&!document.querySelector('.ex-chart-dialog[open]'))showFreshness(true,'No successful update in the last 30 seconds.');refresh();},config.refreshMs);
+  setInterval(()=>{if(config.available&&current?.view!=='api'&&lastSuccessAt&&Date.now()-lastSuccessAt>30000&&!document.hidden&&!document.querySelector('.ex-chart-dialog[open],.ex-json-dialog[open]'))showFreshness(true,'No successful update in the last 30 seconds.');refresh();},config.refreshMs);
   refresh();
 }

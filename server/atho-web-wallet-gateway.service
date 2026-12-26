@@ -1,6 +1,6 @@
 [Unit]
 Description=Atho Web Wallet narrow API gateway
-After=network-online.target atho-explorer-node.service
+After=network-online.target atho-mainnet-node.service
 [Service]
 User=atho-explorer
 Group=atho-explorer

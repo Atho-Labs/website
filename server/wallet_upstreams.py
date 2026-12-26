@@ -8,12 +8,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-TESTNET_BOOTSTRAPS = (
-    'http://3.148.250.86',  # Same explicit testnet bootstrap as the mobile app.
-    'https://testnet-node1.atho.io',
-    'https://testnet-node2.atho.io',
-    'http://127.0.0.1:8080',
-)
+TESTNET_BOOTSTRAPS = ()  # Public testnet is offline; private peers are explicit.
 
 
 def validate_endpoint(url):
@@ -22,9 +17,7 @@ def validate_endpoint(url):
         raise ValueError('Endpoint must be an origin without credentials or a path')
     if parsed.scheme == 'http' and parsed.hostname == '127.0.0.1' and parsed.port:
         return url.rstrip('/')
-    if url.rstrip('/') not in TESTNET_BOOTSTRAPS[:3]:
-        raise ValueError('Only fixed testnet bootstraps or explicit loopback listeners are allowed')
-    return url.rstrip('/')
+    raise ValueError('Only explicit loopback node listeners are allowed')
 
 
 class UpstreamPool:

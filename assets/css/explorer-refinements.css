@@ -51,3 +51,14 @@
 .ex-scrubbable>.ex-plot{touch-action:pan-y pinch-zoom}
 .ex-chart-stage{touch-action:none}
 @media(prefers-reduced-motion:reduce){.ex-panel,.ex-expand,.ex-timeline-controls button,.ex-copy,.ex-range a{transition:none}}
+.ex-json-open{overflow:hidden}
+.ex-json-dialog{box-sizing:border-box;width:min(980px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid #365b7b;border-radius:12px;background:#0a1520;color:#eef6ff;overflow:hidden}
+.ex-json-dialog::backdrop{background:#020810cc}
+.ex-json-dialog .ex-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px}
+.ex-json-dialog h2{margin:0;font-size:20px}
+.ex-json-dialog p{margin:8px 0 0;color:#abc6df;font-size:13px;line-height:1.5}
+.ex-json-dialog .ex-code{box-sizing:border-box;max-width:100%;height:min(60dvh,600px);max-height:60dvh;white-space:pre;word-break:normal;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;font:13px/1.65 ui-monospace,monospace;padding:16px;-webkit-overflow-scrolling:touch}
+.ex-json-tools{padding:0 20px 14px}
+.ex-json-tools [hidden]{display:none}
+@media(max-width:600px){.ex-json-dialog .ex-dialog-head{padding:14px}.ex-json-dialog .ex-control{min-height:44px;flex-shrink:0}.ex-json-tools{padding:0 14px 12px}}
+.ex-genesis{margin:0 0 24px;padding:clamp(24px,4vw,48px);border:1px solid #245574;border-radius:16px;background:radial-gradient(ellipse at 90% 0,rgba(91,84,173,.17),transparent 65%),linear-gradient(135deg,#081b2a,#080d14);overflow-wrap:anywhere}.ex-genesis-label{font-size:.75rem;letter-spacing:.13em;color:#7ccfff}.ex-genesis h2{margin:14px 0;color:#eaf6ff;font-size:clamp(1.6rem,4vw,2.6rem)}.ex-genesis>p{max-width:70ch;color:#acc4d5;line-height:1.7}.ex-genesis blockquote{margin:26px 0 0;padding:0 0 0 20px;border-left:2px solid #59bafa;white-space:pre-line;font-size:clamp(.95rem,1.6vw,1.1rem);line-height:1.9;color:#d4e5f2}

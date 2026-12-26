@@ -85,7 +85,7 @@ export const docsSections = {
       <section class="docs-section docs-callout" id="current-state">
         <span class="docs-callout-label">Current state</span>
         <h2>Launch V1. Testnet available now.</h2>
-        <p>Atho Launch V1 is experimental software. The public Explorer follows testnet; mainnet is coming soon. Use published releases and their matching documentation when installing or upgrading.</p>
+        <p>Atho Launch V1 is experimental software. The public Explorer and Web Wallet now default to mainnet. Public testnet is offline; run a private testnet with explicitly configured peers from Atho-Core. Use published releases and their matching documentation when installing or upgrading.</p>
         <p>Use <strong>regnet</strong> for disposable local development. Development-network coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="overview-routing">
@@ -97,7 +97,7 @@ export const docsSections = {
         <p>These pages summarize the current repository, but consensus code remains authoritative. Monetary values, network identities, validation rules, and transport behavior should be checked against the matching release before real-value use.</p>
         <ul>
           <li>Current software status: experimental Launch V1 implementation.</li>
-          <li>Current public network status: mainnet is coming soon; the public Explorer currently follows testnet.</li>
+          <li>Current public network status: mainnet is online at genesis, awaiting block production; public testnet is offline.</li>
           <li>Current implemented ledger: transparent public UTXOs.</li>
           <li>Research-only private transaction and channel designs are not described here as shipped functionality.</li>
         </ul>
@@ -752,7 +752,7 @@ export ATHO_WALLET_PASSWORD
             <thead><tr><th>Mode</th><th>P2P / RPC</th><th>Current public status</th></tr></thead>
             <tbody>
               <tr><td>Mainnet</td><td>56000 / 9010</td><td>Launch V1 implemented; public activation remains release-gated</td></tr>
-              <tr><td>Testnet</td><td>9100 / 9110</td><td>Public testnet Explorer; test coins have no monetary value</td></tr>
+              <tr><td>Testnet</td><td>9100 / 9110</td><td>Public testnet offline; configure explicit peers for private testing</td></tr>
               <tr><td>Regnet</td><td>9200 / 9210</td><td>Available for local deterministic development</td></tr>
               <tr><td>Prunetest</td><td>9300 / 9310</td><td>Available for isolated storage/pruning tests</td></tr>
             </tbody>
@@ -765,7 +765,7 @@ export ATHO_WALLET_PASSWORD
       </section>
       <section class="docs-section" id="mainnet-explorer">
         <h2>Public Explorer</h2>
-        <p><a href="./explore/">Open the Atho Explorer</a> to search current testnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. All views are explicitly labeled testnet. The explorer uses a validating archive node and a read-only HTTPS gateway; its API checks the genesis and network identity. Mainnet will require an explicit separate deployment, never a date-based switch.</p>
+        <p><a href="./explore/">Open the Atho Explorer</a> to search mainnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. Mainnet nodes are online at genesis; block production awaits activation. The explorer uses validating archive nodes and read-only HTTPS gateways with bounded failover; its API checks the genesis and network identity. Public testnet is offline and never displays mainnet data under its label.</p>
       </section>
     `
   },
@@ -994,7 +994,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       </section>
       <section class="docs-section" id="faq-network">
         <h2>Is Mainnet or Testnet Live?</h2>
-        <p>Mainnet is not publicly active. Launch V1 exists in the source repository, while public activation still requires the release process and operator coordination. Use the V1 testnet for public interoperability and regnet for disposable local work; testnet coins have no monetary value.</p>
+        <p>Mainnet nodes are online at genesis and block production awaits operator activation. Public testnet is offline. Configure explicit peers for a private testnet, or use regnet for disposable local work; test coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="faq-ledger-privacy">
         <h2>Does P2P Encryption Hide Transactions on the Blockchain?</h2>

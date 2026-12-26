@@ -112,12 +112,12 @@ pushes no longer invoke IONOS Deploy Now.
 - `networks.html`: isolated network modes, ports, and current availability
 - `join.html`: desktop and headless build guide
 - `roadmap.html`: project status and launch gates
-- `explore/index.html` (`/explore/`): live testnet explorer dashboard and detail views
+- `explore/index.html` (`/explore/`): mainnet explorer dashboard and detail views
 - `contact.html`: security, source, and community channels
 
-The homepage hero links directly to the live testnet Explorer. Public status
-copy distinguishes testnet availability from the scheduled mainnet launch;
-countdown expiry does not assert that mainnet has activated. Shared polish
+The homepage hero links to the Web Wallet, mainnet Explorer and official
+[Atho-Core downloads](https://github.com/Atho-Labs/Atho-Core). Nodes are online
+at genesis; block production awaits operator activation. Public testnet is offline. Shared polish
 keeps touch targets, focus indicators and reduced-motion behavior consistent.
 
 ## Source-Grounded Content
@@ -140,8 +140,9 @@ The public copy tracks the current Atho source repository:
   mainnet performance and multi-node qualification remain separate release gates
 - light-client headers/proofs, compact filters, durable change cursor and WebSocket events; authenticated non-spend proofs are not provided
 
-Mainnet is not publicly active. The Explorer follows a separate current testnet
-archive node. Regnet remains the disposable local development mode.
+The Explorer defaults to mainnet with bounded failover across four validating
+archive gateways. Testnet selection displays an offline notice; private testnets
+require explicitly configured peers. Regnet remains the disposable development mode.
 
 ## Documentation Architecture
 
@@ -226,7 +227,7 @@ This rebuilds:
 - `ionos-upload.zip`
 
 The generated static bundle includes the matching public papers and projection
-assets. The public Explorer is a live testnet dashboard; backend services are
+assets. The public Explorer is a mainnet dashboard; backend services are
 deployed separately and excluded from the static bundle. See [server/README.md](server/README.md)
 for the API hostname, service layout, network identity and verification commands.
 The retained IONOS workflow is manual-only. Cloudflare Pages is the active

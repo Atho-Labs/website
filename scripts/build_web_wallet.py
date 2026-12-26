@@ -35,6 +35,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     subprocess.run([args.wasm_bindgen, '--target', 'web', '--no-typescript', '--out-dir', str(destination), str(ENGINE / 'target/wasm32-unknown-unknown/release/atho_web_wallet.wasm')], check=True)
     files = [p for p in (ROOT / 'webwallet/assets').rglob('*') if p.suffix in ('.js', '.mjs', '.wasm', '.css')]
+    files += [ROOT / 'assets/js/mainnet-network.mjs', ROOT / 'hosting/cloudflare/_headers']
     files += [ROOT / '.htaccess', ROOT / 'webwallet/.htaccess', ROOT / 'webwallet/education/.htaccess', ROOT / 'webwallet/index.html', *sorted((ROOT / 'webwallet/education').rglob('*.html')), ENGINE / 'Cargo.lock', ENGINE / 'Cargo.toml', *sorted((ENGINE / 'src').rglob('*.rs'))]
     report = {
         'schema': 'atho.web-wallet-build.v1',

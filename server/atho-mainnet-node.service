@@ -1,0 +1,28 @@
+[Unit]
+Description=Atho mainnet validating archive node (mining disabled)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=atho
+Group=atho
+WorkingDirectory=/var/lib/atho-mainnet
+ExecStart=/opt/atho-mainnet/bin/athod --network mainnet --data-dir /var/lib/atho-mainnet --archive --p2p-addr 0.0.0.0:56000
+EnvironmentFile=/etc/atho-mainnet/node.env
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=120
+LimitNOFILE=65536
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/atho-mainnet
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

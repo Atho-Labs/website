@@ -1,3 +1,14 @@
+{
+    servers {
+        timeouts {
+            read_header 5s
+            read_body 15s
+            write 120s
+            idle 30s
+        }
+    }
+}
+
 74-208-219-116.sslip.io {
     encode gzip
     header {
@@ -7,6 +18,9 @@
     }
     @api path /api/v1/*
     handle /wallet-api/* {
+        request_body {
+            max_size 128KB
+        }
         reverse_proxy 127.0.0.1:8091 {
             header_up Host 127.0.0.1:8091
             transport http {
@@ -24,6 +38,6 @@
         }
     }
     handle {
-        respond "Atho testnet explorer API. Website: https://atho.io/explore/" 404
+        respond "Atho mainnet API. Website: https://atho.io/explore/" 404
     }
 }

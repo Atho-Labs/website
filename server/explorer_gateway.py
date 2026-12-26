@@ -21,7 +21,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
-GENESIS = "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786"
+GENESIS = "000003c6a2b7d602fccc2e5ba81989b9de6d7c53034e1312b8253873e697f46db6adeb2b4edef767192d4c7b436cb68b"
 HASH = r"[0-9a-fA-F]{96}"
 ADDRESS = r"[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}"
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
@@ -130,7 +130,7 @@ class Node:
             if len(raw) > MAX_RESPONSE:
                 raise APIError(413, "response_too_large")
             value = json.loads(raw)
-            if value.get("genesis_hash") != self.genesis or value.get("network_id") != "atho-testnet":
+            if value.get("genesis_hash") != self.genesis or value.get("network_id") != "atho-mainnet":
                 raise APIError(503, "incompatible_node_network")
             if not value.get("success"):
                 raise APIError(503, "node_not_ready")
@@ -655,7 +655,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(self.path) > 2048 or not url.path.startswith("/api/v1/"):
                 raise APIError(404, "not_found")
             data = self.server.gateway.get(url.path[len("/api/v1"):], parse_qs(url.query, keep_blank_values=True))
-            self.send_json(200, {"success": True, "network_id": "atho-testnet", "genesis_hash": self.server.gateway.node.genesis,
+            self.send_json(200, {"success": True, "network_id": "atho-mainnet", "genesis_hash": self.server.gateway.node.genesis,
                                  "api_version": "v1", "data": data})
         except APIError as error:
             self.send_json(error.status, {"success": False, "error": error.code})

@@ -1,0 +1,26 @@
+[Unit]
+Description=Atho mainnet miner (manual activation only)
+After=atho-mainnet-node.service
+Requires=atho-mainnet-node.service
+ConditionPathExists=/etc/atho-mainnet/MINING_APPROVED
+
+[Service]
+User=atho
+Group=atho
+WorkingDirectory=/var/lib/atho-mainnet
+Environment=ATHO_NETWORK=mainnet
+Environment=ATHO_DATA_DIR=/var/lib/atho-mainnet
+Environment=ATHO_RPC_ADDR=127.0.0.1:9010
+ExecStart=/usr/bin/python3 /opt/atho-mainnet/run-miner.py
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/atho-mainnet
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

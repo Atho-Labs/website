@@ -35,5 +35,5 @@ class PublicHandler(Handler):
 
 if __name__ == '__main__':
     with Server(('127.0.0.1', 8091), PublicHandler,
-                {'testnet': ['http://127.0.0.1:8080'], 'mainnet': []}) as server:
+                {'testnet': [], 'mainnet': ['http://127.0.0.1:8080']}) as server:
         server.serve_forever()

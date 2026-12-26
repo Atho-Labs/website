@@ -30,11 +30,11 @@ class PreviewTests(unittest.TestCase):
             with urlopen(origin+'/webwallet/',timeout=5) as response:
                 self.assertIn('frame-ancestors',response.headers['Content-Security-Policy'])
                 self.assertIn(b'Web Wallet',response.read())
-            try:urlopen(origin+'/wallet-api/mainnet/v1/tip',timeout=5)
+            try:urlopen(origin+'/wallet-api/testnet/v1/tip',timeout=5)
             except HTTPError as response:
                 self.assertEqual(response.code,503)
-                self.assertEqual(json.loads(response.read())['error']['code'],'network_not_configured')
-            else:self.fail('Mainnet must not use testnet')
+                self.assertEqual(json.loads(response.read())['error']['code'],'testnet_offline')
+            else:self.fail('Retired testnet must not return mainnet data')
             with urlopen(origin+'/',timeout=5) as response:self.assertEqual(response.status,200)
         finally:
             process.terminate();process.communicate(timeout=5)

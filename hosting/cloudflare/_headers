@@ -9,7 +9,7 @@
 
 /webwallet/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self' https://74-208-219-116.sslip.io; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self' https://74-208-219-116.sslip.io https://74-208-148-79.sslip.io https://18-226-219-140.sslip.io https://18-226-188-182.sslip.io; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
   ! Permissions-Policy
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), usb=(), payment=()
   Cache-Control: no-store, no-transform

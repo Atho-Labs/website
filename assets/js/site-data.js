@@ -61,8 +61,8 @@ export const siteContent = {
       name: "Mainnet",
       detail: "atho-mainnet",
       value: "<span class=\"stack-line\">P2P 56000</span><span class=\"stack-line\">RPC 9010</span>",
-      copy: "Implemented in Launch V1; public activation remains gated by release review.",
-      hover: "Mainnet has its own consensus ID, genesis anchor, address prefix, ports, storage, and P2P magic. A source checkout is not launch approval.",
+      copy: "Mainnet is online. Block production is awaiting activation.",
+      hover: "The network starts at its pinned genesis block with zero issuance. Mainnet has its own consensus ID, addresses, ports, storage and P2P magic.",
       href: "./docs#network-status",
       actionLabel: "Read network status"
     },
@@ -70,10 +70,10 @@ export const siteContent = {
       name: "Testnet",
       detail: "atho-testnet",
       value: "<span class=\"stack-line\">P2P 9100</span><span class=\"stack-line\">RPC 9110</span>",
-      copy: "Public testnet Explorer available; test coins have no monetary value.",
-      hover: "Development-network activity is separate from mainnet and has no monetary value.",
-      href: "./explore/",
-      actionLabel: "Open testnet Explorer"
+      copy: "Public testnet is currently offline. Run a private testnet from Atho-Core.",
+      hover: "Former public testnet servers now serve mainnet. Private testnets require explicitly configured peers and have no monetary value.",
+      href: "https://github.com/Atho-Labs/Atho-Core",
+      actionLabel: "Private testnet setup"
     },
     {
       name: "Regnet",
@@ -223,9 +223,9 @@ export const siteContent = {
     },
     {
       icon: "globe",
-      title: "Testnet Explorer",
-      copy: "Explore live testnet blocks, transactions, addresses, mining, and network activity.",
-      hover: "Search the current testnet ledger. Mainnet remains a separate network.",
+      title: "Mainnet Explorer",
+      copy: "Explore mainnet blocks, transactions, addresses, mining, and network activity.",
+      hover: "Explore the mainnet ledger from its genesis block. Public testnet is offline.",
       href: "./explore/",
       actionLabel: "Open Explorer"
     },
@@ -311,9 +311,9 @@ export const siteContent = {
     },
     {
       label: "Network",
-      title: "Mainnet coming soon",
-      copy: "The public Explorer is available now on testnet.",
-      hover: "Development network activity is not presented as mainnet data."
+      title: "Mainnet is online",
+      copy: "Explore mainnet from its genesis block. Public testnet is offline.",
+      hover: "Block production is awaiting activation. Private testnets remain available from the Atho-Core repository."
     },
     {
       label: "Documentation",

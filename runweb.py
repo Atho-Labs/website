@@ -141,7 +141,7 @@ def main() -> int:
                 return http.server.SimpleHTTPRequestHandler.end_headers(self)
         handler_cls = WalletPreviewHandler
         def server_cls(address, request_handler):
-            return Server(address, request_handler, {'testnet':list(TESTNET_BOOTSTRAPS), 'mainnet':[]})
+            return Server(address, request_handler, {'testnet':[], 'mainnet':['http://127.0.0.1:8080']})
     handler = functools.partial(handler_cls, directory=str(root))
 
     try:

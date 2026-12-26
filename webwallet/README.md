@@ -23,35 +23,30 @@ the gateway regression suite before publishing; see
 `--cache` / `--no-cache` flags avoid Python 3.14's rejection of the old negative
 BooleanOptionalAction declaration.
 
-This preview uses the mobile wallet's fixed testnet bootstrap API at
-`http://3.148.250.86`, its two HTTPS DNS endpoints, and the local loopback node
-as a last fallback. Healthy upstream HTTP connections are reused exclusively;
-failed endpoints cool down before retry. No arbitrary browser-selected proxy
-hosts are accepted. Force local-only operation with
-`python3 server/web_wallet_preview.py --testnet http://127.0.0.1:8080`.
-The explicit AWS testnet bootstrap currently uses HTTP on the gateway-to-server
-leg, like the mobile app: public address queries have no transport confidentiality
-on that leg. TLS checks are never disabled for HTTPS endpoints. Wallet secrets
-stay in the browser. Mainnet deployment needs working authenticated HTTPS
-upstreams. The separate Explorer gateway is not modified to permit wallet writes.
-Mainnet remains a separate, unconfigured connection: it never falls back to
-testnet. No deployment or Git push is performed by these scripts.
+Local preview defaults to a mainnet node at `http://127.0.0.1:8080`, optionally
+reached through a private SSH tunnel. Public testnet is offline and has no fallback
+to mainnet. An explicitly configured loopback private testnet remains available
+with `python3 server/web_wallet_preview.py --testnet http://127.0.0.1:8080`.
+No arbitrary browser-selected proxy hosts are accepted. TLS verification is never
+disabled. Wallet secrets stay in the browser. The separate Explorer gateway
+remains read-only. These preview scripts do not deploy or push changes.
 
 ## Included
 
-### Hosted testnet gateway
+### Hosted mainnet gateways
 
-On `atho.io` and `www.atho.io`, transport uses the fixed HTTPS origin
-`https://74-208-219-116.sslip.io/wallet-api`. Other local preview origins retain
+On `atho.io` and `www.atho.io`, transport uses the four fixed HTTPS origins in
+[`mainnet-network.mjs`](../assets/js/mainnet-network.mjs). Safe reads fail over;
+uncertain transaction broadcasts are never automatically replayed. Other local preview origins retain
 the same-origin preview route. The production API-only service binds loopback
 8091 behind Caddy and forwards only allowlisted requests to the VPS's loopback
-testnet node on 8080. No public cleartext upstream is used by this service.
+mainnet node on 8080. No public cleartext upstream is used by this service.
 Explicit CORS allows the two Atho website origins; other origins cannot submit
 POST requests. There is no server key storage, signing or administrative API.
 Admission is conservatively bounded to four concurrent upstream calls and
 40 requests/second shared across this gateway; this is not an unlimited-load SLA.
-The public node RPC and raw HTTP listener remain loopback-only. Mainnet has no
-configured upstream and fails closed. `scripts/check_public_wallet_api.py`
+The node RPC and raw HTTP listener remain loopback-only. Public testnet is
+offline and fails closed. `scripts/check_mainnet_transport.py`
 checks HTTPS, network identity, capability and rejection boundaries without
 broadcasting any transaction. A funded end-to-end send remains a release check.
 
