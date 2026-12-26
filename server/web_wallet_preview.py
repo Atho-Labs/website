@@ -27,7 +27,7 @@ from server.wallet_upstreams import UpstreamPool, TESTNET_BOOTSTRAPS, validate_e
 HASH = r"[0-9a-f]{96}"
 GENESIS = {
     "testnet": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
-    "mainnet": "0000286b0d56c3cf0fb2f7ded7cc47a6b71857c40467e4a0cbfffdab3ed0d87a41617dcd43dba3de56ed1d2ed18c2bdc",
+    "mainnet": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
 }
 CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 READ = re.compile(rf"/(?:network|status|capabilities|tip|headers|tx/{HASH}/(?:proof|status)|outpoint/{HASH}/[0-9]{{1,10}})")

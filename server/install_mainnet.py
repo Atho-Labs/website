@@ -17,7 +17,7 @@ import urllib.request
 
 HOSTS = {'74.208.219.116': 'explorer', '74.208.148.79': 'dedicated-miner',
          '18.226.219.140': 'medium-node', '18.226.188.182': 'full-node-miner'}
-GENESIS = '0000286b0d56c3cf0fb2f7ded7cc47a6b71857c40467e4a0cbfffdab3ed0d87a41617dcd43dba3de56ed1d2ed18c2bdc'
+GENESIS = '000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7'
 
 def run(*command, check=True):
     return subprocess.run(command, check=check, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

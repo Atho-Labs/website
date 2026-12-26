@@ -1,7 +1,7 @@
 # Mainnet prelaunch hold
 
 The retired candidate chain is not the launch network. The replacement genesis
-is `0000286b0d56c3cf0fb2f7ded7cc47a6b71857c40467e4a0cbfffdab3ed0d87a41617dcd43dba3de56ed1d2ed18c2bdc`.
+is `000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7`.
 Native address strings and wallet recovery phrases are unchanged. Do not delete
 browser wallet storage or wallet files to reset a node.
 
