@@ -800,9 +800,12 @@ function enhanceNavigation() {
 function markCurrentNavigation() {
   const clean = (path) => path.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/\/$/, "") || "/";
   const here = clean(location.pathname);
-  for (const link of document.querySelectorAll(".site-nav a[href]")) {
+  const links = [...document.querySelectorAll(".site-nav a[href]")];
+  const matchesPath = target => target.origin === location.origin && clean(target.pathname) === here;
+  const exactSection = !!location.hash && links.some(link => {const target=new URL(link.href,location.href);return matchesPath(target)&&target.hash===location.hash;});
+  for (const link of links) {
     const target = new URL(link.href, location.href);
-    const current = target.origin === location.origin && clean(target.pathname) === here && !target.hash;
+    const current = matchesPath(target) && (exactSection ? target.hash === location.hash : !target.hash);
     if (current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
@@ -1077,6 +1080,7 @@ function renderPage() {
   enhanceNavigation();
   initMobileNavigationSections();
   markCurrentNavigation();
+  window.addEventListener('hashchange', markCurrentNavigation);
   initMenu();
   initHeroMotion();
   initReveal();

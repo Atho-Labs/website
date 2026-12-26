@@ -457,3 +457,34 @@ body:not(.explorer-site) :is(.hero-label,.section-kicker) {line-height:1.7}
   .site-nav .nav-dropdown.is-mobile-open>.nav-dropdown-panel {display:grid!important;opacity:1;visibility:visible;transform:none;pointer-events:auto}
 }
 .hero-mainnet{margin:28px auto 0;max-width:620px;padding:26px;border:1px solid #24485e;border-radius:14px;background:linear-gradient(135deg,rgba(8,34,51,.9),rgba(4,14,23,.95))}.hero-mainnet h2{margin:14px 0 10px;font-size:clamp(1.3rem,3vw,1.8rem)}.hero-mainnet p{margin:0 auto 20px!important;max-width:48ch;font-size:.9rem!important;line-height:1.65}.hero-mainnet .button{margin:0}.hero-mainnet .hero-countdown-label{white-space:normal;line-height:1.7}@media(max-width:480px){.hero-mainnet{padding:22px 16px;margin-top:24px}}
+.site-header .site-nav > a,
+.site-header .nav-dropdown > .nav-dropdown-trigger {
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;min-height:44px;padding:10px 12px;
+  border-radius:8px;line-height:24px;text-decoration:none;
+}
+body:not(.explorer-site) .site-nav a[aria-current=page],
+body:not(.explorer-site) .nav-dropdown.is-current > .nav-dropdown-trigger,
+body:not(.explorer-site) .nav-dropdown.is-current > .nav-section-toggle {
+  color:#b5e3ff;background:linear-gradient(180deg,#102c43,#0a1d2d);
+  box-shadow:inset 0 0 0 1px #28516c,inset 0 -2px 0 #38aaff;
+  border-radius:8px;
+}
+body:not(.explorer-site) .site-nav a:focus-visible {
+  outline:2px solid #83ceff;outline-offset:3px;
+}
+@media(min-width:980px) {
+  body:not(.explorer-site) .nav-panel {gap:18px;align-items:center}
+  body:not(.explorer-site) .site-nav {align-items:center;gap:4px}
+  body:not(.explorer-site) .site-nav > a,
+  body:not(.explorer-site) .nav-dropdown > .nav-dropdown-trigger,
+  body:not(.explorer-site) .site-nav > a[aria-current=page] {
+    height:44px;padding:10px 12px;line-height:24px;
+  }
+  body:not(.explorer-site) .nav-dropdown {min-height:72px;align-items:center}
+  body:not(.explorer-site) .site-nav > a:hover,
+  body:not(.explorer-site) .nav-dropdown > .nav-dropdown-trigger:hover {background-color:#0b1d2b}
+}
+@media(max-width:979px) {
+  body:not(.explorer-site) .site-nav > a {justify-content:flex-start;width:100%}
+}
