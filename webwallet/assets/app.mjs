@@ -54,7 +54,7 @@ async function startWorker(){
   worker.onerror=()=>{for(const request of requests.values())request.reject(new Error('The local wallet engine stopped. Lock and reopen the wallet.'));requests.clear();};
   const result=await call('init',{network:state.network});state.vaults=result.vaults;$('network').value=state.network;
   $('explorer-link').href=`/explore/?network=${state.network}`;
-  $('network-banner').replaceChildren(state.network==='testnet'?'Public testnet is currently offline. ':'Mainnet · Verify the network and recipient before every payment.');
+  $('network-banner').replaceChildren(state.network==='testnet'?'Public testnet is currently offline. ':'Mainnet preparation · Mining is paused. Sending is unavailable until launch.');
   if(state.network==='testnet')$('network-banner').append(el('a',{href:'https://github.com/Atho-Labs/Atho-Core',target:'_blank',rel:'noopener noreferrer'},'Run a private testnet with Atho-Core'));
   $('network-banner').classList.toggle('mainnet',state.network==='mainnet');recordEvent('engine_ready');return result;
 }

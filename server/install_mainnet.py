@@ -17,7 +17,7 @@ import urllib.request
 
 HOSTS = {'74.208.219.116': 'explorer', '74.208.148.79': 'dedicated-miner',
          '18.226.219.140': 'medium-node', '18.226.188.182': 'full-node-miner'}
-GENESIS = '000003c6a2b7d602fccc2e5ba81989b9de6d7c53034e1312b8253873e697f46db6adeb2b4edef767192d4c7b436cb68b'
+GENESIS = '0000286b0d56c3cf0fb2f7ded7cc47a6b71857c40467e4a0cbfffdab3ed0d87a41617dcd43dba3de56ed1d2ed18c2bdc'
 
 def run(*command, check=True):
     return subprocess.run(command, check=check, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -40,6 +40,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', type=Path)
     parser.add_argument('--ip', required=True, choices=HOSTS)
+    parser.add_argument('--start-node', action='store_true',
+                        help='Start only a peer-isolated prelaunch node; never starts mining')
     args = parser.parse_args()
     if os.geteuid() != 0 or args.stage.is_symlink() or not args.stage.is_dir():
         raise SystemExit('Root and a regular staging directory are required.')
@@ -87,6 +89,8 @@ def main():
     os.chown('/etc/atho-mainnet', 0, atho.pw_gid)
     for target in ('/opt/atho-mainnet/bin', '/opt/atho-explorer/server', '/opt/atho-web-wallet/server', '/etc/caddy'):
         Path(target).mkdir(parents=True, exist_ok=True)
+    shutil.copy2(stage / 'server/prelaunch_guard.py', '/opt/atho-mainnet/prelaunch_guard.py')
+    run('/usr/bin/python3', '/opt/atho-mainnet/prelaunch_guard.py', '--install')
     for name in ('athod', 'atho-cli', 'atho-mine', 'atho-address'):
         dest = Path('/opt/atho-mainnet/bin') / name
         if dest.exists():
@@ -137,9 +141,15 @@ def main():
             run('ufw', 'allow', port)
         run('ufw', '--force', 'delete', 'allow', '9100/tcp', check=False)
     run('systemctl', 'daemon-reload')
-    run('systemctl', 'enable', '--now', 'atho-mainnet-node')
+    if not args.start_node:
+        print(json.dumps({'host': args.ip, 'role': HOSTS[args.ip],
+                          'state': 'staged; stopped and disabled', 'mining': 'disabled',
+                          'genesis': GENESIS, 'prelaunch_peer_isolation': True}), flush=True)
+        return
+    # Starting for a block-zero check is not permission to launch the network.
+    # Keep these services disabled across reboots until explicit launch approval.
+    run('systemctl', 'start', 'atho-mainnet-node')
     for service in ('atho-explorer-gateway', 'atho-web-wallet-gateway', 'caddy'):
-        run('systemctl', 'enable', service)
         run('systemctl', 'restart', service)
     for _ in range(30):
         try:

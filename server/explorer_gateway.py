@@ -21,7 +21,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
 
-GENESIS = "000003c6a2b7d602fccc2e5ba81989b9de6d7c53034e1312b8253873e697f46db6adeb2b4edef767192d4c7b436cb68b"
+GENESIS = "0000286b0d56c3cf0fb2f7ded7cc47a6b71857c40467e4a0cbfffdab3ed0d87a41617dcd43dba3de56ed1d2ed18c2bdc"
 HASH = r"[0-9a-fA-F]{96}"
 ADDRESS = r"[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}"
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
