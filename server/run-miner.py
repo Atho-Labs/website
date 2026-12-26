@@ -7,8 +7,12 @@ import re
 APPROVAL = Path('/etc/atho-mainnet/MINING_APPROVED')
 ADDRESSES = Path('/etc/atho-mainnet/reward-addresses.txt')
 CORES = Path('/etc/atho-mainnet/miner-cores')
+ROLE = Path('/etc/atho-mainnet/role')
+MINER_ROLES = {'dedicated-miner', 'full-node-miner'}
 
 def main():
+    if not ROLE.is_file() or ROLE.read_text().strip() not in MINER_ROLES:
+        raise SystemExit('Mining is disabled for this server role.')
     if not APPROVAL.is_file():
         raise SystemExit('Mining is disabled. Explicit operator approval is required.')
     if ADDRESSES.is_symlink() or ADDRESSES.stat().st_size > 1024 * 1024:

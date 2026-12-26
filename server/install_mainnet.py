@@ -16,7 +16,8 @@ import time
 import urllib.request
 
 HOSTS = {'74.208.219.116': 'explorer', '74.208.148.79': 'dedicated-miner',
-         '18.226.219.140': 'medium-node', '18.226.188.182': 'full-node-miner'}
+         '18.226.219.140': 'full-node', '18.226.188.182': 'full-node-miner'}
+MINER_ROLES = {'dedicated-miner', 'full-node-miner'}
 GENESIS = '000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7'
 
 def run(*command, check=True):
@@ -112,15 +113,37 @@ def main():
     config.write_text(env)
     config.chmod(0o600)
     os.chown(config, atho.pw_uid, atho.pw_gid)
-    if HOSTS[args.ip] != 'explorer':
+    role = HOSTS[args.ip]
+    role_file = Path('/etc/atho-mainnet/role')
+    role_file.write_text(role + '\n')
+    role_file.chmod(0o440)
+    os.chown(role_file, 0, atho.pw_gid)
+    if role in MINER_ROLES:
         target = Path('/etc/atho-mainnet/reward-addresses.txt')
         shutil.copy2(stage / 'reward-addresses.txt', target)
         target.chmod(0o440)
         os.chown(target, 0, atho.pw_gid)
-        cores = max(1, (os.cpu_count() or 1) - 1)
+        cores = (os.cpu_count() or 1) if role == 'dedicated-miner' else 1
         Path('/etc/atho-mainnet/miner-cores').write_text(str(cores) + '\n')
+        # A previous full-node-only installation may have masked this unit.
+        run('systemctl', 'unmask', 'atho-mainnet-miner.service')
         shutil.copy2(stage / 'server/run-miner.py', '/opt/atho-mainnet/run-miner.py')
         shutil.copy2(stage / 'server/atho-mainnet-miner.service', '/etc/systemd/system/atho-mainnet-miner.service')
+        if role == 'full-node-miner':
+            if (os.cpu_count() or 1) < 2:
+                raise SystemExit('The split node/miner role requires at least two CPUs.')
+            for service, cpu in (('atho-mainnet-node', 0), ('atho-explorer-gateway', 0),
+                                 ('atho-web-wallet-gateway', 0), ('caddy', 0),
+                                 ('atho-mainnet-miner', 1)):
+                dropin = Path('/etc/systemd/system') / (service + '.service.d')
+                dropin.mkdir(parents=True, exist_ok=True)
+                (dropin / '20-atho-cpu.conf').write_text(f'[Service]\nCPUAffinity={cpu}\n')
+    else:
+        run('systemctl', 'disable', '--now', 'atho-mainnet-miner.service', check=False)
+        miner_unit = Path('/etc/systemd/system/atho-mainnet-miner.service')
+        if miner_unit.is_file() and not miner_unit.is_symlink():
+            shutil.move(str(miner_unit), str(backup / 'retired-miner.service'))
+        run('systemctl', 'mask', 'atho-mainnet-miner.service')
     for name in ('explorer_gateway.py',):
         shutil.copy2(stage / 'server' / name, Path('/opt/atho-explorer/server') / name)
     for name in ('web_wallet_preview.py', 'web_wallet_gateway.py', 'wallet_upstreams.py'):
