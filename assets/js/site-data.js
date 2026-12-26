@@ -61,8 +61,8 @@ export const siteContent = {
       name: "Mainnet",
       detail: "atho-mainnet",
       value: "<span class=\"stack-line\">P2P 56000</span><span class=\"stack-line\">RPC 9010</span>",
-      copy: "Mainnet is online. Block production is awaiting activation.",
-      hover: "The network starts at its pinned genesis block with zero issuance. Mainnet has its own consensus ID, addresses, ports, storage and P2P magic.",
+      copy: "Mainnet is live. Explore blocks, transactions and the public network.",
+      hover: "The pinned genesis has zero issuance. Mainnet has its own consensus ID, addresses, ports, storage and P2P magic.",
       href: "./docs#network-status",
       actionLabel: "Read network status"
     },
@@ -307,13 +307,13 @@ export const siteContent = {
       label: "Protocol",
       title: "Launch V1 implementation",
       copy: "The current code implements the public UTXO chain, 15.875M soft-cap schedule, transaction authorization, and encrypted P2P.",
-      hover: "Public mainnet activation still requires signed artifacts, operator coordination, review, and release evidence."
+      hover: "Atho Core v1.0.0 is available as a signed source release. Verify the release materials before building."
     },
     {
       label: "Network",
       title: "Mainnet is online",
       copy: "Explore mainnet from its genesis block. Public testnet is offline.",
-      hover: "Block production is awaiting activation. Private testnets remain available from the Atho-Core repository."
+      hover: "Follow live blocks in the Explorer. Private testnets remain available from the Atho-Core repository."
     },
     {
       label: "Documentation",
@@ -343,6 +343,7 @@ export const siteContent = {
     {
       title: "Project",
       links: [
+        { label: "Releases & Patch Notes", href: "./releases" },
         { label: "Monetary Simulator", href: "./simulator" },
         { label: "Current Status", href: "./roadmap" },
         { label: "Network Modes", href: "./networks" },

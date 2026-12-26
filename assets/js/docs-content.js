@@ -97,7 +97,7 @@ export const docsSections = {
         <p>These pages summarize the current repository, but consensus code remains authoritative. Monetary values, network identities, validation rules, and transport behavior should be checked against the matching release before real-value use.</p>
         <ul>
           <li>Current software status: experimental Launch V1 implementation.</li>
-          <li>Current public network status: mainnet is online at genesis, awaiting block production; public testnet is offline.</li>
+          <li>Current public network status: mainnet is live and producing blocks; public testnet is offline.</li>
           <li>Current implemented ledger: transparent public UTXOs.</li>
           <li>Research-only private transaction and channel designs are not described here as shipped functionality.</li>
         </ul>
@@ -190,7 +190,7 @@ export const docsSections = {
   cryptography: {
     title: "Cryptography",
     eyebrow: "Core Rules",
-    summary: "Two implemented, user-selected signature profiles authorize the same ATHO ledger: Lattice Falcon-512 and Hash SLH-DSA-SHAKE-128s. Mainnet activation remains release-gated.",
+    summary: "Two implemented, user-selected signature profiles authorize the same ATHO ledger: Lattice Falcon-512 and Hash SLH-DSA-SHAKE-128s. Both profiles are available on mainnet.",
     keywords: ["falcon", "slh-dsa", "sphincs", "crypto agility", "sha3", "post quantum", "ml-kem", "x25519", "chacha20"],
     aliases: ["falcon-512-and-quantum-security", "falcon-512", "quantum-security"],
     topics: [
@@ -228,7 +228,7 @@ export const docsSections = {
         <p>Validators enforce the output's chosen profile, exact key and signature encodings, byte limits, weight and signer-group budgets. Both profiles have the key sizes and resource costs listed below. Transaction keys remain separate from the automatic node identity used for P2P authentication.</p>
       </section>
       <section class="docs-section docs-callout" id="crypto-agility">
-        <span class="docs-callout-label">Implemented in Launch V1 · mainnet release-gated</span>
+        <span class="docs-callout-label">Implemented in Launch V1 · mainnet live</span>
         <h2>Falcon-512 + SLH-DSA-SHAKE-128s</h2>
         <p>Both profiles are implemented from genesis in Launch V1. Lattice uses Atho’s frozen Falcon-512 profile; Hash uses Pure FIPS 205 SLH-DSA-SHAKE-128s. Both target NIST Category 1 with different assumptions, signature sizes, and processing costs. Neither is a premium tier or a recovery key for the other. This is not a claim of a FIPS-validated module or final FIPS 206 compatibility.</p>
         <p>This is profile agility, not a two-signature requirement. Each output commits to exactly one profile through a typed lock, and validators must enforce the profile selected when that output was created. A wallet may manage both families from one recovery seed using separate domain-separated HD branches.</p>
@@ -751,7 +751,7 @@ export ATHO_WALLET_PASSWORD
           <table>
             <thead><tr><th>Mode</th><th>P2P / RPC</th><th>Current public status</th></tr></thead>
             <tbody>
-              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Launch V1 implemented; public activation remains release-gated</td></tr>
+              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Mainnet live · Atho Core v1.0.0</td></tr>
               <tr><td>Testnet</td><td>9100 / 9110</td><td>Public testnet offline; configure explicit peers for private testing</td></tr>
               <tr><td>Regnet</td><td>9200 / 9210</td><td>Available for local deterministic development</td></tr>
               <tr><td>Prunetest</td><td>9300 / 9310</td><td>Available for isolated storage/pruning tests</td></tr>
@@ -765,7 +765,7 @@ export ATHO_WALLET_PASSWORD
       </section>
       <section class="docs-section" id="mainnet-explorer">
         <h2>Public Explorer</h2>
-        <p><a href="./explore/">Open the Atho Explorer</a> to search mainnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. Mainnet nodes are online at genesis; block production awaits activation. The explorer uses validating archive nodes and read-only HTTPS gateways with bounded failover; its API checks the genesis and network identity. Public testnet is offline and never displays mainnet data under its label.</p>
+        <p><a href="./explore/">Open the Atho Explorer</a> to search mainnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. Mainnet is live and producing blocks. The explorer uses validating archive nodes and read-only HTTPS gateways with bounded failover; its API checks the genesis and network identity. Public testnet is offline and never displays mainnet data under its label.</p>
       </section>
     `
   },
@@ -994,7 +994,7 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       </section>
       <section class="docs-section" id="faq-network">
         <h2>Is Mainnet or Testnet Live?</h2>
-        <p>Mainnet nodes are online at genesis and block production awaits operator activation. Public testnet is offline. Configure explicit peers for a private testnet, or use regnet for disposable local work; test coins have no monetary value.</p>
+        <p>Mainnet is live and producing blocks. Public testnet is offline. Configure explicit peers for a private testnet, or use regnet for disposable local work; test coins have no monetary value.</p>
       </section>
       <section class="docs-section" id="faq-ledger-privacy">
         <h2>Does P2P Encryption Hide Transactions on the Blockchain?</h2>

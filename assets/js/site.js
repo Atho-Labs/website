@@ -1,4 +1,4 @@
-import { siteContent } from "./site-data.js?v=mainnet-launch-1";
+import { siteContent } from "./site-data.js?v=mainnet-public-1";
 
 const iconPaths = {
   shield: "M12 2.4 4 5.6v5.7c0 5.2 3.4 9.9 8 11.3 4.6-1.4 8-6.1 8-11.3V5.6l-8-3.2Zm0 3.3 4.7 1.9v3.8c0 3.3-1.9 6.4-4.7 7.6-2.8-1.2-4.7-4.3-4.7-7.6V7.6L12 5.7Z",
@@ -531,7 +531,7 @@ function renderFooterDisclaimer() {
   }
   const note = document.createElement("p");
   note.className = "container footer-disclaimer";
-  note.textContent = "Atho is open-source software under active development. Website information is educational and does not constitute financial, investment, legal, or tax advice. Mainnet features remain subject to final implementation, testing, review, and release approval.";
+  note.textContent = "Atho is open-source, experimental software under active development. Keep recovery backups and verify official releases. Website information is educational and does not constitute financial, investment, legal, or tax advice.";
   footer.insertBefore(note, bottom);
 }
 
@@ -730,6 +730,7 @@ function enhanceNavigation() {
       ["Source code", "https://github.com/Atho-Labs", "Review the open-source project", "external"]
     ],
     Resources: [
+      ["Releases & patch notes", local("releases"), "Official Atho Core downloads and verification"],
       ["Web Wallet", local("webwallet/"), "Open the browser wallet · Beta"],
       ["Wallet guide", local("wallet-guide"), "Create, receive, send and recover"],
       ["Wallet education", local("webwallet/education/"), "Safer browser and backup habits"],
@@ -1054,6 +1055,7 @@ async function hydrateNetworkStatus() {
 }
 
 function renderPage() {
+  document.querySelectorAll('.header-cta').forEach(link=>{link.textContent='Download now';link.href='/releases';});
   renderHeroSignals();
   renderProtocolHighlights();
   renderRuntimePills();

@@ -7,6 +7,7 @@ to node state or accepts wallet/miner/admin commands. Python 3.11+, stdlib only.
 from __future__ import annotations
 import argparse
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -490,6 +491,19 @@ class Gateway:
         self.snapshots = OrderedDict()
         self.snapshot_lock = threading.Lock()
         self.inflight = {}
+        # Shared by coalesced dashboard loads; never multiplies per HTTP request.
+        self.dashboard_workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="explorer-read")
+
+    def dashboard(self):
+        status = self.dashboard_workers.submit(self.node.get, "/status")
+        stats = self.dashboard_workers.submit(self.node.get, "/network/stats")
+        blocks = self.dashboard_workers.submit(self.node.get, "/blocks/latest?limit=10")
+        mempool = self.dashboard_workers.submit(self.mempool)
+        return {"status": status.result(), "stats": stats.result(),
+                "blocks": blocks.result()["blocks"], "mempool": mempool.result(),
+                "analytics": self.analytics(),
+                "activity": self.cached("series:7", lambda:self.index.series(7), 30),
+                "recent": self.index.transactions(15, 0, 7)}
 
     def cached(self, key, load, ttl=3):
         with self.snapshot_lock:
@@ -578,11 +592,7 @@ class Gateway:
         if path == "/explorer/dashboard":
             if query:
                 raise APIError(400, "unsupported_parameter")
-            return self.cached("dashboard", lambda: {"status": self.node.get("/status"), "stats": self.node.get("/network/stats"),
-                    "blocks": self.node.get("/blocks/latest?limit=10")["blocks"],
-                    "mempool": self.mempool(), "analytics": self.analytics(),
-                    "activity":self.cached("series:7",lambda:self.index.series(7),30),
-                    "recent":self.index.transactions(15,0,7)})
+            return self.cached("dashboard", self.dashboard)
         if path == "/explorer/holders":
             public_route("/mempool", query)
             if set(query) - {"limit", "offset"}:
