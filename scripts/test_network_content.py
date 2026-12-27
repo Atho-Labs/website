@@ -38,6 +38,7 @@ class NetworkContentTests(unittest.TestCase):
     def test_timer_and_data_remain_first_party(self):
         text=(ROOT/'assets/js/explorer-node-map.mjs').read_text()
         self.assertIn('sampledAt+60000',text)
+        self.assertIn("api('/explorer/node-map',0)",text)
         self.assertIn("document.addEventListener('visibilitychange',tick)",text)
         self.assertIn('if(document.hidden)return',text)
         self.assertIn(":'—'",text)  # Missing fields are not assumed to be zero.

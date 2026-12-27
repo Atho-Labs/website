@@ -115,6 +115,27 @@ def main():
             assert state['requests']==calls+1,'Visibility return coalesces the map and dashboard catch-up'
             page.close();state['sample']=sample
             print('PASS minute cadence, expanded live updates, hidden-tab pause and visibility catch-up; one shared request')
+            # The API cache can be stamped milliseconds after the map cache.
+            # Exactly at 60s, the map must bypass that still-young inner cache.
+            page=browser.new_page();page.clock.install()
+            page.route('**/map-cache-boundary',lambda r:r.fulfill(content_type='text/html',body='<html><body></body></html>'))
+            page.goto(base+'/map-cache-boundary')
+            page.evaluate('''async sample=>{
+                const {nodeMapPanel,setupNodeMaps}=await import('/assets/js/explorer-node-map.mjs?v=4');
+                document.body.innerHTML=nodeMapPanel();window.wireCalls=0;
+                let cached,at=0;
+                const loader=async(path,ttl)=>{
+                    if(cached&&Date.now()-at<ttl)return cached;
+                    window.wireCalls++;at=Date.now()+2;
+                    return cached={...sample,observed_at:Math.floor(Date.now()/1000),ready_connections:90+window.wireCalls};
+                };
+                await setupNodeMaps(document.body,loader);
+            }''',sample)
+            expect(page.locator('.ex-node-stats>div').nth(1).locator('strong')).to_have_text('91')
+            page.clock.fast_forward(60000)
+            expect(page.locator('.ex-node-stats>div').nth(1).locator('strong')).to_have_text('92')
+            assert page.evaluate('window.wireCalls')==2
+            page.close();print('PASS exact-minute cache boundary with 2ms API-cache skew')
             for label,updates in [('empty',dict(unique_public_ips=0,unknown_ips=0,countries=[])),('unknown',dict(unique_public_ips=29,unknown_ips=29,countries=[],geolocation_available=False,database_edition=None)),('partial',dict(observers_available=2)),('stale',dict(observed_at=int(time.time())-300)),('invalid',dict(unique_public_ips=999)),('unavailable',{}),('older-observer',dict(details_complete=False,ready_connections=None,ipv4_peers=None,ipv6_peers=None))]:
                 state['sample']={**sample,**updates};state['failure']=label=='unavailable'
                 page=browser.new_page(viewport={'width':390,'height':1000});page.route('**/api/v1/**',route_api)

@@ -83,6 +83,8 @@ clock continues refreshing both inline and expanded geography once per minute.
 The two views share the same request. Hidden tabs pause checks and catch up on
 visibility return. Zoom, country selection and focus survive map updates. The
 countdown is hidden from screen readers to avoid one-second live announcements.
+The map owns its client-side snapshot cache and bypasses the generic API cache;
+two overlapping 60-second caches could otherwise skip a refresh at the boundary.
 No tile SDK is loaded.
 
 ```sh

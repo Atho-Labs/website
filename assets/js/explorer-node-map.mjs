@@ -31,7 +31,9 @@ export async function setupNodeMaps(container,api){
   try{
     if(Date.now()<retryAfter)throw Error('Geography retry cooldown');
     worldPromise ||= fetch('/assets/media/node-world.json?v=1',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('Map unavailable');return r.json();}).catch(e=>{worldPromise=null;throw e;});
-    if(!snapshotPromise||Date.now()-sampledAt>=60000){sampledAt=Date.now();snapshotPromise=api('/explorer/node-map',60000).then(validate).then(d=>(lastSnapshot=d)).catch(e=>{snapshotPromise=null;retryAfter=Date.now()+60000;throw e;});}
+    // This module already coalesces and caches the snapshot. A second 60s API
+    // cache can race this deadline by milliseconds and skip a whole refresh.
+    if(!snapshotPromise||Date.now()-sampledAt>=60000){sampledAt=Date.now();snapshotPromise=api('/explorer/node-map',0).then(validate).then(d=>(lastSnapshot=d)).catch(e=>{snapshotPromise=null;retryAfter=Date.now()+60000;throw e;});}
     const [w,d]=await Promise.all([worldPromise,snapshotPromise]);if(root.isConnected)paint(root,w,d,false);
   }catch{
     if(!root.isConnected)return;
