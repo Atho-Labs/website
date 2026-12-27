@@ -58,20 +58,37 @@ explicit partial-coverage count; failure of all observers produces 503, not zero
 nodes. Midnight token rollover can briefly reduce coverage until caches refresh.
 The map is approximate: connections change between non-simultaneous samples.
 
+Version-2 private shares add normalized IP family and per-IP connection/direction
+counts. Public country rows expose only aggregate IPv4/IPv6 peer counts, connection
+sightings and the number of observers seeing those peers. Public connection totals
+sum observer links; they are not deduplicated peer counts or a network-wide census.
+Direction is relative to the observer, not proof a peer is publicly reachable.
+New collectors accept old private shares, but mark detailed statistics incomplete
+and return null for unavailable details rather than inventing zeroes. Core node
+protocols, consensus, peer limits and wallet behavior are unchanged.
+
 ## Bounded work and verification
 
-Snapshots are coalesced and cached for 60 seconds. Node reads use existing bounded
+Private samples are coalesced and cached for 50 seconds; public unions for 55
+seconds. These expire before the 60-second browser poll to avoid a repeated old
+snapshot at a cache boundary. Node reads use existing bounded
 slots. A separate four-worker map pool isolates slow observer DNS/TLS from the
 dashboard pool. The entire collection has a 3.5-second deadline, with three-second
 HTTPS socket timeouts and a 512 KiB response cap. Late work is bounded by that
 pool rather than blocking the response or spawning threads. Database queries use the indexed IP
 range table and no external geolocation API. Frontend assets are self-hosted;
 geography loads separately from the dashboard and only on Overview / Network.
-Expanded map dialogs pause automatic view replacement. No tile SDK is loaded.
+Expanded map dialogs pause dashboard replacement, but a single independent map
+clock continues refreshing both inline and expanded geography once per minute.
+The two views share the same request. Hidden tabs pause checks and catch up on
+visibility return. Zoom, country selection and focus survive map updates. The
+countdown is hidden from screen readers to avoid one-second live announcements.
+No tile SDK is loaded.
 
 ```sh
 python3 -m unittest discover -s server -q
 python3 scripts/check_explorer_node_map.py
+python3 scripts/test_network_content.py
 ```
 
 Browser checks replay explicitly synthetic geography and dashboard fixtures

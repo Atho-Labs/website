@@ -117,7 +117,8 @@ def main():
                 if view=='network':
                     content=page.locator('#explorer-view').inner_text()
                     assert 'Chain identity' in content and 'Genesis block' in content
-                    assert not any(label in content for label in ('Full-node status','Connected peers','Known endpoints','Archive health','Software','Node uptime','Inbound','Outbound'))
+                    assert not any(label in content for label in ('Full-node status','Known endpoints','Archive health','Software','Node uptime'))
+                    assert 'Connection insights' in content and 'Archive response health' in content
                 if view=='stats':
                     assert 'Node uptime' not in page.locator('#explorer-view').inner_text()
                 if width in (390,1440):

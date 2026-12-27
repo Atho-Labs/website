@@ -2,12 +2,12 @@ import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch
 import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
 import { nonceText } from './explorer-integers.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
-import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=2';
+import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=3';
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
 const short = (value, size = 12) => typeof value === "string" && value.length > size * 2 ? `${value.slice(0,size)}…${value.slice(-8)}` : value ?? "—";
-const route = (view, id, extra = {}) => `?${new URLSearchParams({view, network:config.network, ...(id !== undefined ? {id} : {}), ...extra})}`;
+const route = (view, id, extra = {}) => `/explore/?${new URLSearchParams({view, network:config.network, ...(id !== undefined ? {id} : {}), ...extra})}`;
 const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier ex-id-${escape(view)}"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
 const identifier = (kind,value) => `<span class="ex-hash ex-identifier ex-id-${escape(kind)}">${escape(value)}</span>${copy(value)}`;
 const bytes = value => value == null ? "—" : Number(value) >= 1e6 ? `${number(Number(value)/1e6)} MB` : Number(value) >= 1000 ? `${number(Number(value)/1000)} kB` : `${number(value)} B`;
@@ -267,6 +267,15 @@ async function renderNetwork(data) {
   return networkMetrics(data)+panel("Chain identity",details([["Network",escape(s.network_name)],["Latest block",link('block',s.height,`#${number(s.height)}`)],["Genesis block",identifier('block',config.genesisHash),true],["Latest block hash",link('block',s.tip_hash,s.tip_hash),true],["Target block interval",`${number(n.target_block_time_seconds||35)} seconds`],["Transaction profiles","Lattice · Hash"]]),"","Chain identity and consensus parameters. Estimates reflect observed chain data, not a census of connected devices.");
 }
 
+function archiveHealth(data){
+  const s=data.status,a=data.analytics;
+  return panel('Archive response health',details([
+    ['Chain state',s.chain_synced?'Synced':'Syncing'],['Safe to serve',s.safe_to_serve?'Yes':'Not yet'],
+    ['Validation lag',`${number(s.validation_lag_blocks)} blocks`],['Latest block age',escape(age(s.tip_timestamp))],
+    ['Analytics index',a.height>=0?`#${number(a.height)}`:'Not available'],['Chain data refresh','Every 8 seconds']
+  ]),'','Health of the archive supplying this dashboard, not every node in the network. Peer geography is checked separately every minute.');
+}
+
 function renderAPI() {
   const endpoints=[["/explorer/dashboard","Dashboard snapshot, node status, mempool and indexed analytics"],["/explorer/holders?limit=25&offset=0","Paged confirmed address balances"],["/blocks/latest?limit=10","Recent canonical blocks"],["/block/height/1/summary","Block header, sizes and fees"],["/block/height/1/transactions?limit=25","Paged block transactions"],["/tx/{txid}/summary","Transaction metadata"],["/tx/{txid}/inputs?limit=25","Paged inputs"],["/tx/{txid}/outputs?limit=25","Paged outputs and recipients"],["/tx/{txid}/status","Canonical confirmation status"],["/tx/{txid}/proof","Transaction inclusion proof"],["/address/{address}?limit=25","Confirmed address balance and history"],["/address/{address}/utxos?limit=25","Paged unspent outputs"],["/mempool?limit=25","Pending transactions and fees"],["/network/stats","Supply, difficulty, observed hashrate and policy"],["/network/peers","Aggregated connection health; no wallet IP addresses"],["/explorer/node-map","Observed peer geography: deduplicated public-IP country totals and observer coverage; no IPs or node identifiers"]];
   return panel("Public read-only API",`<div class="ex-endpoint"><strong>Base URL</strong><p class="ex-hash">${escape(config.apiBase)}/api/v1${copy(config.apiBase+'/api/v1')}</p>GET requests only · no API key · paged responses · rate limited</div>${endpoints.map(([path,description])=>`<div class="ex-endpoint"><code>GET ${escape(path)}</code><br><span class="ex-muted">${escape(description)}</span></div>`).join("")}<p class="ex-note" style="padding-top:20px">Responses include the network and genesis identity. Clients must check them. This explorer reflects one node’s view; verify headers, proofs and current state for wallet decisions. Wallet, mining and administrative writes are not exposed.</p>`);
@@ -283,13 +292,13 @@ async function render(view,id,page,data) {
   if(view==="transactions") return renderTransactions(page,data);
   if(view==="stats") return rangeControls(view)+seriesCharts(await loadSeries(data))+policyStats(data);
   if(view==="mining") return renderMining(data);
-  if(view==="network") return nodeMapPanel()+await renderNetwork(data);
+  if(view==="network") return nodeMapPanel(true)+archiveHealth(data)+await renderNetwork(data);
   return renderAPI();
 }
 
 function locationState() {
   const params=new URLSearchParams(location.search), allowed=["overview","blocks","block","tx","address","mempool","holders","stats","mining","network","api","transactions"];
-  return {view:allowed.includes(params.get("view"))?params.get("view"):"overview",id:params.get("id") || "",page:Math.min(100000,Math.max(0,Number.parseInt(params.get("page"),10)||0))};
+  return {view:allowed.includes(params.get("view"))?params.get("view"):(location.pathname==='/explore/network/'?'network':'overview'),id:params.get("id") || "",page:Math.min(100000,Math.max(0,Number.parseInt(params.get("page"),10)||0))};
 }
 
 async function refresh(force=false) {
@@ -610,7 +619,7 @@ if(typeof document!=="undefined") {
   document.getElementById("explorer-search")?.addEventListener("submit",search);
   document.getElementById('search-input')?.addEventListener('input',updateAddressPreview);
   document.addEventListener("click",async event=>{
-    const anchor=event.target.closest('a[href^="?view="]');
+    const anchor=event.target.closest('a[href^="?view="],a[href^="/explore/?view="],a[href="/explore/network/"]');
     if(anchor&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();if(anchor.getAttribute("aria-disabled")!=="true")navigate(anchor.getAttribute("href"));return;}
     const button=event.target.closest("button");if(!button)return;
     if(button.hasAttribute('data-timeline-scroll')){const track=document.querySelector('.ex-block-track');track?.scrollBy({left:Number(button.dataset.timelineScroll)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}
@@ -630,6 +639,6 @@ if(typeof document!=="undefined") {
   window.addEventListener('offline',()=>showFreshness(true,'Your internet connection is offline.'));
   window.addEventListener('online',()=>refresh(true));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
-  setInterval(()=>{if(config.available&&current?.view!=='api'&&lastSuccessAt&&Date.now()-lastSuccessAt>30000&&!document.hidden&&!document.querySelector('.ex-chart-dialog[open],.ex-json-dialog[open]'))showFreshness(true,'No successful update in the last 30 seconds.');refresh();},config.refreshMs);
+  setInterval(()=>{if(config.available&&current?.view!=='api'&&lastSuccessAt&&Date.now()-lastSuccessAt>30000&&!document.hidden&&!document.querySelector('.ex-chart-dialog[open],.ex-json-dialog[open],.ex-node-dialog[open]'))showFreshness(true,'No successful update in the last 30 seconds.');refresh();},config.refreshMs);
   refresh();
 }

@@ -502,7 +502,7 @@ class Gateway:
     def map_share(self):
         if not self.map_observers:
             raise APIError(404, 'not_found')
-        return self.cached('node-map-local', lambda:node_geography_snapshot(self.node, secret=self.map_observers['key']), 60)
+        return self.cached('node-map-local', lambda:node_geography_snapshot(self.node, secret=self.map_observers['key']), 50)
 
     def node_map(self):
         if not self.map_observers:
@@ -604,7 +604,7 @@ class Gateway:
         if path == '/explorer/node-map':
             if query:
                 raise APIError(400, 'unsupported_parameter')
-            return self.cached('node-map', self.node_map, 60)
+            return self.cached('node-map', self.node_map, 55)
         if path in ("/explorer/series","/explorer/transactions"):
             allowed = {"days"} if path.endswith("/series") else {"days","limit","offset","since","until"}
             if set(query)-allowed or any(len(values)!=1 for values in query.values()):

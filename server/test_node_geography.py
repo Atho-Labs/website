@@ -43,7 +43,10 @@ class GeographyTests(unittest.TestCase):
         node.get.return_value['peers'] += [{'remote_addr':'8.8.4.4:1','handshake_ready':False}]
         result=snapshot(node,self.db)
         self.assertEqual(result['unique_public_ips'],4)
-        self.assertEqual(result['countries'],[{'code':'AU','count':1},{'code':'US','count':2}])
+        self.assertEqual([{k:r[k] for k in ('code','count')} for r in result['countries']],[{'code':'AU','count':1},{'code':'US','count':2}])
+        self.assertEqual(result['countries'][1]['connections'],4)
+        self.assertEqual(result['ipv4_peers'],3)
+        self.assertEqual(result['ipv6_peers'],1)
         self.assertEqual(result['unknown_ips'],1)
         self.assertEqual(result['excluded_connections'],1)
         self.assertNotIn('8.8.8.8',json.dumps(result))
@@ -93,6 +96,41 @@ class GeographyTests(unittest.TestCase):
         self.assertEqual(result['countries'],[])
         self.assertEqual(result['unknown_ips'],1)
 
+    def test_enriched_details_deduplicate_peers_but_not_connections(self):
+        node=self.node(['8.8.8.8:1','8.8.8.8:2','1.1.1.1:3'])
+        node.get.return_value['peers'][0]['direction']='Inbound'
+        node.get.return_value['peers'][1]['direction']='Outbound'
+        with patch('node_geography.time.time',return_value=864000):
+            a=snapshot(node,self.db,'a'*64)
+            b=snapshot(self.node(['8.8.8.8:3','[2606:4700::1111]:4']),self.db,'a'*64)
+        result=combine([a,b],2,now=864010)
+        self.assertTrue(result['details_complete'])
+        self.assertEqual(result['unique_public_ips'],3)
+        self.assertEqual(result['ready_connections'],5)
+        self.assertEqual(result['ipv4_peers'],2)
+        self.assertEqual(result['ipv6_peers'],1)
+        self.assertEqual(result['inbound_connections'],1)
+        self.assertEqual(result['outbound_connections'],1)
+        us=next(c for c in result['countries'] if c['code']=='US')
+        self.assertEqual((us['count'],us['connections'],us['observers']),(2,4,2))
+
+    def test_old_share_still_counts_peers_without_fabricating_details(self):
+        result=combine([self.sample()],1,now=864010)
+        self.assertFalse(result['details_complete'])
+        self.assertIsNone(result['ipv4_peers'])
+        self.assertIsNone(result['countries'][0]['connections'])
+        self.assertEqual(result['countries'][0]['observers'],1)
+
+    def test_inconsistent_extended_details_are_discarded(self):
+        with patch('node_geography.time.time',return_value=864000):
+            a=snapshot(self.node(['8.8.8.8:1']),self.db,'a'*64)
+        for field,bad in [('inbound_connections',999),('excluded_connections',2)]:
+            result=combine([a,{**a,field:bad}],2,now=864010)
+            self.assertEqual(result['observers_available'],1)
+        bad={**a,'identities':[{**a['identities'][0],'connections':5}]}
+        result=combine([a,bad],2,now=864010)
+        self.assertEqual(result['observers_available'],1)
+
     def test_observer_config_validation(self):
         path=self.db.parent/'config.json'
         self.assertIsNone(load_observers(path))
@@ -107,6 +145,16 @@ class GeographyTests(unittest.TestCase):
         try:
             with self.assertRaises(APIError):gateway.get('/explorer/node-map',{'ip':['8.8.8.8']})
             with self.assertRaises(APIError):gateway.get('/explorer/node-map-share',{})
+        finally:gateway.dashboard_workers.shutdown();gateway.map_workers.shutdown()
+
+    def test_server_cache_expires_before_browser_minute_check(self):
+        gateway=Gateway(Mock(),Mock());gateway.cached=Mock(return_value={})
+        try:
+            gateway.get('/explorer/node-map',{})
+            self.assertEqual(gateway.cached.call_args.args[2],55)
+            gateway.map_observers={'key':'a'*64,'origins':[]}
+            gateway.map_share()
+            self.assertEqual(gateway.cached.call_args.args[2],50)
         finally:gateway.dashboard_workers.shutdown();gateway.map_workers.shutdown()
 
     def test_shared_deadline_and_separate_worker_pool(self):

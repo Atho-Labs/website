@@ -44,10 +44,10 @@ class Routes(unittest.TestCase):
                 self.assertEqual(headers["Location"], f"/{name}?source=old")
 
     def test_home_explorer_and_assets(self):
-        for old, new in (("/index.html", "/"), ("/explore/index.html", "/explore/")):
+        for old, new in (("/index.html", "/"), ("/explore/index.html", "/explore/"), ("/explore/network/index.html", "/explore/network/")):
             status, headers, _ = self.request(old)
             self.assertEqual((status, headers["Location"]), (301, new))
-        for path in ("/", "/explore/", "/favicon.ico", "/assets/media/favicon-96.png", "/assets/media/apple-touch-icon.png", "/assets/files/atho-whitepaper.pdf"):
+        for path in ("/", "/explore/", "/explore/network/", "/assets/media/network-share-card.png", "/favicon.ico", "/assets/media/favicon-96.png", "/assets/media/apple-touch-icon.png", "/assets/files/atho-whitepaper.pdf"):
             self.assertEqual(self.request(path)[0], 200, path)
         self.assertEqual(self.request("/docs", "HEAD")[0], 200)
         self.assertEqual(self.request("/missing-page")[0], 404)

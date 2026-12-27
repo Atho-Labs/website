@@ -31,7 +31,7 @@ class CleanURLHandler(http.server.SimpleHTTPRequestHandler):
     def send_head(self):
         url = urlsplit(self.path)
         target = None
-        if url.path in {"/index.html", "/explore/index.html"}:
+        if url.path in {"/index.html", "/explore/index.html", "/explore/network/index.html"}:
             target = url.path[:-len("index.html")]
         elif url.path.startswith("/") and url.path[1:-5] in self.pages and url.path.endswith(".html"):
             target = url.path[:-5]
