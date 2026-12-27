@@ -88,6 +88,14 @@ sensitive diagnostic data. Atho support does not need your recovery phrase.
 
 ## Publishing
 
+Current Core release: [v1.0.1](https://github.com/Atho-Labs/Atho-Core/releases/tag/v1.0.1).
+The homepage and [releases page](releases.html) link to its signed source archive,
+verification materials, compatibility guidance and synchronization/explorer patch
+notes. This is source-only, not a prebuilt desktop installer. The Web Wallet
+keeps its separate Beta version. Update these labels and run
+`python3 scripts/test_release_content.py` and
+`python3 scripts/check_release_page.py` when publishing a new Core release.
+
 **Cloudflare Pages publishes this website automatically from GitHub `main`.**
 The workflow stays simple: edit, commit and push. Cloudflare runs the gateway
 regression checks, builds the public-only bundle and publishes it to

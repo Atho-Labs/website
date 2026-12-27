@@ -307,7 +307,7 @@ export const siteContent = {
       label: "Protocol",
       title: "Launch V1 implementation",
       copy: "The current code implements the public UTXO chain, 15.875M soft-cap schedule, transaction authorization, and encrypted P2P.",
-      hover: "Atho Core v1.0.0 is available as a signed source release. Verify the release materials before building."
+      hover: "Atho Core v1.0.1 is available as a signed source release with synchronization and explorer responsiveness fixes. Verify the release materials before building."
     },
     {
       label: "Network",

@@ -751,7 +751,7 @@ export ATHO_WALLET_PASSWORD
           <table>
             <thead><tr><th>Mode</th><th>P2P / RPC</th><th>Current public status</th></tr></thead>
             <tbody>
-              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Mainnet live · Atho Core v1.0.0</td></tr>
+              <tr><td>Mainnet</td><td>56000 / 9010</td><td>Mainnet live · Atho Core v1.0.1</td></tr>
               <tr><td>Testnet</td><td>9100 / 9110</td><td>Public testnet offline; configure explicit peers for private testing</td></tr>
               <tr><td>Regnet</td><td>9200 / 9210</td><td>Available for local deterministic development</td></tr>
               <tr><td>Prunetest</td><td>9300 / 9310</td><td>Available for isolated storage/pruning tests</td></tr>
@@ -885,7 +885,8 @@ cargo clippy --workspace --all-targets -- -D warnings</code></pre>
       </section>
       <section class="docs-section" id="verification">
         <h2>Artifact Verification</h2>
-        <p>Production distributions should include deterministic checksums, a signed release manifest, source revision, build environment, supported platforms, and upgrade notes. Verify signatures and hashes before running downloaded binaries.</p>
+        <p>Atho Core <a href="./releases">v1.0.1</a> is a source-only maintenance release for the v1.0.0 network. Download the signed source tag, source archive, SSH-signed checksums and <code>VERIFYING-RELEASE.md</code> from the <a href="https://github.com/Atho-Labs/Atho-Core/releases/tag/v1.0.1">official release</a>. Verify before building. No prebuilt installers or binary-signature catalog are included. Preserve wallet backups and the existing database when upgrading; no chain reset is needed.</p>
+        <p>Binary distributions should include deterministic checksums, a signed release manifest, source revision, build environment, supported platforms, and upgrade notes. Verify signatures and hashes before running downloaded binaries.</p>
         <p>The current <code>scripts/release.py</code> workflow signs one manifest with both Falcon-512 and SLH-DSA-SHAKE-128s. Verification requires both signatures, a separately authenticated public trust bundle, artifact hashes and matching release metadata. Once trust is provisioned, run <code>python3 scripts/release.py verify /path/to/downloaded-atho</code>; verification does not execute or install the files. See the <a href="https://github.com/Atho-Labs/Atho-Alpha/blob/main/docs/release.md" target="_blank" rel="noopener noreferrer">dual-profile release guide</a> for trust setup and rollback-history requirements. Checksums alone do not authenticate a publisher.</p>
       </section>
       <section class="docs-section" id="launch-gates">
