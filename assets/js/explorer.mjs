@@ -2,7 +2,8 @@ import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch
 import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
 import { nonceText } from './explorer-integers.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
-import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=4';
+import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=5';
+import {captureViewport,restoreViewport,restoreLoadedViewport,beginViewportNavigation,restoreHistoryViewport} from './explorer-scroll.mjs?v=1';
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
@@ -322,11 +323,12 @@ async function refresh(force=false) {
       document.getElementById("network-notice").textContent="Public testnet is offline · Private testnets remain available from the repository.";
       document.getElementById("last-updated").textContent="No public testnet data";
       document.title="Atho Explorer";
+      restoreLoadedViewport();
       return;
     }
     if(force) cache.clear();
     // Documentation stays usable even if the node is unavailable.
-    if(state.view==="api") {container.innerHTML=renderAPI();container.setAttribute("aria-busy","false");return;}
+    if(state.view==="api") {container.innerHTML=renderAPI();container.setAttribute("aria-busy","false");restoreLoadedViewport();return;}
     // Detail pages need only a lightweight tip, never the full analytics dashboard.
     const detail=['block','tx','address'].includes(state.view);
     const data=detail?{status:await api('/status',6000),analytics:{},stats:{}}:await api("/explorer/dashboard",6000);
@@ -406,6 +408,7 @@ async function search(event) {
 }
 
 function mountContent(container,html,key){
+  const viewport=container.dataset.viewKey===key?captureViewport():null;
   const focused=document.activeElement,focusLabel=container.dataset.viewKey===key&&container.contains(focused)&&focused.matches('[data-expand-chart]')?focused.getAttribute('aria-label'):null;
   const mapFocused=container.dataset.viewKey===key&&focused.closest('.ex-node-panel');
   const template=document.createElement('template');template.innerHTML=html;
@@ -432,7 +435,10 @@ function mountContent(container,html,key){
   container.replaceChildren(template.content);
   for(const node of container.querySelectorAll('.ex-hash'))if(/^[0-9a-fA-F]{96}$/.test(node.textContent.trim())&&!node.nextElementSibling?.matches('[data-copy]'))node.insertAdjacentHTML('afterend',copy(node.textContent.trim()));
   addChartControls(container);
-  setupNodeMaps(container,api);
+  setupNodeMaps(container,api).then(()=>{if(container.dataset.viewKey===key)restoreLoadedViewport();});
+  // Reparenting a tall map can temporarily shrink the document and clamp scrollY.
+  // Restore its viewport anchor synchronously, before the browser can paint.
+  restoreViewport(viewport);
   if(mapFocused&&focused.isConnected)focused.focus({preventScroll:true});
   if(focusLabel)[...container.querySelectorAll('[data-expand-chart]')].find(button=>button.getAttribute('aria-label')===focusLabel)?.focus({preventScroll:true});
   if(animate)for(const row of container.querySelectorAll('[data-row-key]'))if(!oldRows.has(row.dataset.rowKey))row.animate([{backgroundColor:'#12426c'},{backgroundColor:'transparent'}],{duration:1000});
@@ -587,7 +593,7 @@ async function viewJSON(button){
   }
 }
 
-function navigate(href) {document.querySelector('.ex-json-dialog')?.close();document.querySelector('.ex-chart-dialog')?.close();const url=new URL(href,location.href);url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"auto"});}
+function navigate(href) {beginViewportNavigation();document.querySelector('.ex-json-dialog')?.close();document.querySelector('.ex-chart-dialog')?.close();document.querySelector('.ex-node-dialog')?.close();const url=new URL(href,location.href);url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"instant"});}
 function addChartSummary(root,model){
   if(root.querySelector(':scope>.ex-chart-summary'))return;
   const date=stamp=>new Date(stamp*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -635,7 +641,7 @@ if(typeof document!=="undefined") {
     if(button.hasAttribute("data-copy")){try{await navigator.clipboard.writeText(button.dataset.copy);toast("Copied to clipboard");}catch{toast("Copy unavailable; select and copy the text.");}}
     if(button.hasAttribute("data-json"))return viewJSON(button);
   });
-  window.addEventListener("popstate",()=>refresh(true));
+  window.addEventListener("popstate",()=>{restoreHistoryViewport();refresh(true);});
   window.addEventListener('offline',()=>showFreshness(true,'Your internet connection is offline.'));
   window.addEventListener('online',()=>refresh(true));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});

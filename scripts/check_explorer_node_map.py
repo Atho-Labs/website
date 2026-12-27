@@ -62,11 +62,23 @@ def main():
                 expect(page.locator('.ex-node-selection strong')).to_have_text('Germany')
                 expect(page.locator('.ex-node-selection span')).to_contain_text('7 observed')
                 expect(page.locator('.ex-node-selection .ex-node-facts dd')).to_have_text(['7','0','24','3'])
+                if width<=900:
+                    expect(page.locator('.ex-node-stats')).to_be_hidden()
+                    expect(page.locator('.ex-node-selection')).to_be_hidden()
+                    expect(page.locator('.ex-node-method')).to_be_hidden()
+                    expect(page.locator('.ex-node-compact-summary')).to_be_visible()
+                    expect(page.locator('.ex-node-compact-selection')).to_have_text('Germany · 7 observed public IPs')
+                    expect(page.get_by_role('link',name='Detailed network view')).to_be_visible()
                 page.locator('[data-node-zoom="in"]').click()
                 expect(page.locator('[data-node-zoom-label]')).to_contain_text('2×')
                 if width==390:
                     calls=state['requests']
+                    page.evaluate("scrollTo({top:document.querySelector('.ex-node-panel').offsetTop+80,behavior:'instant'})")
+                    page.wait_for_timeout(100)
+                    before=page.locator('.ex-node-panel').evaluate('n=>n.getBoundingClientRect().top')
                     page.wait_for_timeout(8500)
+                    after=page.locator('.ex-node-panel').evaluate('n=>n.getBoundingClientRect().top')
+                    assert abs(after-before)<2,('Dashboard refresh moved map',before,after)
                     expect(page.locator('[data-node-zoom-label]')).to_contain_text('2×')
                     expect(page.locator('[data-node-zoom="in"]')).to_be_focused()
                     assert state['requests']==calls,'Dashboard refresh must not refetch geography or reset its controls'
@@ -87,11 +99,59 @@ def main():
                 page.goto(base+'/explore/network/',wait_until='networkidle')
                 expect(page.locator('.ex-node-world')).to_be_visible()
                 expect(page.locator('.ex-node-deep')).to_be_visible()
+                expect(page.locator('.ex-node-stats')).to_be_visible()
+                page.locator('.ex-node-country-list button[data-map-country="DE"]').click()
+                expect(page.locator('.ex-node-selection .ex-node-facts')).to_be_visible()
+                expect(page.locator('.ex-node-selection .ex-node-facts dd')).to_have_text(['7','0','24','3'])
                 expect(page.get_by_role('heading',name='Archive response health')).to_be_visible()
                 assert page.locator('meta[property="og:image"]').get_attribute('content').endswith('network-share-card.png?v=1')
                 assert page.locator('link[rel="canonical"]').get_attribute('href').endswith('/explore/network/')
                 assert not errors,errors
                 page.close();print(f'PASS overview + network, country selection, zoom, dialog, focus: {width}px')
+            # Reloads wait for the asynchronous map before restoring the viewport.
+            # New-view navigation still starts at the top; Back restores that entry.
+            for width in (390,768,1440):
+                page=browser.new_page(viewport={'width':width,'height':900})
+                page.route('**/api/v1/**',route_api)
+                page.goto(base+'/explore/?view=overview',wait_until='networkidle')
+                expect(page.locator('.ex-node-world')).to_be_visible()
+                page.evaluate("scrollTo({top:scrollY+document.querySelector('.ex-node-panel').getBoundingClientRect().top+70,behavior:'instant'})")
+                page.wait_for_timeout(150)
+                before=page.locator('.ex-node-panel').evaluate('n=>n.getBoundingClientRect().top')
+                page.reload(wait_until='networkidle')
+                expect(page.locator('.ex-node-world')).to_be_visible()
+                page.wait_for_timeout(150)
+                after=page.locator('.ex-node-panel').evaluate('n=>n.getBoundingClientRect().top')
+                assert abs(after-before)<2,('Reload lost map position',width,before,after)
+                # Invoke the same accessible link without Playwright first scrolling
+                # it into view, to verify navigation isn't reusing the old offset.
+                page.get_by_role('link',name='Detailed network view').evaluate('n=>n.click()')
+                expect(page.locator('.ex-node-deep')).to_be_visible()
+                assert page.evaluate('scrollY')<2,'New view must start at top'
+                page.go_back(wait_until='networkidle')
+                expect(page.locator('.ex-node-compact-selection')).to_have_count(1)
+                page.wait_for_timeout(150)
+                after=page.locator('.ex-node-panel').evaluate('n=>n.getBoundingClientRect().top')
+                assert abs(after-before)<2,('Back lost map position',width,before,after)
+                if width==390:
+                    held=[]
+                    def hold_geography(route):
+                        if route.request.url.split('?')[0].endswith('/explorer/node-map'):held.append(route)
+                        else:route_api(route)
+                    page.unroute('**/api/v1/**',route_api)
+                    page.route('**/api/v1/**',hold_geography)
+                    page.reload(wait_until='domcontentloaded')
+                    expect(page.locator('.ex-node-map')).to_be_visible()
+                    page.wait_for_timeout(250)
+                    assert held,'Geography request should still be waiting'
+                    page.mouse.wheel(0,-200)
+                    page.wait_for_timeout(100)
+                    page.evaluate("scrollTo({top:0,behavior:'instant'})")
+                    for request in held:route_api(request)
+                    expect(page.locator('.ex-node-world')).to_be_visible()
+                    page.wait_for_timeout(150)
+                    assert page.evaluate('scrollY')<2,'Late map response must not undo a user scroll'
+                page.close();print(f'PASS browser reload, new-view top and Back viewport restoration: {width}px')
             # Real one-minute cadence, including expanded maps, with virtual time.
             page=browser.new_page(viewport={'width':390,'height':1000});page.clock.install();page.route('**/api/v1/**',route_api)
             page.goto(base+'/explore/network/',wait_until='networkidle')
@@ -121,7 +181,7 @@ def main():
             page.route('**/map-cache-boundary',lambda r:r.fulfill(content_type='text/html',body='<html><body></body></html>'))
             page.goto(base+'/map-cache-boundary')
             page.evaluate('''async sample=>{
-                const {nodeMapPanel,setupNodeMaps}=await import('/assets/js/explorer-node-map.mjs?v=4');
+                const {nodeMapPanel,setupNodeMaps}=await import('/assets/js/explorer-node-map.mjs?v=5');
                 document.body.innerHTML=nodeMapPanel();window.wireCalls=0;
                 let cached,at=0;
                 const loader=async(path,ttl)=>{
