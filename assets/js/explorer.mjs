@@ -2,6 +2,7 @@ import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch
 import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
 import { nonceText } from './explorer-integers.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
+import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=1';
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
@@ -149,7 +150,7 @@ function adoption(data) {
 async function renderOverview(data) {
   const blockTrack = `<div class="ex-block-track">${data.blocks.map(block=>`<a class="ex-block-tile" style="--block-fill:${Math.min(100,100*block.vsize_bytes/(data.stats.active_block_limit_vbytes||1000000))}%" href="${escape(route("block",block.height))}" title="Mined ${escape(new Date(block.timestamp*1000).toLocaleString())}"><span class="ex-block-age">${age(block.timestamp)}</span><strong>#${number(block.height)}</strong><span>${bytes(block.vsize_bytes)} vsize</span><span>${number(block.transaction_count)} ${block.transaction_count===1?"transaction":"transactions"}</span><small>${atoms(block.fees_total_atoms)} ATHO fees</small></a>`).join("")}</div>`;
   return `<section class="ex-chain-section"><div class="ex-panel-head"><h2>Latest blocks</h2><div class="ex-timeline-controls"><button type="button" data-timeline-scroll="-1" aria-label="Scroll to newer blocks" title="Newer blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button type="button" data-timeline-scroll="1" aria-label="Scroll to older blocks" title="Older blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button><a href="?view=blocks">Block history</a></div></div>${blockTrack}<p class="ex-timeline-hint">Swipe or drag to explore</p></section>`+networkMetrics(data)+
-    panel("Mempool",mempoolMap(data.mempool,data.stats),'<a href="?view=mempool">Pending transactions</a>')+
+    nodeMapPanel()+panel("Mempool",mempoolMap(data.mempool,data.stats),'<a href="?view=mempool">Pending transactions</a>')+
     `<div class="ex-overview-flow">${panel("Transaction activity · 7 days",chart(data.activity.points,"transactions","Indexed transactions","tx",undefined,{start:data.activity.start,end:data.activity.end,clickable:true}),'<a href="?view=transactions">Browse history</a>',"Hourly UTC bins · select a point to inspect")}${panel("Signature profiles",adoption(data.analytics),'<a href="/docs#cryptography">About profiles</a>')}</div>`+
     panel("Recent transactions",txRows(data.recent.items),'<a href="?view=transactions">Last 7 days →</a>',"Mining rewards and payments · output values include change");
 }
@@ -262,11 +263,12 @@ function renderMining(data) {
 
 async function renderNetwork(data) {
   const s=data.status,n=data.stats;
+  // The same country map is mounted on Overview and Network.
   return networkMetrics(data)+panel("Chain identity",details([["Network",escape(s.network_name)],["Latest block",link('block',s.height,`#${number(s.height)}`)],["Genesis block",identifier('block',config.genesisHash),true],["Latest block hash",link('block',s.tip_hash,s.tip_hash),true],["Target block interval",`${number(n.target_block_time_seconds||35)} seconds`],["Transaction profiles","Lattice · Hash"]]),"","Chain identity and consensus parameters. Estimates reflect observed chain data, not a census of connected devices.");
 }
 
 function renderAPI() {
-  const endpoints=[["/explorer/dashboard","Dashboard snapshot, node status, mempool and indexed analytics"],["/explorer/holders?limit=25&offset=0","Paged confirmed address balances"],["/blocks/latest?limit=10","Recent canonical blocks"],["/block/height/1/summary","Block header, sizes and fees"],["/block/height/1/transactions?limit=25","Paged block transactions"],["/tx/{txid}/summary","Transaction metadata"],["/tx/{txid}/inputs?limit=25","Paged inputs"],["/tx/{txid}/outputs?limit=25","Paged outputs and recipients"],["/tx/{txid}/status","Canonical confirmation status"],["/tx/{txid}/proof","Transaction inclusion proof"],["/address/{address}?limit=25","Confirmed address balance and history"],["/address/{address}/utxos?limit=25","Paged unspent outputs"],["/mempool?limit=25","Pending transactions and fees"],["/network/stats","Supply, difficulty, observed hashrate and policy"],["/network/peers","Aggregated connection health; no wallet IP addresses"]];
+  const endpoints=[["/explorer/dashboard","Dashboard snapshot, node status, mempool and indexed analytics"],["/explorer/holders?limit=25&offset=0","Paged confirmed address balances"],["/blocks/latest?limit=10","Recent canonical blocks"],["/block/height/1/summary","Block header, sizes and fees"],["/block/height/1/transactions?limit=25","Paged block transactions"],["/tx/{txid}/summary","Transaction metadata"],["/tx/{txid}/inputs?limit=25","Paged inputs"],["/tx/{txid}/outputs?limit=25","Paged outputs and recipients"],["/tx/{txid}/status","Canonical confirmation status"],["/tx/{txid}/proof","Transaction inclusion proof"],["/address/{address}?limit=25","Confirmed address balance and history"],["/address/{address}/utxos?limit=25","Paged unspent outputs"],["/mempool?limit=25","Pending transactions and fees"],["/network/stats","Supply, difficulty, observed hashrate and policy"],["/network/peers","Aggregated connection health; no wallet IP addresses"],["/explorer/node-map","Observed peer geography: deduplicated public-IP country totals and observer coverage; no IPs or node identifiers"]];
   return panel("Public read-only API",`<div class="ex-endpoint"><strong>Base URL</strong><p class="ex-hash">${escape(config.apiBase)}/api/v1${copy(config.apiBase+'/api/v1')}</p>GET requests only · no API key · paged responses · rate limited</div>${endpoints.map(([path,description])=>`<div class="ex-endpoint"><code>GET ${escape(path)}</code><br><span class="ex-muted">${escape(description)}</span></div>`).join("")}<p class="ex-note" style="padding-top:20px">Responses include the network and genesis identity. Clients must check them. This explorer reflects one node’s view; verify headers, proofs and current state for wallet decisions. Wallet, mining and administrative writes are not exposed.</p>`);
 }
 
@@ -281,7 +283,7 @@ async function render(view,id,page,data) {
   if(view==="transactions") return renderTransactions(page,data);
   if(view==="stats") return rangeControls(view)+seriesCharts(await loadSeries(data))+policyStats(data);
   if(view==="mining") return renderMining(data);
-  if(view==="network") return renderNetwork(data);
+  if(view==="network") return nodeMapPanel()+await renderNetwork(data);
   return renderAPI();
 }
 
@@ -291,6 +293,7 @@ function locationState() {
 }
 
 async function refresh(force=false) {
+  if(document.querySelector('.ex-node-dialog[open]')&&!force)return;
   if(document.querySelector('.ex-json-dialog[open]'))return;
   if(document.hidden&&!force) return;
   if(document.querySelector('.ex-chart-dialog[open]')&&!force) return;
@@ -322,7 +325,7 @@ async function refresh(force=false) {
     const content=await render(state.view,state.id,state.page,data);
     if(token!==generation) return;
     // A request started before opening a chart must not replace its source control.
-    if(document.querySelector('.ex-json-dialog[open]')||(!force&&document.querySelector('.ex-chart-dialog[open]'))) return;
+    if(document.querySelector('.ex-json-dialog[open]')||(!force&&document.querySelector('.ex-chart-dialog[open],.ex-node-dialog[open]'))) return;
     const viewKey=`${state.view}:${state.id}:${state.page}`;
     const scrolls=container.dataset.viewKey===viewKey?Array.from(container.querySelectorAll('.ex-scroll,.ex-block-track'),node=>node.scrollLeft):[];
     mountContent(container,content,viewKey);
@@ -395,7 +398,13 @@ async function search(event) {
 
 function mountContent(container,html,key){
   const focused=document.activeElement,focusLabel=container.dataset.viewKey===key&&container.contains(focused)&&focused.matches('[data-expand-chart]')?focused.getAttribute('aria-label'):null;
+  const mapFocused=container.dataset.viewKey===key&&focused.closest('.ex-node-panel');
   const template=document.createElement('template');template.innerHTML=html;
+  // Keep country selection, zoom and keyboard focus during dashboard refreshes.
+  if(container.dataset.viewKey===key){
+    const previous=container.querySelector('.ex-node-panel'),next=template.content.querySelector('.ex-node-panel');
+    if(previous&&next)next.replaceWith(previous);
+  }
   const animate=container.dataset.viewKey===key&&!matchMedia('(prefers-reduced-motion: reduce)').matches,updates=[];
   if(animate)for(const selector of ['.ex-block-track','.ex-transaction-map']){
     const old=container.querySelector(selector),next=template.content.querySelector(selector);if(!old||!next)continue;
@@ -414,6 +423,8 @@ function mountContent(container,html,key){
   container.replaceChildren(template.content);
   for(const node of container.querySelectorAll('.ex-hash'))if(/^[0-9a-fA-F]{96}$/.test(node.textContent.trim())&&!node.nextElementSibling?.matches('[data-copy]'))node.insertAdjacentHTML('afterend',copy(node.textContent.trim()));
   addChartControls(container);
+  setupNodeMaps(container,api);
+  if(mapFocused&&focused.isConnected)focused.focus({preventScroll:true});
   if(focusLabel)[...container.querySelectorAll('[data-expand-chart]')].find(button=>button.getAttribute('aria-label')===focusLabel)?.focus({preventScroll:true});
   if(animate)for(const row of container.querySelectorAll('[data-row-key]'))if(!oldRows.has(row.dataset.rowKey))row.animate([{backgroundColor:'#12426c'},{backgroundColor:'transparent'}],{duration:1000});
   requestAnimationFrame(()=>requestAnimationFrame(()=>updates.forEach(update=>update())));

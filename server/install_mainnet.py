@@ -144,7 +144,7 @@ def main():
         if miner_unit.is_file() and not miner_unit.is_symlink():
             shutil.move(str(miner_unit), str(backup / 'retired-miner.service'))
         run('systemctl', 'mask', 'atho-mainnet-miner.service')
-    for name in ('explorer_gateway.py',):
+    for name in ('explorer_gateway.py', 'node_geography.py'):
         shutil.copy2(stage / 'server' / name, Path('/opt/atho-explorer/server') / name)
     for name in ('web_wallet_preview.py', 'web_wallet_gateway.py', 'wallet_upstreams.py'):
         shutil.copy2(stage / 'server' / name, Path('/opt/atho-web-wallet/server') / name)

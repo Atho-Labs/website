@@ -6,8 +6,9 @@ to node state or accepts wallet/miner/admin commands. Python 3.11+, stdlib only.
 """
 from __future__ import annotations
 import argparse
+import hmac
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -21,6 +22,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
+from node_geography import snapshot as node_geography_snapshot, load_observers, read_observer, combine
 
 GENESIS = "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7"
 HASH = r"[0-9a-fA-F]{96}"
@@ -493,6 +495,36 @@ class Gateway:
         self.inflight = {}
         # Shared by coalesced dashboard loads; never multiplies per HTTP request.
         self.dashboard_workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="explorer-read")
+        # Slow observer DNS/TLS must never occupy dashboard/index read workers.
+        self.map_workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="explorer-map")
+        self.map_observers = load_observers()
+
+    def map_share(self):
+        if not self.map_observers:
+            raise APIError(404, 'not_found')
+        return self.cached('node-map-local', lambda:node_geography_snapshot(self.node, secret=self.map_observers['key']), 60)
+
+    def node_map(self):
+        if not self.map_observers:
+            return node_geography_snapshot(self.node)
+        config = self.map_observers
+        futures = [self.map_workers.submit(self.map_share)]
+        futures += [self.map_workers.submit(read_observer, origin, config['key'], self.node.genesis) for origin in config['origins']]
+        samples = []
+        # One total deadline, not a separate timeout for each observer. DNS can
+        # outlast a socket timeout; late work stays bounded in this separate pool.
+        done, pending = wait(futures, timeout=3.5)
+        for future in pending:
+            future.cancel()
+        for future in done:
+            try:
+                samples.append(future.result())
+            except Exception:
+                pass  # A failed observer is explicitly reflected in coverage.
+        try:
+            return combine(samples, len(config['origins'])+1)
+        except ValueError:
+            raise APIError(503,'map_observers_unavailable') from None
 
     def dashboard(self):
         status = self.dashboard_workers.submit(self.node.get, "/status")
@@ -569,6 +601,10 @@ class Gateway:
             raise APIError(429, "rate_limited")
 
     def get(self, path, query):
+        if path == '/explorer/node-map':
+            if query:
+                raise APIError(400, 'unsupported_parameter')
+            return self.cached('node-map', self.node_map, 60)
         if path in ("/explorer/series","/explorer/transactions"):
             allowed = {"days"} if path.endswith("/series") else {"days","limit","offset","since","until"}
             if set(query)-allowed or any(len(values)!=1 for values in query.values()):
@@ -658,7 +694,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "public, max-age=2" if status == 200 else "no-store")
+        private_map = urlsplit(self.path).path == '/api/v1/explorer/node-map-share'
+        self.send_header("Cache-Control", "public, max-age=2" if status == 200 and not private_map else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         origin = self.headers.get("Origin")
         if origin in ORIGINS:
@@ -676,7 +713,16 @@ class Handler(BaseHTTPRequestHandler):
             url = urlsplit(self.path)
             if len(self.path) > 2048 or not url.path.startswith("/api/v1/"):
                 raise APIError(404, "not_found")
-            data = self.server.gateway.get(url.path[len("/api/v1"):], parse_qs(url.query, keep_blank_values=True))
+            if url.path == '/api/v1/explorer/node-map-share':
+                config = self.server.gateway.map_observers
+                credential = self.headers.get('X-Atho-Map-Key', '')
+                if not config or not hmac.compare_digest(credential.encode(), config['key'].encode()):
+                    raise APIError(404,'not_found')
+                if url.query:
+                    raise APIError(400,'unsupported_parameter')
+                data = self.server.gateway.map_share()
+            else:
+                data = self.server.gateway.get(url.path[len("/api/v1"):], parse_qs(url.query, keep_blank_values=True))
             self.send_json(200, {"success": True, "network_id": "atho-mainnet", "genesis_hash": self.server.gateway.node.genesis,
                                  "api_version": "v1", "data": data})
         except APIError as error:

@@ -35,6 +35,9 @@ DASHBOARD = dict(activity=SERIES,recent=dict(items=[TXDATA]),status=dict(height=
 
 
 def fixture(path):
+    if path == '/explorer/node-map':
+        import time
+        return dict(scope='observer_union',observed_at=int(time.time()),unique_public_ips=3,unknown_ips=0,countries=[dict(code='US',count=2),dict(code='DE',count=1)],database_edition='2026-12',geolocation_available=True,excluded_connections=0,refresh_seconds=60,observers_available=4,observers_expected=4)
     if path == '/status': return DASHBOARD['status']
     if path == '/explorer/dashboard': return DASHBOARD
     if path == '/explorer/series': return SERIES
