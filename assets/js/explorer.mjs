@@ -2,7 +2,7 @@ import { explorerConfig as config } from "./explorer-config.mjs?v=mainnet-launch
 import { MAINNET_GENESIS_QUOTE } from './mainnet-network.mjs';
 import { nonceText } from './explorer-integers.mjs';
 import { blockAge, layoutTreemap } from "./explorer-layout.mjs?v=20261219";
-import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=1';
+import {nodeMapPanel, setupNodeMaps} from './explorer-node-map.mjs?v=2';
 
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";

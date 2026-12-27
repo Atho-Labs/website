@@ -68,6 +68,9 @@ def main():
                     expect(page.locator('[data-node-zoom-label]')).to_contain_text('2×')
                     expect(page.locator('[data-node-zoom="in"]')).to_be_focused()
                     assert state['requests']==calls,'Dashboard refresh must not refetch geography or reset its controls'
+                page.locator('.ex-node-country-list button[data-map-country="US"]').click()
+                page.locator('.ex-node-pin[data-map-country="DE"] circle:not(.ex-node-halo)').click()
+                expect(page.locator('.ex-node-selection strong')).to_have_text('Germany')
                 page.locator('[data-node-zoom="reset"]').click()
                 expect(page.locator('[data-node-zoom-label]')).to_contain_text('1×')
                 page.locator('[data-expand-node-map]').click()
