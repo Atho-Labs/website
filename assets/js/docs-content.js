@@ -601,6 +601,7 @@ export ATHO_WALLET_PASSWORD
       </section>
       <section class="docs-section" id="node-configuration">
         <h2>Configuration Sources</h2>
+        <p>Want other peers to connect to your desktop node? Follow the <a href="./public-node">illustrated public-node guide</a> for Portmap.io, OpenVPN, the mainnet P2P port, explicit endpoint advertisement and safe inbound verification. No mining is required.</p>
         <p>Atho accepts command-line flags, environment variables, and an optional owner-only <code>atho.conf</code>. Use explicit per-network data roots and never point two incompatible rule sets at the same storage.</p>
         <p>Public P2P may bind a reachable interface. RPC and HTTP control interfaces may not.</p>
       </section>

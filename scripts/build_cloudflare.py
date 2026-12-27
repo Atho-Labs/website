@@ -16,6 +16,7 @@ ROOT_FILES = {
     'index.html', 'contact.html', 'docs.html', 'whitepaper.html', 'join.html',
     'networks.html', 'roadmap.html', 'simulator.html', 'favicon.ico',
     'robots.txt', 'sitemap.xml', '404.html', 'wallet-guide.html', 'releases.html',
+    'public-node.html',
 }
 SUFFIXES = {'.html', '.css', '.js', '.mjs', '.wasm', '.json', '.svg', '.png',
             '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.pdf', '.txt', '.woff',

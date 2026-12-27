@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}/.."
 python3 scripts/test_release_content.py
+python3 scripts/test_public_node_content.py
 python3 -m unittest discover -s server -q
 python3 scripts/test_web_wallet_gateway.py
 python3 scripts/test_wallet_network.py

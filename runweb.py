@@ -26,7 +26,7 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 class CleanURLHandler(http.server.SimpleHTTPRequestHandler):
     """Mirror the public Apache routes without exposing internal filenames."""
-    pages = {"docs", "whitepaper", "join", "networks", "roadmap", "contact", "simulator", "wallet-guide", "releases"}
+    pages = {"docs", "whitepaper", "join", "networks", "roadmap", "contact", "simulator", "wallet-guide", "releases", "public-node"}
 
     def send_head(self):
         url = urlsplit(self.path)

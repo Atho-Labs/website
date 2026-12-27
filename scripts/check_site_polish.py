@@ -12,10 +12,10 @@ chapters=['overview','protocol','cryptography','monetary-policy','transactions-f
           'wallets','web-wallet','headless-binaries','nodes-mining','encrypted-p2p',
           'rpc-api','network-status','storage-sync','security','operations',
           'developer-reference','faq']
-expected={'Overview','Protocol','White paper','Encrypted P2P','Headless Binaries',
+expected={'Overview','Protocol','White paper','Encrypted P2P','Headless Binaries','Releases & Patch Notes',
           'RPC and API','Monetary Simulator','Current Status','Network Modes',
           'Build Atho','Documentation','Contact','Web Wallet','Wallet Guide',
-          'Web Wallet Education','Explorer','Atho Labs','Website Repository',
+          'Web Wallet Education','Open Your Node','Explorer','Atho Labs','Website Repository',
           'Developer Reference','Apache 2.0','Discord','X','Telegram','Email'}
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/opt/google/chrome/chrome',headless=True)
@@ -34,7 +34,7 @@ with sync_playwright() as p:
             else:
                 expect(page.locator('.footer-column')).to_have_count(5)
                 labels=page.locator('.footer-column a').evaluate_all('(ns)=>ns.map(n=>n.querySelector("span").textContent)')
-                assert len(labels)==24 and set(labels)==expected,(route,labels)
+                assert len(labels)==26 and set(labels)==expected,(route,labels)
                 limit=1300 if width<=700 else 850 if width<=1000 else 700 if width<1440 else 550
                 assert page.locator('.site-footer').bounding_box()['height'] < limit,(width,route,'footer too tall')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,route,'overflow')

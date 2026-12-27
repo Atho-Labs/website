@@ -337,6 +337,7 @@ export const siteContent = {
         { label: "White paper", href: "./whitepaper" },
         { label: "Encrypted P2P", href: "./docs#encrypted-p2p" },
         { label: "Headless Binaries", href: "./docs#headless-binaries" },
+        { label: "Open Your Node", href: "./public-node" },
         { label: "RPC and API", href: "./docs#rpc-api" }
       ]
     },

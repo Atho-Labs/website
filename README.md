@@ -21,6 +21,7 @@ review the service boundaries, run local previews and contribute improvements.
 | Web Wallet — Beta v0.01 | [Open Web Wallet](https://atho.io/webwallet/) | [Wallet guide](webwallet/README.md), [browser interface](webwallet/), [Rust/WASM engine](webwallet/engine/), [wallet gateway](server/web_wallet_preview.py) |
 | Wallet safety education | [Read before using the wallet](https://atho.io/webwallet/education/) | [Education page](webwallet/education/index.html) |
 | Wallet how-to guide | [Create, receive, send and recover](https://atho.io/wallet-guide) | [Wallet Guide](wallet-guide.html) |
+| Public node guide | [Open your node to incoming peers](https://atho.io/public-node) | [Portmap and desktop setup](public-node.html) |
 | Blockchain Explorer | [Open Explorer](https://atho.io/explore/) | [Explorer interface](explore/index.html), [client code](assets/js/explorer.mjs), [backend and operations guide](server/README.md) |
 | Protocol documentation | [Documentation](https://atho.io/docs) · [Whitepaper](https://atho.io/whitepaper) | [Documentation content](assets/js/docs-content.js), [published papers](assets/files/) |
 
@@ -112,6 +113,8 @@ workflows and bundle tooling are retained for manual rollback only; ordinary
 pushes no longer invoke IONOS Deploy Now.
 
 ## Current Pages
+
+- `public-node.html` (`/public-node`): an illustrated, mobile-friendly desktop guide to Portmap.io, OpenVPN, safe P2P forwarding, explicit endpoint advertisement, external verification and shutdown. Provider illustrations are labeled; the native-client capture uses an isolated offline demo. No account credentials or live wallet information are used. Run `python3 scripts/test_public_node_content.py` and `python3 scripts/check_public_node_guide.py` before publishing guide changes.
 
 - `index.html`: protocol homepage and current network status
 - `docs.html`: searchable, section-based implementation documentation
