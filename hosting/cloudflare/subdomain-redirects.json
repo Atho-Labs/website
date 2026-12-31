@@ -6,7 +6,7 @@
     {
       "ref": "explorer_legacy_root",
       "description": "explorer legacy root",
-      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and http.request.uri.path in {\"/explore\" \"/explore/\" \"/explore/index.html\"})",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\" \"webwallet.atho.io\"} and http.request.uri.path in {\"/explore\" \"/explore/\" \"/explore/index.html\"})",
       "action": "redirect",
       "action_parameters": {
         "from_value": {
@@ -22,7 +22,7 @@
     {
       "ref": "explorer_legacy_network",
       "description": "explorer legacy network",
-      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and http.request.uri.path in {\"/explore/network\" \"/explore/network/\" \"/explore/network/index.html\"})",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\" \"webwallet.atho.io\"} and http.request.uri.path in {\"/explore/network\" \"/explore/network/\" \"/explore/network/index.html\"})",
       "action": "redirect",
       "action_parameters": {
         "from_value": {
@@ -38,7 +38,7 @@
     {
       "ref": "explorer_legacy_descendants",
       "description": "explorer legacy descendants",
-      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and starts_with(http.request.uri.path, \"/explore/\"))",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\" \"webwallet.atho.io\"} and starts_with(http.request.uri.path, \"/explore/\"))",
       "action": "redirect",
       "action_parameters": {
         "from_value": {
@@ -61,6 +61,38 @@
           "status_code": 301,
           "target_url": {
             "value": "https://explorer.atho.io/"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "wallet_subdomain_canonical_path",
+      "description": "Normalize wallet paths on the same storage origin",
+      "expression": "(http.host eq \"webwallet.atho.io\" and http.request.uri.path in {\"/webwallet\" \"/webwallet/\" \"/webwallet/index.html\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "value": "https://webwallet.atho.io/"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "explorer_network_canonical_path",
+      "description": "Normalize the new network page index URL",
+      "expression": "(http.host eq \"explorer.atho.io\" and http.request.uri.path eq \"/network/index.html\")",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "value": "https://explorer.atho.io/network/"
           },
           "preserve_query_string": true
         }

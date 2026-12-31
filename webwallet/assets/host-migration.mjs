@@ -1,7 +1,7 @@
 // Origin changes never transfer, delete or unlock browser wallet storage.
 export function walletHostDecision({hostname,search='',hash='',vaults}) {
   if (!Array.isArray(vaults)) throw new Error('Wallet inventory is unavailable.');
-  const legacy=['atho.io','www.atho.io'].includes(hostname);
+  const legacy=['atho.io','www.atho.io','explorer.atho.io'].includes(hostname);
   const params=new URLSearchParams(search);
   if (legacy && vaults.length===0 && params.get('legacy')!=='1') {
     params.delete('legacy');

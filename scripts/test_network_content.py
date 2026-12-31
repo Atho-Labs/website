@@ -17,7 +17,7 @@ class NetworkContentTests(unittest.TestCase):
         meta={a.get('property',a.get('name')):a.get('content') for tag,a in tags if tag=='meta'}
         self.assertIn('Atho Network',meta['og:title'])
         self.assertEqual(meta['og:url'],'https://explorer.atho.io/network/')
-        self.assertEqual(meta['og:image'],'https://atho.io/assets/media/network-share-card.png?v=1')
+        self.assertEqual(meta['og:image'],'https://explorer.atho.io/assets/media/network-share-card-v002.png')
         self.assertEqual(meta['twitter:image'],meta['og:image'])
         self.assertEqual(meta['twitter:card'],'summary_large_image')
         self.assertIn(('link',{'rel':'canonical','href':'https://explorer.atho.io/network/'}),tags)

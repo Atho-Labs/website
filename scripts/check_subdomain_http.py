@@ -34,18 +34,29 @@ for url,source in [('https://explorer.atho.io/','explore/index.html'),('https://
  for key in ('og:image','og:title','og:description','twitter:image','twitter:card'):
   assert tags.meta.get(key)==expected.meta.get(key),(url,key)
  assert tags.meta['og:url']==url
- image_url=tags.meta['og:image'];assert urlsplit(image_url).hostname=='atho.io'
+ assert tags.meta['og:image:secure_url']==tags.meta['og:image']
+ assert tags.meta['og:image:type']=='image/png'
+ assert tags.meta.get('twitter:image:alt')
+ image_url=tags.meta['og:image'];assert urlsplit(image_url).hostname==urlsplit(url).hostname
  status,image_headers,image=get(image_url);assert status==200
  assert image_headers['content-type'].split(';')[0]=='image/png'
+ assert image_headers.get('cross-origin-resource-policy')=='cross-origin'
+ assert 'immutable' in image_headers.get('cache-control','')
+ assert 'no-store' not in image_headers.get('cache-control','')
  image_path=ROOT/urlsplit(image_url).path.lstrip('/')
  assert hashlib.sha256(image).digest()==hashlib.sha256(image_path.read_bytes()).digest(),image_url
  if 'webwallet' in url:
   assert 'no-store' in headers['cache-control']
+  assert headers.get('cross-origin-resource-policy')=='same-origin'
+  assert 'access-control-allow-origin' not in headers
   assert "default-src 'none'" in headers['content-security-policy']
- for ua in ('facebookexternalhit/1.1','Twitterbot/1.0'):
+ for ua in ('facebookexternalhit/1.1','Twitterbot/1.0','Discordbot/2.0','Slackbot-LinkExpanding 1.0'):
   status,_,raw=get(url,ua);assert status==200,(url,ua,status)
   assert Tags(raw).meta['og:image']==image_url
- results.append({'url':url,'status':200,'image':image_url,'image_sha256':hashlib.sha256(image).hexdigest(),'crawler_checks':'Facebook and Twitter metadata served without JavaScript'})
+  image_status,image_bot_headers,_=get(image_url,ua)
+  assert image_status==200,(image_url,ua,image_status)
+  assert image_bot_headers.get('cross-origin-resource-policy')=='cross-origin'
+ results.append({'url':url,'status':200,'image':image_url,'image_sha256':hashlib.sha256(image).hexdigest(),'crawler_checks':'HTTP page/image checks with Facebook, Twitter, Discord and Slack user-agent strings; not a platform render test'})
  print('PASS: HTTPS, canonical URL and unchanged share image:',url,flush=True)
 for old,target in [('/explore','/'),('/explore/','/'),('/explore/index.html','/'),('/explore/network','/network/'),('/explore/network/','/network/'),('/explore/network/index.html','/network/'),('/epore','/'),('/elpore','/'),('/explorer','/')]:
  for host in ('atho.io','www.atho.io'):
@@ -53,6 +64,10 @@ for old,target in [('/explore','/'),('/explore/','/'),('/explore/index.html','/'
   expected='https://explorer.atho.io'+target+'?view=blocks&network=mainnet'
   assert status==(302 if args.temporary else 301) and headers['location']==expected,(host,old,status,headers.get('location'))
   results.append({'url':'https://'+host+old,'status':status,'location':expected})
+for source,target in [('https://webwallet.atho.io/explore/','https://explorer.atho.io/'),('https://webwallet.atho.io/explore/network/','https://explorer.atho.io/network/'),('https://webwallet.atho.io/webwallet','https://webwallet.atho.io/'),('https://webwallet.atho.io/webwallet/','https://webwallet.atho.io/'),('https://webwallet.atho.io/webwallet/index.html','https://webwallet.atho.io/'),('https://explorer.atho.io/network/index.html','https://explorer.atho.io/network/')]:
+ status,headers,_=get(source+'?utm_source=twitter&view=blocks')
+ assert status==301 and headers['location']==target+'?utm_source=twitter&view=blocks',(source,status,headers.get('location'))
+ results.append({'url':source,'status':status,'location':headers['location']})
 for url in ('https://atho.io/','https://atho.io/webwallet/?legacy=1','https://www.atho.io/webwallet/?legacy=1'):
  assert get(url)[0]==200,url
 for host in ('atho.io','explorer.atho.io','webwallet.atho.io'):

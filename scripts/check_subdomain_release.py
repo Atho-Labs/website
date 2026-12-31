@@ -56,25 +56,28 @@ with sync_playwright() as p:
  page.goto('https://atho.io/webwallet/?network=mainnet#receive')
  page.wait_for_url('https://webwallet.atho.io/?network=mainnet#receive')
  expect(page.get_by_role('button',name='Create wallet',exact=True)).to_be_visible()
+ page.goto('https://explorer.atho.io/webwallet/?network=mainnet#receive')
+ page.wait_for_url('https://webwallet.atho.io/?network=mainnet#receive')
+ expect(page.get_by_role('button',name='Create wallet',exact=True)).to_be_visible()
  assert not errors,errors
  ctx.close()
  # Isolated dummy metadata exercises both-network inventory without generating
  # keys, funding a wallet, accessing the operator profile or broadcasting.
- for network in ('mainnet','testnet'):
+ for legacy_host,network in (('atho.io','mainnet'),('atho.io','testnet'),('explorer.atho.io','mainnet')):
   ctx=context();page=ctx.new_page();page.set_default_timeout(45000)
-  page.goto('https://atho.io/webwallet/?legacy=1')
+  page.goto('https://'+legacy_host+'/webwallet/?legacy=1')
   expect(page.get_by_role('button',name='Create wallet',exact=True)).to_be_visible()
   fixture={'metadata':{'id':'subdomain-fixture','name':'Disposable migration fixture','network':network}}
   page.evaluate("""value=>new Promise((resolve,reject)=>{const r=indexedDB.open('atho-web-wallet-v1',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result;const tx=db.transaction('vaults','readwrite');tx.objectStore('vaults').put(value,'subdomain-fixture');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error)}})""",fixture)
-  page.goto('https://atho.io/webwallet/')
+  page.goto('https://'+legacy_host+'/webwallet/')
   expect(page.get_by_role('link',name='Open the new web wallet')).to_be_visible()
-  assert urlsplit(page.url).hostname=='atho.io'
+  assert urlsplit(page.url).hostname==legacy_host
   if network=='mainnet':expect(page.get_by_role('button',name='Unlock wallet',exact=True)).to_be_visible()
   stored=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('atho-web-wallet-v1',1);r.onsuccess=()=>{const db=r.result;const get=db.transaction('vaults').objectStore('vaults').get('subdomain-fixture');get.onsuccess=()=>{db.close();resolve(get.result)};get.onerror=()=>reject(get.error)}})""")
   assert stored==fixture
   page.goto('https://webwallet.atho.io/')
   expect(page.get_by_role('button',name='Create wallet',exact=True)).to_be_visible()
-  print('PASS: original-origin '+network+' metadata retained; new origin has independent storage',flush=True)
+  print('PASS: '+legacy_host+' '+network+' metadata retained; new origin has independent storage',flush=True)
   ctx.close()
  browser.close()
 print('PASS: migration, HTTPS hostnames and public read-only API. No real wallet, key or transaction used.')

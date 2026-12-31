@@ -141,8 +141,11 @@ and `scripts/check_subdomain_release.py` (isolated disposable profiles, read-onl
 API calls and dummy wallet metadata only; no funded wallet or real transaction).
 
 The original wallet card (`webwallet-share-card-v001.png`) and Explorer/network
-card (`network-share-card.png?v=1`) retain their existing absolute public image
-URLs and bytes. Canonical/og:url metadata uses the new hostname; Open Graph and
+card (`network-share-card.png?v=1`) remain available at their existing URLs.
+The v002 public card files retain the exact same bytes and artwork, with fresh
+URLs on each app hostname. Only those two PNG paths permit cross-origin image
+embedding and immutable public caching; wallet pages/engines keep their strict
+origin and no-store policies. Canonical/og:url metadata uses the new hostname; Open Graph and
 Twitter metadata is present in static HTML for crawlers that do not run scripts.
 `scripts/check_subdomain_http.py` verifies the image digests, crawler responses,
 redirect destinations/query preservation, legacy access and 404 behavior.
@@ -156,3 +159,28 @@ keep desktop applications responsive, for example:
 ```sh
 systemd-run --user --scope --quiet -p MemoryMax=900M -p MemorySwapMax=0 -p CPUQuota=100% timeout 180s python3 scripts/check_subdomain_release.py --quick
 ```
+
+## Social preview compatibility follow-up
+
+The new hostnames and their HTTPS endpoints work directly. Requests using
+Twitter, Facebook, Discord and Slack crawler user-agent strings are checked for
+HTML metadata, image MIME/dimensions and readable image bodies. Such a request
+is a compatibility test from this workstation, not proof that a provider has
+rendered a preview or that every provider DNS/preview cache has expired.
+
+The versioned v002 artwork uses the same original image bytes. Static Open
+Graph fields include secure image URL, type, dimensions and alternative text;
+Twitter fields include the same image and alternative text. Share images use
+the app's own hostname and permit cross-origin embedding on those PNG paths
+only. Existing image URLs remain available for older cached pages. A provider
+may continue displaying its cached previous card until it fetches the URL again;
+the site cannot force deletion of another service's preview or DNS cache.
+
+Wrong-app Explorer paths on the wallet hostname redirect to the Explorer,
+preserving queries. Wallet-prefix URLs on the wallet hostname normalize to its
+root, keeping the **same IndexedDB origin**. A wallet opened under the Explorer
+hostname is handled by the existing client-side inventory rule: empty inventories
+move to the canonical wallet, while any saved inventory retains recovery access
+on the original origin. It must never receive a blanket cross-origin HTTP
+redirect that could hide saved keys. No gateway, node, TLS, DNS or bot-protection
+settings need changing for this follow-up.
