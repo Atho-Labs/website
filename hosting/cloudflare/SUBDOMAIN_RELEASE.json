@@ -1,0 +1,161 @@
+{
+  "date_local": "2026-12-30",
+  "timezone": "America/Los_Angeles",
+  "verified_site_commit": "702946a79db196af972211df0c3dc430d06236cd",
+  "pages_project": "atho-website",
+  "pages_target": "atho-website.pages.dev",
+  "domains": [
+    "https://explorer.atho.io/",
+    "https://explorer.atho.io/network/",
+    "https://webwallet.atho.io/"
+  ],
+  "dns_changes": {
+    "explorer.atho.io": "proxied CNAME atho-website.pages.dev",
+    "webwallet.atho.io": "proxied CNAME atho-website.pages.dev"
+  },
+  "swap_status": "No hosting destination; no swap record created",
+  "routing": {
+    "rewrites": "subdomain-rewrites.json",
+    "redirects": "subdomain-redirects.json",
+    "redirect_ruleset_id": "81469f8ba9d24d9db57763c60d6c7e43",
+    "temporary_302_preflight": "passed",
+    "permanent_301_verification": "passed"
+  },
+  "checks": {
+    "site_build_and_regression_gates": "passed",
+    "public_wallet_asset_hashes_and_security_headers": "passed",
+    "local_bundle_browser": "passed; disposable profiles, 390px, resource limited",
+    "live_browser": "passed; disposable profiles, 390px, resource limited",
+    "saved_mainnet_and_testnet_metadata": "retained on original origin; new origin storage independent",
+    "wallet_transport": "read-only live tip via fixed HTTPS gateway and pinned identity",
+    "cors_four_gateways": "exact new origins accepted; unknown origins and Explorer wallet-write preflights denied",
+    "caddy_updates": "validated and gracefully reloaded; Caddy, node and gateway PIDs unchanged",
+    "main_website_and_legacy_wallet": "HTTP 200",
+    "real_transactions_or_funded_wallets_used": false,
+    "swap_builds_or_tests_resumed": false
+  },
+  "caddy_backups": {
+    "74.208.219.116": "/var/backups/atho-app-subdomains-20261231-055542/Caddyfile",
+    "74.208.148.79": "/var/backups/atho-app-subdomains-20261231-055544/Caddyfile",
+    "18.226.219.140": "/var/backups/atho-app-subdomains-20261231-055551/Caddyfile",
+    "18.226.188.182": "/var/backups/atho-app-subdomains-20261231-055555/Caddyfile"
+  },
+  "http_evidence": [
+    {
+      "url": "https://explorer.atho.io/",
+      "status": 200,
+      "image": "https://atho.io/assets/media/network-share-card.png?v=1",
+      "image_sha256": "fa56823e1e4ef2808d6ec372b5eac8502fa1e7b0b5c878de977eb78b6ddd62ea",
+      "crawler_checks": "Facebook and Twitter metadata served without JavaScript"
+    },
+    {
+      "url": "https://explorer.atho.io/network/",
+      "status": 200,
+      "image": "https://atho.io/assets/media/network-share-card.png?v=1",
+      "image_sha256": "fa56823e1e4ef2808d6ec372b5eac8502fa1e7b0b5c878de977eb78b6ddd62ea",
+      "crawler_checks": "Facebook and Twitter metadata served without JavaScript"
+    },
+    {
+      "url": "https://webwallet.atho.io/",
+      "status": 200,
+      "image": "https://atho.io/assets/media/webwallet-share-card-v001.png",
+      "image_sha256": "c76f19f0155161c215fee715e2bcd867556e0b1d633a2cb19836a676b99c8749",
+      "crawler_checks": "Facebook and Twitter metadata served without JavaScript"
+    },
+    {
+      "url": "https://atho.io/explore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explore/",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore/",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explore/index.html",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore/index.html",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explore/network",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore/network",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explore/network/",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore/network/",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explore/network/index.html",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explore/network/index.html",
+      "status": 301,
+      "location": "https://explorer.atho.io/network/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/epore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/epore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/elpore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/elpore",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://atho.io/explorer",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    },
+    {
+      "url": "https://www.atho.io/explorer",
+      "status": 301,
+      "location": "https://explorer.atho.io/?view=blocks&network=mainnet"
+    }
+  ],
+  "limitations": [
+    "Existing browser vaults do not automatically migrate across origins; original URLs stay available.",
+    "No guarantee against unrelated provider/network outages.",
+    "Social platforms may keep their own cached previews."
+  ]
+}

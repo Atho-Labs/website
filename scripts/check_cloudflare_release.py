@@ -57,9 +57,9 @@ for path in ('/server/web_wallet_preview.py', '/webwallet/engine/src/lib.rs',
 
 for path, expected in (('/docs.html?release=1', '/docs?release=1'),
                        ('/webwallet?network=testnet', '/webwallet/?network=testnet'),
-                       ('/explore?network=testnet', '/explore/?network=testnet')):
+                       ('/explore?network=testnet', 'https://explorer.atho.io/?network=testnet')):
     status, _, _, final = get(path)
-    assert status == 200 and final == base + expected, (path, final, status)
+    assert status == 200 and final == (expected if expected.startswith('https://') else base + expected), (path, final, status)
 
 status, _, body, _ = get('/webwallet/build-manifest.json')
 assert status == 200

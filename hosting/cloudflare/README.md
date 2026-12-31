@@ -139,3 +139,20 @@ uninterrupted operation during an unrelated provider/network outage.
 Checks: `scripts/test_subdomain_migration.mjs`, the existing site build gates,
 and `scripts/check_subdomain_release.py` (isolated disposable profiles, read-only
 API calls and dummy wallet metadata only; no funded wallet or real transaction).
+
+The original wallet card (`webwallet-share-card-v001.png`) and Explorer/network
+card (`network-share-card.png?v=1`) retain their existing absolute public image
+URLs and bytes. Canonical/og:url metadata uses the new hostname; Open Graph and
+Twitter metadata is present in static HTML for crawlers that do not run scripts.
+`scripts/check_subdomain_http.py` verifies the image digests, crawler responses,
+redirect destinations/query preservation, legacy access and 404 behavior.
+The initial 302 rules are verified before promotion to permanent 301 redirects.
+Live browser qualification also checks original-origin dummy metadata in both
+mainnet and testnet; no funded wallet or real send is part of these checks.
+
+On this workstation, run browser checks inside a memory-limited user scope to
+keep desktop applications responsive, for example:
+
+```sh
+systemd-run --user --scope --quiet -p MemoryMax=900M -p MemorySwapMax=0 -p CPUQuota=100% timeout 180s python3 scripts/check_subdomain_release.py --quick
+```
