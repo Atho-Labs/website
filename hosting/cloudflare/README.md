@@ -207,20 +207,3 @@ negative response after a new hostname is created. Verify authoritative records,
 independent public resolvers, certificate hostname verification and the final
 navigation chain separately. A successful HTTP check with a Twitter user-agent
 is not a reproduction of the X in-app browser.
-
-## In-app protocol compatibility investigation (30 December 2026)
-
-Users reported an HTTP/HTTPS communication error in X and ChatGPT. Local
-HTTP/1.1 and HTTP/2 requests, including compressed responses and the www HTTPS
-redirects, succeeded. This does not reproduce the affected app/device error.
-Zone HTTP/3 was changed from on to off as a reversible compatibility trial;
-HTTP/2 and HTTPS remain enabled, with SSL strict unchanged. Restore HTTP/3 only
-after retesting the affected apps. Early Hints and Rocket Loader were already
-off in zone settings and were not changed. No bot or wallet access policy was
-weakened. The cause of the reported app failure remains unconfirmed.
-
-Wallet path and hostname policies overlap after the root rewrite. Explicitly
-detach Cache-Control, COOP and CORP before assigning them so responses contain
-one value for each policy. Their no-store/no-transform and same-origin values
-are retained. This removes observed duplication; it is not proof that duplicate
-headers caused either app's error.

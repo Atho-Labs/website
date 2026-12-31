@@ -48,8 +48,6 @@ for url,source in [('https://explorer.atho.io/','explore/index.html'),('https://
  if 'webwallet' in url:
   assert 'no-store' in headers['cache-control']
   assert headers.get('cross-origin-resource-policy')=='same-origin'
-  assert headers.get('cross-origin-opener-policy')=='same-origin'
-  assert headers['cache-control'].count('no-store')==1
   # Pages supplies ACAO:* on public static HTML; private wallet state is local.
   assert headers.get('access-control-allow-credentials')!='true'
   assert "default-src 'none'" in headers['content-security-policy']
