@@ -35,13 +35,13 @@ remains read-only. These preview scripts do not deploy or push changes.
 
 ### Hosted mainnet gateways
 
-On `atho.io` and `www.atho.io`, transport uses the four fixed HTTPS origins in
+On `atho.io`, `www.atho.io` and `webwallet.atho.io`, transport uses the four fixed HTTPS origins in
 [`mainnet-network.mjs`](../assets/js/mainnet-network.mjs). Safe reads fail over;
 uncertain transaction broadcasts are never automatically replayed. Other local preview origins retain
 the same-origin preview route. The production API-only service binds loopback
 8091 behind Caddy and forwards only allowlisted requests to the VPS's loopback
 mainnet node on 8080. No public cleartext upstream is used by this service.
-Explicit CORS allows the two Atho website origins; other origins cannot submit
+Explicit CORS allows the three exact Atho wallet origins; other origins cannot submit
 POST requests. There is no server key storage, signing or administrative API.
 Admission is conservatively bounded to four concurrent upstream calls and
 40 requests/second shared across this gateway; this is not an unlimited-load SLA.
@@ -399,3 +399,5 @@ These are Chromium viewport checks, not certification of Safari/iOS, actual OS
 lock events, arbitrary VPNs or every browser/storage failure. Funded live relay
 and physical-device/browser compatibility remain separate release checks.
 
+
+The preferred address is https://webwallet.atho.io/. Existing saved wallets remain at https://atho.io/webwallet/?legacy=1. Cross-origin browser storage never migrates automatically; the new app links back to the original origin. See hosting/cloudflare/README.md for the migration and rollback rules.

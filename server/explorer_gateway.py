@@ -30,7 +30,7 @@ ADDRESS = r"[ATRP][2-9A-HJ-NP-Za-hjkmnp-z]{52}"
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
 MAX_RESPONSE = 4 * 1024 * 1024
 MAX_CACHE_BYTES = 8 * 1024 * 1024
-ORIGINS = {"https://atho.io", "https://www.atho.io", "http://127.0.0.1:8082", "http://127.0.0.1:8081"}
+ORIGINS = {"https://atho.io", "https://www.atho.io", "https://explorer.atho.io", "https://webwallet.atho.io", "http://127.0.0.1:8082", "http://127.0.0.1:8081"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS blocks(height INTEGER PRIMARY KEY,hash TEXT UNIQUE,previous TEXT,time INTEGER,tx_count INTEGER,fees INTEGER,size INTEGER,vsize INTEGER,miner TEXT,reward INTEGER,difficulty TEXT);

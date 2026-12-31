@@ -11,6 +11,33 @@
 
 74-208-219-116.sslip.io {
     encode gzip
+    # Exact additional app origins; graceful Caddy reload needs no node/gateway restart.
+    # Translate only the allowlisted origin for compatibility with running gateways.
+    map {http.request.header.Origin} {atho_wallet_origin} {
+        https://webwallet.atho.io https://atho.io
+        default {http.request.header.Origin}
+    }
+    map {http.request.header.Origin} {atho_explorer_origin} {
+        https://webwallet.atho.io https://atho.io
+        https://explorer.atho.io https://atho.io
+        default {http.request.header.Origin}
+    }
+    @wallet_app {
+        path /wallet-api/*
+        header Origin https://webwallet.atho.io
+    }
+    @explorer_apps {
+        path /api/v1/*
+        expression `{http.request.header.Origin} == "https://webwallet.atho.io" || {http.request.header.Origin} == "https://explorer.atho.io"`
+    }
+    header @wallet_app {
+        Access-Control-Allow-Origin https://webwallet.atho.io
+        defer
+    }
+    header @explorer_apps {
+        Access-Control-Allow-Origin {http.request.header.Origin}
+        defer
+    }
     header {
         X-Content-Type-Options nosniff
         Referrer-Policy no-referrer
@@ -23,6 +50,7 @@
         }
         reverse_proxy 127.0.0.1:8091 {
             header_up Host 127.0.0.1:8091
+            header_up Origin {atho_wallet_origin}
             transport http {
                 dial_timeout 3s
                 response_header_timeout 100s
@@ -31,6 +59,7 @@
     }
     handle @api {
         reverse_proxy 127.0.0.1:8090 {
+            header_up Origin {atho_explorer_origin}
             transport http {
                 dial_timeout 3s
                 response_header_timeout 15s

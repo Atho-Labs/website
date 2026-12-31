@@ -1,0 +1,71 @@
+{
+  "name": "Atho Explorer subdomain migration",
+  "kind": "zone",
+  "phase": "http_request_dynamic_redirect",
+  "rules": [
+    {
+      "ref": "explorer_legacy_root",
+      "description": "explorer legacy root",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and http.request.uri.path in {\"/explore\" \"/explore/\" \"/explore/index.html\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "value": "https://explorer.atho.io/"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "explorer_legacy_network",
+      "description": "explorer legacy network",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and http.request.uri.path in {\"/explore/network\" \"/explore/network/\" \"/explore/network/index.html\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "value": "https://explorer.atho.io/network/"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "explorer_legacy_descendants",
+      "description": "explorer legacy descendants",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\" \"explorer.atho.io\"} and starts_with(http.request.uri.path, \"/explore/\"))",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "expression": "wildcard_replace(http.request.uri.path, \"/explore/*\", \"https://explorer.atho.io/${1}\")"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "explorer_spelling_aliases",
+      "description": "explorer spelling aliases",
+      "expression": "(http.host in {\"atho.io\" \"www.atho.io\"} and http.request.uri.path in {\"/explorer\" \"/explorer/\" \"/elpore\" \"/elpore/\" \"/epore\" \"/epore/\"})",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "value": "https://explorer.atho.io/"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    }
+  ]
+}

@@ -16,12 +16,12 @@ class NetworkContentTests(unittest.TestCase):
         text=(ROOT/'explore/network/index.html').read_text();tags=Tags(text).tags
         meta={a.get('property',a.get('name')):a.get('content') for tag,a in tags if tag=='meta'}
         self.assertIn('Atho Network',meta['og:title'])
-        self.assertEqual(meta['og:url'],'https://atho.io/explore/network/')
+        self.assertEqual(meta['og:url'],'https://explorer.atho.io/network/')
         self.assertEqual(meta['og:image'],'https://atho.io/assets/media/network-share-card.png?v=1')
         self.assertEqual(meta['twitter:image'],meta['og:image'])
         self.assertEqual(meta['twitter:card'],'summary_large_image')
-        self.assertIn(('link',{'rel':'canonical','href':'https://atho.io/explore/network/'}),tags)
-        self.assertIn('https://atho.io/explore/network/',(ROOT/'sitemap.xml').read_text())
+        self.assertIn(('link',{'rel':'canonical','href':'https://explorer.atho.io/network/'}),tags)
+        self.assertIn('https://explorer.atho.io/network/',(ROOT/'sitemap.xml').read_text())
 
     def test_share_image_is_standard_size_and_bounded(self):
         image=(ROOT/'assets/media/network-share-card.png').read_bytes()

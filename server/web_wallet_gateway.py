@@ -2,7 +2,7 @@
 import http.server
 from server.web_wallet_preview import Handler, Server
 
-ORIGINS = {'https://atho.io', 'https://www.atho.io'}
+ORIGINS = {'https://atho.io', 'https://www.atho.io', 'https://webwallet.atho.io'}
 
 class PublicHandler(Handler):
     def end_headers(self):

@@ -381,7 +381,7 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, 405)
 
     def test_cors_only_trusted_site(self):
-        for origin, allowed in [('https://atho.io', True), ('https://evil.invalid', False)]:
+        for origin, allowed in [('https://atho.io', True), ('https://explorer.atho.io', True), ('https://webwallet.atho.io', True), ('https://explorer.atho.io.evil.invalid', False), ('https://evil.invalid', False)]:
             with urlopen(Request(self.base + '/api/v1/network/peers', headers={'Origin':origin})) as response:
                 self.assertEqual(response.headers.get('Access-Control-Allow-Origin'), origin if allowed else None)
 

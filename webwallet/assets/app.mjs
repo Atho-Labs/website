@@ -2,6 +2,7 @@ import {parseAmount,formatAtoms,decimalAtoms,groupInput} from './amounts.mjs';
 import {connectionState,paymentBlockReason} from './wallet-state.mjs';
 import {storageProtection,RECOVERY_COPY} from './browser-storage.mjs';
 import {createQRScanner} from './qr-scanner.mjs';
+import {walletHostDecision} from './host-migration.mjs';
 
 const $=id=>document.getElementById(id);
 const app=$('app'),modal=$('modal'),modalBody=$('modal-body');
@@ -53,7 +54,7 @@ async function startWorker(){
   worker.onmessage=({data})=>{if(data.progress){if(syncTask){syncProgress=data.progress;const detail=app.querySelector('[data-sync-detail]');if(detail&&!state.snapshot)detail.textContent=`${data.progress.stage}${data.progress.total>1?` · ${Math.min(data.progress.done,data.progress.total).toLocaleString()} / ${data.progress.total.toLocaleString()}`:''}`;}if(!quietTask)showProgress(data.progress.stage,data.progress.done,data.progress.total);return;}const request=requests.get(data.id);if(!request)return;requests.delete(data.id);if(data.error){const e=new Error(data.error.message);e.code=data.error.code;request.reject(e);if(state.wallet&&['wallet_storage_lost','wallet_storage_unavailable'].includes(e.code))setTimeout(()=>lock(e.message),0);}else request.resolve(data.result);};
   worker.onerror=()=>{for(const request of requests.values())request.reject(new Error('The local wallet engine stopped. Lock and reopen the wallet.'));requests.clear();};
   const result=await call('init',{network:state.network});state.vaults=result.vaults;$('network').value=state.network;
-  $('explorer-link').href=`/explore/?network=${state.network}`;
+  $('explorer-link').href=`${['atho.io','www.atho.io','webwallet.atho.io'].includes(location.hostname)?'https://explorer.atho.io/':'/explore/'}?network=${state.network}`;
   $('network-banner').replaceChildren(state.network==='testnet'?'Public testnet is currently offline. ':'Mainnet · Your keys stay on this device.');
   if(state.network==='testnet')$('network-banner').append(el('a',{href:'https://github.com/Atho-Labs/Atho-Core',target:'_blank',rel:'noopener noreferrer'},'Run a private testnet with Atho-Core'));
   $('network-banner').classList.toggle('mainnet',state.network==='mainnet');recordEvent('engine_ready');return result;
@@ -368,5 +369,11 @@ window.addEventListener('pageshow',event=>{if(event.persisted)lock('Wallet locke
 window.addEventListener('offline',()=>{state.error='You are offline. Sending is paused.';if(state.wallet&&state.page==='home')renderHome();});window.addEventListener('online',()=>{if(state.wallet)refresh();});
 function updateKeyboardLayout(){const view=window.visualViewport,editing=document.activeElement?.matches('input:not([type=checkbox]),textarea,select');document.body.classList.toggle('keyboard-open',!!view&&!!editing&&innerWidth<=720&&view.height<innerHeight*.75);}
 window.visualViewport?.addEventListener('resize',updateKeyboardLayout,{passive:true});document.addEventListener('focusin',updateKeyboardLayout);document.addEventListener('focusout',()=>setTimeout(updateKeyboardLayout,0));
-async function boot(){try{await startWorker();welcome();}catch(error){fatal(error.message);}}
+async function boot(){try{
+  await startWorker();
+  const migration=walletHostDecision({hostname:location.hostname,search:location.search,hash:location.hash,vaults:state.vaults});
+  if(migration?.redirect){location.replace(migration.redirect);return;}
+  if(migration?.message){const notice=el('aside',{class:'network-banner',role:'note'},migration.message,' ',el('a',{href:migration.href},migration.label));if(migration.otherHref)notice.append(' · ',el('a',{href:migration.otherHref},migration.otherLabel));$('network-banner').after(notice);}
+  welcome();
+}catch(error){fatal(error.message);}}
 boot();

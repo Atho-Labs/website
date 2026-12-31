@@ -8,7 +8,7 @@ import {captureViewport,restoreViewport,restoreLoadedViewport,beginViewportNavig
 const escape = (value) => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const number = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-US", {maximumFractionDigits:2}).format(Number(value)) : "—";
 const short = (value, size = 12) => typeof value === "string" && value.length > size * 2 ? `${value.slice(0,size)}…${value.slice(-8)}` : value ?? "—";
-const route = (view, id, extra = {}) => `/explore/?${new URLSearchParams({view, network:config.network, ...(id !== undefined ? {id} : {}), ...extra})}`;
+const route = (view, id, extra = {}) => `${location.hostname==='explorer.atho.io'?'/':'/explore/'}?${new URLSearchParams({view, network:config.network, ...(id !== undefined ? {id} : {}), ...extra})}`;
 const link = (view, id, label = short(id), extra = {}) => `<span class="ex-identifier ex-id-${escape(view)}"><a href="${escape(route(view,id,extra))}" title="${escape(id)}">${escape(label)}</a>${typeof id==='string'&&(/^[0-9a-fA-F]{96}$/.test(id)||/^[ATRP].{52}$/.test(id))?copy(id):""}</span>`;
 const identifier = (kind,value) => `<span class="ex-hash ex-identifier ex-id-${escape(kind)}">${escape(value)}</span>${copy(value)}`;
 const bytes = value => value == null ? "—" : Number(value) >= 1e6 ? `${number(Number(value)/1e6)} MB` : Number(value) >= 1000 ? `${number(Number(value)/1000)} kB` : `${number(value)} B`;
@@ -299,7 +299,7 @@ async function render(view,id,page,data) {
 
 function locationState() {
   const params=new URLSearchParams(location.search), allowed=["overview","blocks","block","tx","address","mempool","holders","stats","mining","network","api","transactions"];
-  return {view:allowed.includes(params.get("view"))?params.get("view"):(location.pathname==='/explore/network/'?'network':'overview'),id:params.get("id") || "",page:Math.min(100000,Math.max(0,Number.parseInt(params.get("page"),10)||0))};
+  return {view:allowed.includes(params.get("view"))?params.get("view"):(['/explore/network/','/network/','/network'].includes(location.pathname)?'network':'overview'),id:params.get("id") || "",page:Math.min(100000,Math.max(0,Number.parseInt(params.get("page"),10)||0))};
 }
 
 async function refresh(force=false) {
@@ -593,7 +593,7 @@ async function viewJSON(button){
   }
 }
 
-function navigate(href) {beginViewportNavigation();document.querySelector('.ex-json-dialog')?.close();document.querySelector('.ex-chart-dialog')?.close();document.querySelector('.ex-node-dialog')?.close();const url=new URL(href,location.href);url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"instant"});}
+function navigate(href) {beginViewportNavigation();document.querySelector('.ex-json-dialog')?.close();document.querySelector('.ex-chart-dialog')?.close();document.querySelector('.ex-node-dialog')?.close();const url=new URL(href,location.href);if(location.hostname==='explorer.atho.io'&&url.pathname.startsWith('/explore/'))url.pathname=url.pathname.slice(8);url.searchParams.set("network",config.network);history.pushState({},"",url);refresh(true);window.scrollTo({top:0,behavior:"instant"});}
 function addChartSummary(root,model){
   if(root.querySelector(':scope>.ex-chart-summary'))return;
   const date=stamp=>new Date(stamp*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -625,7 +625,7 @@ if(typeof document!=="undefined") {
   document.getElementById("explorer-search")?.addEventListener("submit",search);
   document.getElementById('search-input')?.addEventListener('input',updateAddressPreview);
   document.addEventListener("click",async event=>{
-    const anchor=event.target.closest('a[href^="?view="],a[href^="/explore/?view="],a[href="/explore/network/"]');
+    const anchor=event.target.closest('a[href^="?view="],a[href^="/explore/?view="],a[href="/explore/network/"],a[href^="/?view="]');
     if(anchor&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();if(anchor.getAttribute("aria-disabled")!=="true")navigate(anchor.getAttribute("href"));return;}
     const button=event.target.closest("button");if(!button)return;
     if(button.hasAttribute('data-timeline-scroll')){const track=document.querySelector('.ex-block-track');track?.scrollBy({left:Number(button.dataset.timelineScroll)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}

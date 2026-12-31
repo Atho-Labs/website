@@ -1,0 +1,49 @@
+{
+  "name": "Atho app subdomain static routing",
+  "kind": "zone",
+  "phase": "http_request_transform",
+  "rules": [
+    {
+      "ref": "explorer_root",
+      "description": "explorer.atho.io root serves existing static app",
+      "expression": "(http.host eq \"explorer.atho.io\" and http.request.uri.path eq \"/\")",
+      "action": "rewrite",
+      "action_parameters": {
+        "uri": {
+          "path": {
+            "value": "/explore/"
+          }
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "webwallet_root",
+      "description": "webwallet.atho.io root serves existing static app",
+      "expression": "(http.host eq \"webwallet.atho.io\" and http.request.uri.path eq \"/\")",
+      "action": "rewrite",
+      "action_parameters": {
+        "uri": {
+          "path": {
+            "value": "/webwallet/"
+          }
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "explorer_network",
+      "description": "Explorer network page on its subdomain",
+      "expression": "(http.host eq \"explorer.atho.io\" and http.request.uri.path in {\"/network\" \"/network/\"})",
+      "action": "rewrite",
+      "action_parameters": {
+        "uri": {
+          "path": {
+            "value": "/explore/network/"
+          }
+        }
+      },
+      "enabled": true
+    }
+  ]
+}

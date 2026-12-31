@@ -226,7 +226,7 @@ export const siteContent = {
       title: "Mainnet Explorer",
       copy: "Explore mainnet blocks, transactions, addresses, mining, and network activity.",
       hover: "Explore the mainnet ledger from its genesis block. Public testnet is offline.",
-      href: "./explore/",
+      href: "https://explorer.atho.io/",
       actionLabel: "Open Explorer"
     },
     {
@@ -356,10 +356,10 @@ export const siteContent = {
     {
       title: "Wallets & Tools",
       links: [
-        { label: "Web Wallet", href: "./webwallet/", badge: "Beta" },
+        { label: "Web Wallet", href: "https://webwallet.atho.io/", badge: "Beta" },
         { label: "Wallet Guide", href: "./wallet-guide" },
         { label: "Web Wallet Education", href: "./webwallet/education/" },
-        { label: "Explorer", href: "./explore/" }
+        { label: "Explorer", href: "https://explorer.atho.io/" }
       ]
     },
     {

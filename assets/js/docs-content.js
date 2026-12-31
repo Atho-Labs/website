@@ -48,7 +48,7 @@ export const docsSections = {
     content: `
       <section class="docs-section" id="web-wallet-start"><h2>A wallet in your browser</h2>
       <p>New here? Follow the <a href="./wallet-guide">step-by-step Wallet Guide</a> for creating or importing, receiving, sending, saving a backup and handling interrupted payments. For everyday safety habits, read <a href="./webwallet/education/">Web Wallet Education</a>.</p>
-      <p>The <a href="./webwallet/">Web Wallet Beta</a> creates and signs locally. First read <a href="./webwallet/education/">Web Wallet Education</a>: practical browser, backup, payment and connection safety. Use a small spending balance; prefer independently verified desktop software or an Atho-compatible offline-signing workflow for substantial holdings. Choose Create or Import. New wallets use 12 recovery words, both Lattice and Hash profiles, and one initial receive address per profile. Choose a unique password of at least eight characters (a much longer passphrase is recommended), save the recovery phrase offline, and complete the backup check.</p>
+      <p>The <a href="https://webwallet.atho.io/">Web Wallet Beta</a> creates and signs locally. First read <a href="./webwallet/education/">Web Wallet Education</a>: practical browser, backup, payment and connection safety. Use a small spending balance; prefer independently verified desktop software or an Atho-compatible offline-signing workflow for substantial holdings. Choose Create or Import. New wallets use 12 recovery words, both Lattice and Hash profiles, and one initial receive address per profile. Choose a unique password of at least eight characters (a much longer passphrase is recommended), save the recovery phrase offline, and complete the backup check.</p>
       <p>Import supports 12, 24 or 48 recovery words, a choice of both profiles or either profile, and an optional original seed passphrase. The seed passphrase and the browser-vault password are different. An incorrect seed passphrase opens a different wallet.</p>
       <p>Receive lets you copy an address, save its QR, share a payment request, or add a fresh address. New receive and change addresses are limited to indexes 0–99 per profile and branch. Bounded recovery can inspect older addresses through index 4999; balances cover the scanned ranges, not undiscovered higher-index funds.</p>
       <p>Send displays the recipient, total fees and wallet debit before approval. A payment may require several profile-specific transactions. Signed payment bytes are encrypted and saved before broadcast so interrupted payments can be reconciled without blindly creating replacements. Mainnet and testnet have separate wallet scopes and addresses.</p>
@@ -106,7 +106,7 @@ export const docsSections = {
         <h2>Current Documentation</h2>
         <p>These source-grounded pages cover the current cadence, transaction authorization, monetary schedule, architecture, consensus, networking, wallet behavior, operations, and limitations.</p>
         <p>Read the <a href="./whitepaper">Version 1.0 white paper</a> in a dark, accessible web edition or <a href="./assets/files/atho-whitepaper.pdf" download>download the matching PDF</a>. The <a href="./assets/files/source-manifest.json">document source manifest</a> records the source revision and checksums for the published papers. Atho Launch V1 is experimental software.</p>
-        <p>Follow current testnet blocks, transactions, addresses and statistics in the <a href="./explore/">live Explorer</a>. Explore the issuance schedule in the <a href="./simulator">Monetary Policy Lab</a>. Testnet activity is separate from mainnet, and test coins have no monetary value.</p>
+        <p>Follow current testnet blocks, transactions, addresses and statistics in the <a href="https://explorer.atho.io/">live Explorer</a>. Explore the issuance schedule in the <a href="./simulator">Monetary Policy Lab</a>. Testnet activity is separate from mainnet, and test coins have no monetary value.</p>
       </section>
     `
   },
@@ -743,7 +743,7 @@ export ATHO_WALLET_PASSWORD
     related: [
       { label: "Storage and Sync", href: "#storage-sync" },
       { label: "Operations", href: "#operations" },
-      { label: "Explorer Status", href: "./explore/" }
+      { label: "Explorer Status", href: "https://explorer.atho.io/" }
     ],
     content: `
       <section class="docs-section" id="current-network-status">
@@ -766,7 +766,7 @@ export ATHO_WALLET_PASSWORD
       </section>
       <section class="docs-section" id="mainnet-explorer">
         <h2>Public Explorer</h2>
-        <p><a href="./explore/">Open the Atho Explorer</a> to search mainnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. Mainnet is live and producing blocks. The explorer uses validating archive nodes and read-only HTTPS gateways with bounded failover; its API checks the genesis and network identity. Public testnet is offline and never displays mainnet data under its label.</p>
+        <p><a href="https://explorer.atho.io/">Open the Atho Explorer</a> to search mainnet blocks, transactions and addresses, inspect the mempool, and follow indexed holder, mining and network statistics. Mainnet is live and producing blocks. The explorer uses validating archive nodes and read-only HTTPS gateways with bounded failover; its API checks the genesis and network identity. Public testnet is offline and never displays mainnet data under its label.</p>
       </section>
     `
   },

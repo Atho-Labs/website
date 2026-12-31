@@ -2,8 +2,9 @@
 
 The public frontend is hosted on Cloudflare Pages without moving the
 full node, Explorer indexer or wallet API off the existing VPS. Keep the
-production origin exactly `https://atho.io`: browser wallets belong to that
-origin. Do not redirect wallet users to `www` or a `pages.dev` address.
+legacy wallet origin `https://atho.io` available: existing browser wallets belong
+to that origin. The new wallet origin is `https://webwallet.atho.io`. Never
+redirect a saved wallet automatically or send users to a `pages.dev` address.
 
 ## Git-connected project
 
@@ -85,3 +86,56 @@ Production browser checks: `check_wallet_education.py --url https://atho.io`,
 `check_wallet_scanner.py --url https://atho.io/webwallet/`, plus the wallet and
 Explorer regression scripts. Never use funded wallets or real recovery phrases
 for preview tests. A successful static deployment does not validate a real send.
+
+## App subdomains (December 2026)
+
+- `explorer.atho.io`: the existing Explorer, at `/`, and its network view at `/network/`.
+- `webwallet.atho.io`: the existing client-side wallet, at `/`.
+- Both are custom domains of the same Git-connected Pages project. Their
+  proxied CNAMEs point to `atho-website.pages.dev`; the apex/www records stay intact.
+- `swap.atho.io` has no hosting destination and is not published yet.
+
+The three zone URL Rewrite Rules in `subdomain-rewrites.json` select existing
+static app files without a Worker, API proxy, extra runtime bill or duplicate
+wallet engine. They preserve queries. `_headers` explicitly protects the entire
+wallet hostname; education keeps its script-free policy. The rules are managed
+in Cloudflare, not `_redirects`, which cannot select an incoming hostname.
+The Pages release and zone rules must be backed up/reviewed together.
+
+`subdomain-redirects.json` records the old Explorer and typo-path redirects.
+Enable them only after the new HTTPS pages, API CORS and browser checks pass.
+Specific network/index paths normalize before broad descendant redirects.
+Queries are preserved. Browser fragments are not sent to the edge; normal
+Location redirects retain them when no replacement fragment is supplied.
+The apex homepage, mail and node DNS records are unchanged.
+
+The old wallet page is deliberately **not** an HTTP redirect. It first opens
+its original IndexedDB via the existing wallet engine and inventories **both**
+networks. Empty inventories navigate to the new hostname, keeping the query and
+fragment. Saved wallets continue at the original origin with an explanatory
+link. An unreadable inventory produces the existing error instead of a redirect.
+`https://atho.io/webwallet/?legacy=1` always retains original-origin access.
+The new wallet prominently links back to saved old-origin wallets. No vault,
+password, seed or pending transaction is copied across origins. An already open
+old wallet tab is not remotely moved. Users switching origins must explicitly
+restore from their own recovery material and separately reconcile pending sends.
+
+The four Caddy gateways have an exact-origin compatibility bridge for the new
+hostnames. `scripts/deploy_subdomain_cors.py` validates all candidates, then
+`--apply` performs atomic configuration installation and graceful Caddy reloads
+with backups under `/var/backups/atho-app-subdomains-*`. It checks that all
+Caddy/node/gateway PIDs stay unchanged. The bridge translates only each specific
+allowed app origin upstream and restores the precise response origin. Unknown
+origins remain denied; the Explorer origin cannot use wallet POST/OPTIONS.
+Python gateway allowlists also include the new trusted origins for future
+normal service upgrades. This migration does not require a node or gateway restart.
+
+Rollback: disable only the new redirect/rewrite rules, restore the prior Pages
+deployment and, if necessary, the Caddy configuration backup with a validated
+graceful reload. Keep the original wallet URL and storage available throughout.
+Do not clear browser storage or remove the old origin. No deployment can promise
+uninterrupted operation during an unrelated provider/network outage.
+
+Checks: `scripts/test_subdomain_migration.mjs`, the existing site build gates,
+and `scripts/check_subdomain_release.py` (isolated disposable profiles, read-only
+API calls and dummy wallet metadata only; no funded wallet or real transaction).

@@ -11,5 +11,6 @@ python3 scripts/test_web_wallet_gateway.py
 python3 scripts/test_wallet_network.py
 python3 scripts/test_public_wallet_gateway.py
 python3 scripts/test_wallet_preview_launcher.py
+if command -v node >/dev/null 2>&1; then node scripts/test_subdomain_migration.mjs; fi
 python3 scripts/build_cloudflare.py
 python3 scripts/test_cloudflare_bundle.py

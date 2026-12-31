@@ -1,7 +1,7 @@
 import {MAINNET_API_ORIGINS} from '../../assets/js/mainnet-network.mjs';
 // Fixed HTTPS endpoints. Never automatically replay an uncertain broadcast.
 export function createWalletTransport({network,genesis,fetcher=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms)),random=Math.random}){
-  const hosted=typeof location!=='undefined'&&['atho.io','www.atho.io'].includes(location.hostname);
+  const hosted=typeof location!=='undefined'&&['atho.io','www.atho.io','webwallet.atho.io'].includes(location.hostname);
   const gateways=hosted?MAINNET_API_ORIGINS.map(origin=>`${origin}/wallet-api`):['/wallet-api'];
   let preferred=0;
   const retryable=new Set(['rate_limited','http_429','gateway_busy','network_unavailable','connection_interrupted','node_not_synced','stale_network_data','http_502','http_503','http_504']);
