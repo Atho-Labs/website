@@ -98,6 +98,38 @@
         }
       },
       "enabled": true
+    },
+    {
+      "ref": "explorer_www_hostname",
+      "description": "Redirect www.explorer to the canonical app origin",
+      "expression": "(http.host eq \"www.explorer.atho.io\" and not starts_with(http.request.uri.path, \"/.well-known/\"))",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "expression": "concat(\"https://explorer.atho.io\", http.request.uri.path)"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
+    },
+    {
+      "ref": "webwallet_www_hostname",
+      "description": "Redirect www.webwallet to the canonical app origin",
+      "expression": "(http.host eq \"www.webwallet.atho.io\" and not starts_with(http.request.uri.path, \"/.well-known/\"))",
+      "action": "redirect",
+      "action_parameters": {
+        "from_value": {
+          "status_code": 301,
+          "target_url": {
+            "expression": "concat(\"https://webwallet.atho.io\", http.request.uri.path)"
+          },
+          "preserve_query_string": true
+        }
+      },
+      "enabled": true
     }
   ]
 }

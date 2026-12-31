@@ -184,3 +184,26 @@ move to the canonical wallet, while any saved inventory retains recovery access
 on the original origin. It must never receive a blanket cross-origin HTTP
 redirect that could hide saved keys. No gateway, node, TLS, DNS or bot-protection
 settings need changing for this follow-up.
+
+## Shared-link hostname compatibility
+
+`www.explorer.atho.io` and `www.webwallet.atho.io` are explicit Pages custom
+hostnames with proxied CNAMEs to `atho-website.pages.dev`. Each needs its own
+Pages certificate validation; adding DNS alone is insufficient. The two exact
+hostname rules in `subdomain-redirects.json` send HTTP and HTTPS navigation to
+the corresponding HTTPS canonical origin, preserving paths and queries. The
+`/.well-known/` subtree is excluded so certificate validation and renewal can
+reach Pages. These aliases never host a second wallet inventory.
+
+Canonical app roots remain `https://explorer.atho.io/` and
+`https://webwallet.atho.io/`. Both `atho.io` and `www.atho.io` legacy Explorer
+paths remain supported. Legacy wallet pages retain their existing storage-aware
+migration behavior. No broad wildcard hostname, gateway origin or security
+policy was added. Arbitrary misspellings are not supported domains.
+
+A hostname returning NXDOMAIN cannot deliver an HTML redirect: DNS and HTTPS
+must work before redirect rules can run. Resolvers and apps may retain an older
+negative response after a new hostname is created. Verify authoritative records,
+independent public resolvers, certificate hostname verification and the final
+navigation chain separately. A successful HTTP check with a Twitter user-agent
+is not a reproduction of the X in-app browser.

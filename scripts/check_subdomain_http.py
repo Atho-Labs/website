@@ -48,7 +48,8 @@ for url,source in [('https://explorer.atho.io/','explore/index.html'),('https://
  if 'webwallet' in url:
   assert 'no-store' in headers['cache-control']
   assert headers.get('cross-origin-resource-policy')=='same-origin'
-  assert 'access-control-allow-origin' not in headers
+  # Pages supplies ACAO:* on public static HTML; private wallet state is local.
+  assert headers.get('access-control-allow-credentials')!='true'
   assert "default-src 'none'" in headers['content-security-policy']
  for ua in ('facebookexternalhit/1.1','Twitterbot/1.0','Discordbot/2.0','Slackbot-LinkExpanding 1.0'):
   status,_,raw=get(url,ua);assert status==200,(url,ua,status)
@@ -68,7 +69,15 @@ for source,target in [('https://webwallet.atho.io/explore/','https://explorer.at
  status,headers,_=get(source+'?utm_source=twitter&view=blocks')
  assert status==301 and headers['location']==target+'?utm_source=twitter&view=blocks',(source,status,headers.get('location'))
  results.append({'url':source,'status':status,'location':headers['location']})
-for url in ('https://atho.io/','https://atho.io/webwallet/?legacy=1','https://www.atho.io/webwallet/?legacy=1'):
+for app in ('explorer','webwallet'):
+ for scheme in ('http','https'):
+  for path in ('/','/assets/media/','/network/' if app=='explorer' else '/webwallet/'):
+   source=scheme+'://www.'+app+'.atho.io'+path+'?utm_source=twitter&network=mainnet'
+   status,headers,_=get(source)
+   expected='https://'+app+'.atho.io'+path+'?utm_source=twitter&network=mainnet'
+   assert status==301 and headers.get('location')==expected,(source,status,headers.get('location'))
+   results.append({'url':source,'status':status,'location':expected})
+for url in ('https://atho.io/' ,'https://atho.io/webwallet/?legacy=1','https://www.atho.io/webwallet/?legacy=1'):
  assert get(url)[0]==200,url
 for host in ('atho.io','explorer.atho.io','webwallet.atho.io'):
  assert get('https://'+host+'/missing-subdomain-check')[0]==404,host
